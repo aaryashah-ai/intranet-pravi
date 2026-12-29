@@ -88,6 +88,32 @@ export const isActive = (c: Candidate) => !["Rejected", "Withdrawn", "Hired"].in
 
 export const candidatesAt = (candidates: Candidate[], stageId: string) => candidates.filter((c) => stageIdOf(c) === stageId);
 
+/* ---------- what is left to do ---------- */
+
+/** Ways to filter a list by where people are. One person can match more than one. */
+export const PROGRESS: { value: string; label: string; test: (data: AppData, c: Candidate) => boolean }[] = [
+  { value: "review", label: "Left to review", test: (_, c) => c.stage === "Applied" || c.stage === "In review" },
+  {
+    value: "interview",
+    label: "Left to interview",
+    test: (data, c) => {
+      if (c.stage === "Shortlisted" || c.stage === "Screened") return true;
+      if (c.stage !== "Interviewing") return false;
+      const { waiting, next } = roundProgress(data, c);
+      return !waiting && next !== undefined;
+    },
+  },
+  {
+    value: "booked",
+    label: "Interview booked",
+    test: (_, c) => c.stage === "Interviewing" && c.rounds.some((r) => !isOver(r) && !r.complete),
+  },
+  { value: "feedback", label: "Feedback due", test: (_, c) => isActive(c) && c.rounds.some(needsFeedback) },
+  // rounds are not listed for hired people, who have been through them
+  { value: "interviewed", label: "Interviewed", test: (_, c) => c.stage === "Offer" || c.stage === "Hired" || c.rounds.some(isOver) },
+  { value: "decide", label: "Ready to decide", test: (data, c) => c.stage === "Interviewing" && roundProgress(data, c).allDone },
+];
+
 export interface StageSummary extends JobStage {
   count: number;
   /** What this person has to do here, e.g. "To assign". */

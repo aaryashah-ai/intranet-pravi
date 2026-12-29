@@ -19,6 +19,10 @@ interface Mark {
   to: string;
   kind: "holiday" | "birthday" | "leave";
   text: string;
+  /** Second line of a team bar: where the leave stands. */
+  state?: string;
+  /** Said on hover and to screen readers. The dates are added to it. */
+  about?: string;
   waiting?: boolean;
   /** Number of the person's colour. Own leave has none. */
   tone?: number;
@@ -59,6 +63,8 @@ export function LeaveCalendar({ month, onMonth, feed, error, team = false }: Lea
       to: l.to_day,
       kind: "leave" as const,
       text: team ? l.employee_name : l.status === "pending" ? "Waiting" : "On leave",
+      state: team ? (l.status === "pending" ? "Applied" : "Approved") : undefined,
+      about: `${team ? `${l.employee_name}: ` : ""}${l.status === "pending" ? "applied for leave, waiting for approval" : "approved leave"}`,
       waiting: l.status === "pending",
       tone: team ? toneOf(l.employee_id) : undefined,
     })),
@@ -135,18 +141,26 @@ function Week({ week, month, marks }: { week: string[]; month: string; marks: Ma
       {placed.map(({ mark, line }) => {
         const start = mark.from < week[0] ? 0 : week.indexOf(mark.from);
         const end = mark.to > week[6] ? 6 : week.indexOf(mark.to);
-        const more = `, ${leaveDates({ from_day: mark.from, to_day: mark.to })}${mark.waiting ? ", waiting for approval" : ""}`;
+        const dates = leaveDates({ from_day: mark.from, to_day: mark.to });
         return (
           <div
             key={mark.id}
-            title={mark.text + more}
+            tabIndex={0}
             data-person={mark.tone}
+            // the text over a bar near the right edge opens to the left, so it stays on the screen
+            data-end={start > 3 || undefined}
             className={cn("lc-bar", mark.kind, mark.waiting && "wait", mark.from < week[0] && "before", mark.to > week[6] && "after")}
             style={{ gridColumn: `${start + 1} / ${end + 2}`, gridRow: line + 1 }}
           >
             {mark.kind === "birthday" ? <Cake aria-hidden="true" /> : mark.kind === "holiday" ? <Sparkles aria-hidden="true" /> : null}
-            <span>{mark.text}</span>
-            <span className="sr-only">{more}</span>
+            <span className="name">
+              {mark.text}
+              {mark.state ? <small>{mark.state}</small> : null}
+            </span>
+            <span className="tip" role="tooltip">
+              <b>{mark.about ?? mark.text}</b>
+              {dates}
+            </span>
           </div>
         );
       })}

@@ -1,15 +1,16 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { LoadState } from "@/shared/ui/load-state";
 import { Panel } from "@/shared/ui/panel";
-import { MUTED } from "@/shared/ui/styles";
+import { EASE, MUTED } from "@/shared/ui/styles";
 import { isStaff } from "@/shared/lib/access";
 import { loadFile } from "@/shared/api/recruitment";
 import { showCandidate } from "@/shared/lib/candidate-panel";
 import { dayOf, formatDay, initials, plural, toneOf } from "@/shared/lib/format";
 import { nameOf } from "@/shared/lib/people";
-import { nextReviewId } from "@/shared/lib/selectors";
+import { isMyRound, needsFeedback, nextReviewId } from "@/shared/lib/selectors";
 import type { Candidate } from "@/shared/lib/types";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
@@ -18,6 +19,7 @@ import { CandidateActions } from "./candidate-actions";
 import { Calls, Documents, Emails, History } from "./candidate-file";
 import { noteOf } from "./candidate-note";
 import { CandidateRequests } from "./candidate-requests";
+import { FeedbackForm } from "./feedback-page";
 import { RoundsOverview } from "./rounds-overview";
 import { SidePanel } from "./side-panel";
 
@@ -26,26 +28,60 @@ const close = () => showCandidate(null);
 
 /** One candidate, beside the list: what to do next, then their resume, interviews and details. */
 export function CandidatePanel({ candidate }: { candidate: Candidate }) {
-  const { data } = useApp();
+  const { data, me } = useApp();
   const next = candidate.myReviewId ? null : nextReviewId(data, candidate);
+  // the interview whose form has slid in over the resume
+  const [feedbackFor, setFeedbackFor] = useState<string | null>(null);
+  const round = candidate.rounds.find((r) => r.id === feedbackFor && isMyRound(r, me) && needsFeedback(r));
+  // sent, or someone else is open now
+  if (feedbackFor && !round) setFeedbackFor(null);
   return (
     <SidePanel
       label={candidate.name}
       onClose={close}
       top={
-        next ? (
+        round ? (
+          <button type="button" className="pv-link text-[13.5px]" onClick={() => setFeedbackFor(null)}>
+            ← Back
+          </button>
+        ) : next ? (
           <button type="button" className="pv-link text-[13.5px]" onClick={() => showCandidate(next)}>
             Next resume to review →
           </button>
         ) : null
       }
     >
-      <Loaded key={candidate.id} candidate={candidate} />
+      <div className="pv-stack">
+        {/* stays in place while hidden, so the resume is not loaded again on the way back */}
+        <motion.div
+          className="pv-view"
+          inert={!!round}
+          initial={false}
+          animate={{ x: round ? "-100%" : "0%" }}
+          transition={{ duration: 0.32, ease: EASE }}
+        >
+          <Loaded key={candidate.id} candidate={candidate} onGiveFeedback={setFeedbackFor} />
+        </motion.div>
+        <AnimatePresence>
+          {round ? (
+            <motion.div
+              key={round.id}
+              className="pv-view form"
+              initial={{ x: "100%" }}
+              animate={{ x: "0%" }}
+              exit={{ x: "100%" }}
+              transition={{ duration: 0.32, ease: EASE }}
+            >
+              <FeedbackForm candidate={candidate} round={round} embedded />
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </div>
     </SidePanel>
   );
 }
 
-function Loaded({ candidate }: { candidate: Candidate }) {
+function Loaded({ candidate, onGiveFeedback }: { candidate: Candidate; onGiveFeedback: (roundId: string) => void }) {
   const { data, me } = useApp();
   const [tab, setTab] = useState<Tab>("resume");
   // read again whenever something about the candidate changes
@@ -75,7 +111,7 @@ function Loaded({ candidate }: { candidate: Candidate }) {
             {noteOf(data, me, candidate)}
           </p>
         </div>
-        <CandidateActions candidate={candidate} file={file} onChanged={reload} />
+        <CandidateActions candidate={candidate} file={file} onChanged={reload} onGiveFeedback={onGiveFeedback} />
       </header>
       <CandidateRequests candidate={candidate} />
       <div role="tablist" aria-label={candidate.name} className="pv-sub">
