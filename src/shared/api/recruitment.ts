@@ -508,7 +508,7 @@ export interface CandidateFile {
   history: HistoryItem[];
   calls: CallOut[];
   rounds: Round[];
-  emails: { id: string; kind?: EmailKind; subject: string; status: string; created_at: string }[];
+  emails: { id: string; subject: string; status: string; created_at: string }[];
 }
 interface HistoryOut {
   stages: { from_stage: string | null; to_stage: string; changed_by: string | null; reason: string | null; changed_at: string }[];
@@ -522,7 +522,7 @@ export async function loadFile(me: Me, candidate: Candidate): Promise<CandidateF
     api.get<HistoryOut>(`${path}/history/`),
     can(me, "pay.view") ? orElse(everyPage<CallOut>(`${path}/calls/`), []) : [],
     candidate.rounds.length ? candidate.rounds : loadRounds(me, candidate.id),
-    can(me, "candidates.manage") && (candidate.stage === "Rejected" || candidate.stage === "On hold")
+    can(me, "candidates.manage") && candidate.stage === "Rejected"
       ? everyPage<CandidateFile["emails"][number]>(`${path}/emails/`)
       : [],
   ]);
@@ -540,10 +540,6 @@ export async function loadFile(me: Me, candidate: Candidate): Promise<CandidateF
 export const resumeUrl = (file: ResumeFile, download = false) => `${BASE}/resumes/${file.id}/content/${download ? "?download=true" : ""}`;
 
 /* ---------- email templates ---------- */
-/** What an email tells the candidate. */
-export type EmailKind = "rejection" | "on_hold";
-export const templateKind = ({ key }: Pick<Template, "key">): EmailKind =>
-  key.startsWith("candidate_on_hold") ? "on_hold" : "rejection";
 export interface Template {
   id: string;
   key: string;
@@ -553,13 +549,12 @@ export interface Template {
   is_active: boolean;
 }
 export const loadTemplates = () => api.get<Template[]>(`${BASE}/email-templates/`);
-export const createTemplate = (kind: EmailKind, t: Pick<Template, "name" | "subject" | "body">) =>
-  api.post(`${BASE}/email-templates/`, { ...t, key: `candidate_${kind}_${newRequestId().slice(0, 8)}` });
+export const createTemplate = (t: Pick<Template, "name" | "subject" | "body">) =>
+  api.post(`${BASE}/email-templates/`, { ...t, key: `candidate_rejection_${newRequestId().slice(0, 8)}` });
 export const updateTemplate = (id: string, t: Partial<Pick<Template, "name" | "subject" | "body" | "is_active">>) =>
   api.patch(`${BASE}/email-templates/${id}/`, t);
-const EMAIL_PATHS: Record<EmailKind, string> = { rejection: "rejection-email", on_hold: "on-hold-email" };
-export const sendCandidateEmail = (kind: EmailKind, requestId: string, id: string, templateId: string) =>
-  api.post(`${BASE}/applications/${id}/${EMAIL_PATHS[kind]}/`, { request_id: requestId, template_id: templateId });
+export const sendRejection = (requestId: string, id: string, templateId: string) =>
+  api.post(`${BASE}/applications/${id}/rejection-email/`, { request_id: requestId, template_id: templateId });
 
 /* ---------- imports ---------- */
 export interface ImportResult {
