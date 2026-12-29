@@ -1,30 +1,36 @@
 @import "tailwindcss";
 
-:root {
-  color-scheme: light dark;
-  --background: #ffffff;
-  --foreground: #171717;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+@import "./styles/tokens.css";
+@import "./styles/shell.css";
+@import "./styles/content.css";
+@import "./styles/avatars.css";
+@import "./styles/motion.css";
+@import "./styles/login.css";
+@import "./styles/greeting.css";
+@import "./styles/home.css";
+@import "./styles/recruitment.css";
+@import "./styles/page-forms.css";
+@import "./styles/leave.css";
+@import "./styles/forms.css";
+@import "./styles/settings.css";
+@import "./styles/notifications.css";
+@import "./styles/careers.css";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-ring: color-mix(in oklab, var(--foreground) 20%, transparent);
+  --font-sans: var(--sans);
+  --default-font-family: var(--sans);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #101012;
-    --foreground: #f4f4f5;
+@layer base {
+  * {
+    border-color: color-mix(in oklab, var(--foreground) 9%, transparent);
+  }
+  body {
+    color: var(--foreground);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
   }
 }
-
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-.page-shell { max-width: 72rem; margin: 0 auto; padding: 5rem 1.5rem; }
-.eyebrow { color: #777; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; }
-h1 { margin: 1rem 0; font-size: clamp(2.5rem, 7vw, 4.5rem); letter-spacing: -.05em; }
-.intro { max-width: 38rem; color: #777; font-size: 1.1rem; line-height: 1.7; }

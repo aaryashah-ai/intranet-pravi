@@ -1,0 +1,232 @@
+/* Forms with a page of their own: interview feedback and one person's permissions */
+.pv-form {
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+}
+.pv-form .about {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px 24px;
+  margin: 18px 0 20px;
+  padding: 18px 24px;
+  color: #fff;
+  background: var(--blue-deep);
+  border-radius: 12px;
+}
+.pv-form .about dt {
+  font-size: 12.5px;
+  opacity: 0.72;
+}
+.pv-form .about dd {
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pv-form form {
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: var(--lift);
+}
+.pv-form ol > li {
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--rule);
+}
+.pv-form li.missing {
+  box-shadow: inset 3px 0 0 var(--st-danger);
+}
+.pv-form li h3 {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-family: var(--sans);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.pv-form li h3 span {
+  min-width: 22px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.pv-form li > :not(h3) {
+  margin-left: 30px;
+}
+.pv-form .ticks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.pv-form .ticks label {
+  position: relative;
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  margin-left: -8px;
+  padding: 6px 12px 6px 8px;
+  font-size: 14.5px;
+  line-height: 22px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.pv-form .ticks label:hover {
+  background: var(--blue-pale);
+}
+.pv-form .ticks label:has(:checked) {
+  font-weight: 600;
+}
+.pv-form .ticks label:has(:focus-visible) {
+  outline: 2px solid var(--blue);
+}
+.pv-form .ticks input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pv-form .ticks i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: transparent;
+  border: 1.5px solid color-mix(in oklab, var(--ink) 38%, transparent);
+  border-radius: 4px;
+}
+.pv-form .ticks i svg {
+  width: 12px;
+  height: 12px;
+}
+.pv-form .ticks :checked + i {
+  color: #fff;
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.pv-write .shown {
+  min-height: 120px;
+  padding: 9px 12px;
+  font-size: 14px;
+  background: var(--paper);
+  border-radius: 10px;
+}
+.pv-write .under {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--soft);
+}
+.pv-write .under button {
+  color: var(--blue);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pv-form .private {
+  padding: 16px 24px;
+}
+.pv-form .ticks small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--soft);
+}
+.pv-form .ticks label:has(:disabled),
+.pv-form .ticks :disabled {
+  cursor: default;
+}
+.pv-form .ticks label:has(:disabled) {
+  color: var(--soft);
+  background: none;
+}
+.pv-form .ticks :disabled + i {
+  opacity: 0.45;
+}
+.pv-form section {
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--rule);
+}
+.pv-form section h3 {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  font: 600 16px/1.45 var(--sans);
+}
+.pv-form section h3 small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--soft);
+}
+.pv-form section h3 + p {
+  font-size: 13.5px;
+  color: var(--soft);
+}
+.pv-form section > :not(h3, h3 + p) {
+  margin-top: 14px;
+}
+.pv-form section .ticks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 20px;
+  align-items: start;
+  margin-top: 8px !important;
+}
+.pv-form .send div {
+  display: flex;
+  gap: 8px;
+}
+.pv-form .send {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  font-size: 14px;
+  font-weight: 600;
+  background: #fff;
+  border-top: 1px solid var(--rule);
+  border-radius: 0 0 12px 12px;
+}
+.pv-form .send small {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--soft);
+}
+@media (max-width: 640px) {
+  .pv-form .about {
+    grid-template-columns: repeat(2, 1fr);
+    padding: 16px 18px;
+  }
+  .pv-form ol > li,
+  .pv-form section,
+  .pv-form .private {
+    padding: 18px 16px;
+  }
+  .pv-form section .ticks {
+    grid-template-columns: 1fr;
+  }
+  .pv-form .send {
+    padding: 12px 16px;
+  }
+  .pv-form li > :not(h3) {
+    margin-left: 0;
+  }
+  .pv-form .ticks label {
+    margin-left: 0;
+    padding-block: 9px;
+  }
+}
+/* the menu at the bottom of small screens would cover it */
+@media (max-width: 1023px) {
+  .pv-form .send {
+    position: static;
+  }
+}

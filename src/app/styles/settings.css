@@ -1,0 +1,164 @@
+/* My profile page. */
+/* settings */
+.pv-set {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 24px 24px 12px;
+  box-sizing: border-box;
+  font-family: var(--sans);
+  color: var(--ink);
+  animation: pv-up 0.45s var(--ease);
+}
+.pv-set h1 {
+  margin: 0;
+  font: 400 clamp(32px, 4.4vw, 46px) / 1.1 var(--serif);
+  letter-spacing: -0.01em;
+}
+.pv-sub {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 18px 0 24px;
+  border-bottom: 1px solid var(--rule);
+}
+.pv-sub :is(a, button) {
+  border-radius: 0 !important;
+  flex: none;
+  padding: 10px 14px;
+  border-bottom: 3px solid transparent;
+  font: 500 14.5px var(--sans);
+  color: var(--soft);
+}
+.pv-sub em {
+  margin-left: 7px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--orange-pale);
+  font: 600 12px/1.5 var(--sans);
+  color: #8a3b08;
+}
+.pv-sub :is(a, button):hover {
+  color: var(--ink);
+}
+.pv-sub a[aria-current],
+.pv-sub button[aria-selected="true"] {
+  border-color: var(--orange);
+  color: var(--ink);
+  font-weight: 600;
+}
+.pv-set h2 {
+  margin-bottom: 12px;
+  font: 400 23px/1.05 var(--serif);
+  letter-spacing: -0.01em;
+  color: var(--blue);
+}
+.pv-set h2::after {
+  content: "";
+  display: block;
+  width: 28px;
+  height: 3px;
+  margin-top: 5px;
+  border-radius: 3px;
+  background: var(--orange);
+}
+@media (max-width: 1023px) {
+  .pv-set {
+    padding-bottom: 120px;
+  }
+}
+/* two columns of cards, one on smaller screens */
+.pv-columns {
+  display: grid;
+  gap: 24px 28px;
+  align-items: start;
+}
+.pv-columns > div {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .pv-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* change history scrolls inside its card instead of stretching the page */
+.pv-log {
+  max-height: 168px;
+  overflow-y: auto;
+}
+.pv-log p {
+  padding: 10px 20px;
+  font-size: 13.5px;
+}
+.pv-log p + p {
+  border-top: 1px solid var(--rule);
+}
+.pv-log span {
+  display: block;
+  font-size: 12.5px;
+  color: var(--soft);
+}
+.pv-lead {
+  margin: 6px 0 0;
+  color: var(--soft);
+}
+.pv-card {
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: var(--lift);
+}
+.pv-f {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 8px 28px;
+  align-items: center;
+  padding: 12px 20px;
+}
+.pv-f + .pv-f {
+  border-top: 1px solid var(--rule);
+}
+.pv-f b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.pv-f small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+  margin-top: 3px;
+}
+.pv-f input:not([type="checkbox"]),
+.pv-f select {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: #fff;
+  padding: 10px 12px;
+  font: 14px var(--sans);
+  color: var(--ink);
+}
+.pv-f input[readonly] {
+  background: var(--paper);
+}
+.pv-ava.pv-big {
+  width: 64px;
+  height: 64px;
+  font-size: 20px;
+  border-radius: 12px;
+}
+@media (max-width: 760px) {
+  .pv-f {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pv-f.row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .pv-set {
+    padding-inline: 16px;
+  }
+}

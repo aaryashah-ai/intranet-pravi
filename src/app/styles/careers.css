@@ -1,0 +1,148 @@
+/* Public careers pages. */
+.pv-careers {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  font-family: var(--sans);
+  color: var(--ink);
+}
+.pv-careers > header {
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--rule);
+  background: #fff;
+}
+.pv-careers > header img {
+  width: 128px;
+  height: auto;
+}
+.pv-careers > main {
+  flex: 1;
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 48px 24px 64px;
+  box-sizing: border-box;
+}
+.pv-careers > footer {
+  padding: 20px 24px;
+  border-top: 1px solid var(--rule);
+  font-size: 13px;
+  color: var(--soft);
+  text-align: center;
+}
+.pv-careers h1 {
+  font: 400 clamp(32px, 5vw, 46px) / 1.1 var(--serif);
+  letter-spacing: -0.01em;
+}
+.pv-careers .lead {
+  margin: 8px 0 28px;
+  font-size: 16px;
+  color: var(--soft);
+}
+.pv-careers .jobs {
+  display: grid;
+  gap: 12px;
+}
+.pv-careers .jobs a {
+  display: block;
+  padding: 20px 22px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.pv-careers .jobs a:hover {
+  border-color: var(--blue);
+  box-shadow: 0 8px 22px -14px rgba(11, 20, 48, 0.5);
+}
+.pv-careers .jobs b {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+}
+.pv-careers .jobs span {
+  font-size: 14.5px;
+  color: var(--soft);
+}
+.pv-careers .about {
+  font-size: 15.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pv-careers .note,
+.pv-careers .form {
+  margin-top: 40px;
+  padding: 28px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: #fff;
+}
+.pv-careers h2 {
+  margin-bottom: 18px;
+  font: 400 26px/1.1 var(--serif);
+  color: var(--blue);
+}
+.pv-careers .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px 18px;
+}
+.pv-careers .fields label[data-wide] {
+  grid-column: 1 / -1;
+}
+.pv-careers .fields span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.pv-careers .fields input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: #fff;
+  font: 15px var(--sans);
+}
+.pv-careers input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.pv-careers .consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 22px 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--soft);
+}
+.pv-careers .consent input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+.pv-careers .consent span {
+  white-space: pre-wrap;
+}
+.pv-careers .error {
+  margin-top: 14px;
+  font-size: 14px;
+  color: var(--st-danger);
+}
+.pv-careers .apply {
+  margin-top: 18px;
+  padding: 13px 24px;
+  border-radius: 9px;
+  background: var(--orange);
+  color: #fff;
+  font: 600 15px var(--sans);
+  cursor: pointer;
+}
+.pv-careers .apply:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

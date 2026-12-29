@@ -1,0 +1,522 @@
+/* Job cards, stages of a job and candidate cards. */
+
+/* ---------- job card ---------- */
+.pv-joblist {
+  display: grid;
+  gap: 18px;
+}
+.pv-job {
+  position: relative;
+  container-type: inline-size;
+  padding: 20px 22px 14px;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  box-shadow: var(--lift);
+  transition: border-color 0.2s;
+}
+.pv-job:hover {
+  border-color: #d9cfb2;
+}
+.pv-job-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--rule);
+}
+.pv-job h3 {
+  font: 700 17px/1.35 var(--sans);
+  color: var(--ink);
+}
+.pv-job h3 a:hover {
+  color: var(--blue);
+}
+/* the whole card opens the job; stages and chips sit above this */
+.pv-job h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+#root .pv-job h3 a:active:not(:disabled) {
+  transform: none !important;
+}
+.pv-job-head p {
+  margin-top: 3px;
+  font-size: 13.5px;
+  color: var(--soft);
+}
+.pv-job-head em {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--orange-pale);
+  font: 600 12px/1.5 var(--sans);
+  color: #8a3b08;
+}
+.pv-posting {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  cursor: pointer;
+}
+.pv-posting span {
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: #fbefd3;
+  font: 600 12.5px/1.4 var(--sans);
+  color: #8a5a00;
+}
+.pv-posting span[data-live] {
+  background: #e3f2e8;
+  color: #1f6b3f;
+}
+.pv-posting:hover span {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+/* ---------- numbers per stage ---------- */
+.pv-steps {
+  display: grid;
+  grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
+  gap: 4px;
+  margin: 8px -10px 0;
+}
+@container (max-width: 860px) {
+  .pv-steps {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  }
+}
+/* phones: only the stages with people in them. The job page still lists every stage. */
+@container (max-width: 520px) {
+  .pv-steps li:has([data-empty]) {
+    display: none;
+  }
+}
+.pv-steps a,
+.pv-strip a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  height: 100%;
+  padding: 10px;
+  font: 500 13px/1.35 var(--sans);
+  color: var(--soft);
+}
+.pv-steps a:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.pv-steps strong,
+.pv-strip strong {
+  font: 700 22px/1.25 var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+:is(.pv-steps, .pv-strip) [data-empty] strong {
+  font-weight: 500;
+  color: #a9afc0;
+}
+/* what this person has to do at the stage */
+:is(.pv-steps, .pv-strip) em {
+  margin-top: 3px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--orange-pale);
+  white-space: nowrap;
+  font: 600 11.5px/1.4 var(--sans);
+  color: #8a3b08;
+}
+
+/* ---------- one job ---------- */
+.pv-back {
+  display: inline-block;
+  margin-bottom: 10px;
+  font: 600 13px var(--sans);
+  color: var(--blue);
+}
+.pv-jobtop > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 18px;
+}
+.pv-jobtop h1 {
+  font-size: clamp(28px, 3.4vw, 38px) !important;
+}
+.pv-jobtop p {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.pv-jobtop .acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.pv-strip {
+  position: relative;
+  display: flex;
+  margin-bottom: 18px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: var(--lift);
+}
+.pv-strip a {
+  flex: 1 0 104px;
+  height: auto;
+  padding: 12px 12px 13px;
+  border-radius: 0 !important;
+}
+.pv-strip a + a {
+  border-left: 1px solid var(--rule);
+}
+.pv-strip a:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.pv-strip a[aria-current] {
+  background: #fdf3e8;
+  box-shadow: inset 0 -3px 0 var(--orange);
+  font-weight: 600;
+  color: var(--ink);
+}
+.pv-strip a:focus-visible {
+  outline-offset: -3px;
+}
+/* ---------- requests ---------- */
+.pv-requests {
+  margin-bottom: 16px;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--orange);
+  border-radius: 10px;
+}
+.pv-requests > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px;
+}
+.pv-requests > div + div {
+  border-top: 1px solid var(--rule);
+}
+.pv-requests p {
+  flex: 1 1 240px;
+  font-size: 13.5px;
+  color: var(--soft);
+}
+.pv-requests p b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pv-requests span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- people ---------- */
+.pv-av {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  font: 700 12.5px var(--sans);
+}
+/* ---------- candidate panel ---------- */
+.pv-side {
+  position: fixed;
+  z-index: 45;
+  inset: 0 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  width: max(480px, min(var(--side), 100vw - 48px));
+  padding: 0 24px 20px;
+  background: #fff;
+  border-left: 1px solid var(--rule);
+  box-shadow: -24px 0 60px -30px rgba(11, 20, 48, 0.45);
+  outline: none;
+}
+/* the edge to drag */
+.pv-side > .line {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 -7px;
+  width: 14px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.pv-side > .line::before {
+  content: "";
+  position: absolute;
+  inset: 0 6px;
+  transition: background-color 0.2s;
+}
+.pv-side > .line::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 6px;
+  height: 52px;
+  margin-top: -26px;
+  border-radius: 4px;
+  background: #c4c0b3;
+  transition: background-color 0.2s;
+}
+.pv-side > .line:is(:hover, :focus-visible)::before,
+.pv-side > .line:is(:hover, :focus-visible)::after,
+.pv-side[data-dragging] > .line::before,
+.pv-side[data-dragging] > .line::after {
+  background: var(--orange);
+}
+/* the resume would swallow the pointer */
+.pv-side[data-dragging] iframe {
+  pointer-events: none;
+}
+.pv-side > .bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  margin-right: -10px;
+}
+.pv-side > .pv-sub {
+  flex: none;
+  margin: 14px 0 0;
+}
+.pv-side > .body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: 14px;
+  overflow-y: auto;
+}
+.pv-side .info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+  gap: 24px;
+  padding: 2px;
+}
+.pv-side .pv-rounds {
+  padding: 2px 0;
+}
+.pv-doc {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-height: 100%;
+}
+.pv-doc iframe {
+  flex: 1;
+  width: 100%;
+  min-height: 420px;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+@media (max-width: 767px) {
+  .pv-side {
+    width: 100%;
+    padding: 0 16px 12px;
+    border: 0;
+  }
+  .pv-side > .line {
+    display: none;
+  }
+}
+/* who, where they are, what to do next */
+.pv-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+}
+.pv-person > div:not(.acts) {
+  flex: 1 1 200px;
+}
+.pv-person > .pv-av {
+  width: 46px;
+  height: 46px;
+  font-size: 15px;
+}
+.pv-person h2 {
+  font: 400 26px/1.15 var(--serif);
+  color: var(--ink);
+}
+.pv-person p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.pv-person .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* interview rounds of a candidate */
+.pv-rounds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 10px;
+  padding: 16px;
+}
+.pv-rounds > li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 11px 13px;
+  background: var(--paper);
+  border-radius: 9px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.pv-rounds > li.off {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.pv-rounds .top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  width: 100%;
+  min-height: 22px;
+}
+.pv-rounds .top b {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pv-rounds .off .top b {
+  color: var(--soft);
+}
+.pv-rounds .btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+.pv-rounds .btns:empty {
+  display: none;
+}
+.pv-rounds .fb {
+  width: 100%;
+  margin-top: 6px;
+  color: var(--ink);
+}
+.pv-rounds .fb > strong {
+  font-size: 20px;
+  font-weight: 700;
+}
+.pv-rounds .fb dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+}
+.pv-rounds .fb dt {
+  color: var(--soft);
+}
+.pv-rounds .fb dd {
+  font-weight: 600;
+  text-align: right;
+}
+.pv-rounds .fb dl > .long {
+  display: block;
+  padding-top: 8px;
+}
+.pv-rounds .fb .long dd {
+  font-weight: 400;
+  text-align: left;
+}
+.pv-md {
+  overflow-wrap: anywhere;
+}
+.pv-md > * + * {
+  margin-top: 6px;
+}
+.pv-md p {
+  white-space: pre-line;
+}
+.pv-md ul,
+.pv-md ol {
+  padding-left: 20px;
+  list-style: disc;
+}
+.pv-md ol {
+  list-style: decimal;
+}
+.pv-md ul ul {
+  list-style: circle;
+}
+.pv-md :is(h1, h2, h3, h4, strong) {
+  font-size: inherit;
+  font-weight: 700;
+}
+.pv-md a {
+  text-decoration: underline;
+}
+.pv-md pre {
+  overflow-x: auto;
+}
+.pv-empty-list {
+  padding: 34px 20px;
+  background: #fff;
+  border: 1px dashed #d9cfb2;
+  border-radius: 12px;
+  font-size: 14px;
+  color: var(--soft);
+  text-align: center;
+}
+
+/* ---------- pop-ups ---------- */
+.pv-post li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+}
+.pv-post li + li {
+  border-top: 1px solid var(--rule);
+}
+.pv-post li > span {
+  flex: 1 1 180px;
+  font-size: 14px;
+}
+.pv-post small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--soft);
+}

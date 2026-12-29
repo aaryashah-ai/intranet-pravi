@@ -1,0 +1,221 @@
+/* Sign-in page: brand panel beside a card, card only on small screens. */
+.pv-login {
+  display: grid;
+  min-height: 100dvh;
+}
+.pv-login-side {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .pv-login {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+  .pv-login-side {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(64px, 7vw, 104px);
+    overflow: hidden;
+    padding: clamp(40px, 5vw, 72px);
+    background:
+      linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 64px 64px,
+      linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 64px 64px,
+      radial-gradient(90% 70% at 100% 0%, rgba(26, 79, 189, 0.75), transparent 70%),
+      var(--blue-deep);
+  }
+}
+.pv-login-side svg {
+  width: min(52%, 320px);
+  overflow: visible;
+}
+.pv-login-side path {
+  stroke: var(--orange);
+  animation: pv-chevron 4.8s linear infinite;
+}
+/* each arrow is one step (a quarter of the loop) ahead of the next */
+.pv-login-side path:nth-child(2) {
+  animation-delay: -1.2s;
+}
+.pv-login-side path:nth-child(3) {
+  animation-delay: -2.4s;
+}
+.pv-login-side path:nth-child(4) {
+  animation-delay: -3.6s;
+}
+@keyframes pv-chevron {
+  0% {
+    opacity: 0;
+    transform: translateX(-110px);
+  }
+  25% {
+    opacity: 1;
+    transform: none;
+  }
+  50% {
+    opacity: 0.38;
+    transform: translateX(110px);
+  }
+  75% {
+    opacity: 0.14;
+    transform: translateX(220px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(330px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pv-login-side path {
+    animation: none;
+  }
+  .pv-login-side path:nth-child(2) {
+    opacity: 0.38;
+    transform: translateX(110px);
+  }
+  .pv-login-side path:nth-child(n + 3) {
+    opacity: 0.14;
+    transform: translateX(220px);
+  }
+  .pv-login-side path:nth-child(4) {
+    display: none;
+  }
+}
+.pv-login-side p {
+  font: 400 clamp(38px, 4vw, 58px) / 1.14 var(--serif);
+  text-align: center;
+  letter-spacing: -0.01em;
+  color: #fff;
+  animation: pv-up 0.6s 0.15s var(--ease) both;
+}
+
+.pv-login main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 32px 20px !important;
+}
+.pv-login-card {
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 100%);
+  padding: 40px;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  box-shadow: var(--lift);
+  animation: pv-up 0.5s var(--ease) both;
+}
+.pv-login-card img {
+  width: 150px;
+  height: 50px;
+  margin-bottom: 30px;
+  object-fit: contain;
+  object-position: left center;
+}
+.pv-login-card h1 {
+  font-size: 38px !important;
+}
+.pv-login-card > p {
+  margin: 8px 0 24px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--soft);
+}
+.pv-login-note {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  background: var(--blue-pale);
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--blue-deep);
+}
+.pv-login-note.error {
+  background: #fbe6e4;
+  color: #8f2a22;
+}
+.pv-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 50px;
+  margin-bottom: 14px;
+  background: #fff;
+  border: 1px solid #747775;
+  font: 600 15px var(--sans);
+  color: #1f1f1f;
+  cursor: pointer;
+}
+.pv-google:hover:not(:disabled) {
+  background: #f8faff;
+  box-shadow: 0 6px 18px -10px rgba(11, 20, 48, 0.5);
+}
+.pv-google:disabled {
+  color: var(--soft);
+  cursor: progress;
+}
+.pv-google i {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--rule);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: pv-spin 0.8s linear infinite;
+}
+@keyframes pv-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.pv-login-card small {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+.pv-login-card small b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.pv-login-card hr {
+  margin: 22px 0 18px;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+/* while the app opens */
+.pv-opening {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 24px;
+  min-height: 100dvh;
+  padding: 24px;
+  text-align: center;
+}
+.pv-opening img {
+  animation: pv-breathe 1.6s ease-in-out infinite alternate;
+}
+.pv-opening:has([role="alert"]) img {
+  animation: none;
+}
+.pv-opening [role="alert"] {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  font: 15px var(--sans);
+  color: var(--ink);
+}
+@keyframes pv-breathe {
+  from {
+    opacity: 0.35;
+  }
+}
+@media (max-width: 480px) {
+  .pv-login-card {
+    padding: 30px 24px;
+  }
+}

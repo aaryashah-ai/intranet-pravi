@@ -1,0 +1,65 @@
+import type { JobStatus, QuestionType } from "@/shared/lib/types";
+
+export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+
+export const CALL_RESULTS = [
+  { value: "connected", label: "Connected" },
+  { value: "no_answer", label: "No answer" },
+  { value: "call_back", label: "Call back" },
+  { value: "not_interested", label: "Not interested" },
+] as const;
+export const NEXT_STEPS = [
+  { value: "proceed", label: "Proceed" },
+  { value: "hold", label: "Hold" },
+  { value: "reject", label: "Reject" },
+] as const;
+export const WORK_MODES = ["Office", "Hybrid", "Remote"];
+export const DECLINE_REASONS = [
+  "Not said",
+  "Pay",
+  "Location",
+  "Took another offer",
+  "Staying in current job",
+  "Role does not suit them",
+];
+
+export const QUESTION_TYPES: { value: QuestionType; label: string }[] = [
+  { value: "agreement", label: "Agree or disagree" },
+  { value: "rating", label: "Rating 1 to 5" },
+  { value: "yes_no", label: "Yes or no" },
+  { value: "written", label: "Written answer" },
+];
+
+/** Every job has the same three rounds. */
+export const ROUND_NAMES = ["Round 1", "Round 2", "Round 3"];
+/** Questions a new round starts with. They can be changed under Feedback forms. */
+export const STARTER_QUESTIONS: { label: string; type: QuestionType }[] = [
+  { label: "The candidate was able to communicate his/her thoughts clearly", type: "agreement" },
+  { label: "The candidate was able to structure his/her thoughts", type: "agreement" },
+  { label: "The candidate demonstrated the ability to break down complex problems into manageable components", type: "agreement" },
+  { label: "The candidate demonstrated good awareness of current affairs", type: "agreement" },
+  { label: "The candidate carries himself/herself in a professional manner", type: "agreement" },
+  { label: "The candidate demonstrated confidence and composure during the interaction", type: "agreement" },
+  { label: "The candidate maintained clarity and brevity in communication", type: "agreement" },
+  { label: "The candidate is a cultural fit in terms of the organisation’s work environment and expectations", type: "agreement" },
+  { label: "The candidate can potentially build a long-term career at Pravi", type: "agreement" },
+  { label: "Background", type: "written" },
+  { label: "Observations", type: "written" },
+];
+
+/** Answers to an agreement question. The backend accepts exactly these. */
+export const AGREEMENT = ["Strongly Agree", "Agree", "Disagree", "Strongly Disagree", "Skipped"];
+
+export const JOB_STATUSES: { value: JobStatus; label: string }[] = [
+  { value: "open", label: "Open" },
+  { value: "on_hold", label: "On hold" },
+  { value: "closed", label: "Closed" },
+  { value: "draft", label: "Draft" },
+];
+
+export const DURATIONS = [
+  { value: "30", label: "30 minutes" },
+  { value: "45", label: "45 minutes" },
+  { value: "60", label: "1 hour" },
+  { value: "90", label: "1 hour 30 minutes" },
+];

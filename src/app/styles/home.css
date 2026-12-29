@@ -1,0 +1,52 @@
+/* Landing page: centred logo, greeting and one card per portal. */
+main.pv-land {
+  display: flex;
+  flex-direction: column;
+  max-width: 980px;
+  padding-top: 28px;
+  padding-bottom: 64px !important;
+}
+.pv-land-logo {
+  align-self: center;
+  flex: none;
+  width: 230px;
+  height: 76px;
+  margin-bottom: 22px;
+  object-fit: contain;
+}
+.pv-land-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 28px;
+  text-align: center;
+}
+.pv-portals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 32px;
+}
+.pv-portals:has(> :nth-child(3)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* someone with one portal gets it in the middle */
+.pv-portals:has(> :only-child) {
+  grid-template-columns: minmax(0, 560px);
+  justify-content: center;
+}
+@media (max-width: 900px) {
+  .pv-portals:has(> :nth-child(3)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .pv-portals,
+  .pv-portals:has(> :nth-child(3)) {
+    grid-template-columns: 1fr;
+  }
+  .pv-land-logo {
+    width: 180px;
+    height: 60px;
+  }
+}

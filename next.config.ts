@@ -1,17 +1,42 @@
 import type { NextConfig } from "next";
 
-const backendUrl = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
+// Vercel builds without a backend address would quietly point at localhost
+if (process.env.VERCEL && !process.env.BACKEND_URL) {
+  throw new Error("Set BACKEND_URL to the backend's address, e.g. https://api.example.com");
+}
+const backend = (process.env.BACKEND_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
-  // Django routes own their trailing slash behavior; avoid a redirect loop at the proxy.
+  reactStrictMode: true,
+  poweredByHeader: false,
+  turbopack: { root: __dirname },
+  // the backend decides which of its addresses end with "/"
   skipTrailingSlashRedirect: true,
-  async rewrites() {
-    return [
-      { source: "/api/:path*", destination: `${backendUrl}/api/:path*` },
-      { source: "/accounts/:path*", destination: `${backendUrl}/accounts/:path*` },
-      { source: "/static/:path*", destination: `${backendUrl}/static/:path*` }
-    ];
-  }
+  // The browser only ever talks to this site, so the session cookie stays first-party.
+  // Two rules each: ":path*" alone drops the last "/" and the backend then redirects in a loop.
+  rewrites: async () =>
+    ["api", "accounts"].flatMap((root) => [
+      { source: `/${root}/:path*/`, destination: `${backend}/${root}/:path*/` },
+      { source: `/${root}/:path*`, destination: `${backend}/${root}/:path*` },
+    ]),
+  // each area opens on its first page
+  redirects: async () => [
+    { source: "/recruitment", destination: "/recruitment/jobs", permanent: false },
+    { source: "/recruitment/jobs/:jobId", destination: "/recruitment/jobs/:jobId/all", permanent: false },
+    { source: "/leave", destination: "/leave/overview", permanent: false },
+    { source: "/settings", destination: "/settings/profile", permanent: false },
+  ],
+  headers: async () => [
+    {
+      // resumes under /api set their own headers, because they open inside a page
+      source: "/((?!api/).*)",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      ],
+    },
+  ],
 };
 
 export default nextConfig;
