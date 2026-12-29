@@ -1,0 +1,36 @@
+/* Colour of a person's initials. One colour per role; candidates stay neutral. */
+:root {
+  --guest-bg: #ece7d9;
+  --guest-ink: #57503d;
+}
+[data-tone="emp"] {
+  --tone-bg: #d9efe0;
+  --tone-ink: #1b5e37;
+}
+[data-tone="hr"] {
+  --tone-bg: #cfe0ff;
+  --tone-ink: #0e2d75;
+}
+[data-tone="mgr"] {
+  --tone-bg: #fbdcc0;
+  --tone-ink: #8a3b08;
+}
+[data-tone="admin"] {
+  --tone-bg: #6b3fc4;
+  --tone-ink: #fff;
+}
+
+.pv-initials,
+.pv-ava,
+.pv-av,
+[data-av]::before {
+  background: var(--tone-bg, var(--guest-bg));
+  color: var(--tone-ink, var(--guest-ink));
+}
+.pv-initials {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 8px;
+  font-weight: 700;
+}

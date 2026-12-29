@@ -1,0 +1,160 @@
+/** The signed-in person, colleagues, accounts, departments and teams. */
+import { can, roleTone } from "../lib/access";
+import type { AccountRole, AppData, Colleague, Department, Me, MeetingProvider } from "../lib/types";
+import { api, everyPage, orElse } from "./client";
+
+const BASE = "/api/v1/people";
+
+interface MeOut {
+  id: string;
+  email: string;
+  name: string;
+  role: AccountRole;
+  permissions: string[];
+}
+interface ColleagueOut {
+  id: string;
+  user_id: string;
+  name: string;
+  job_title: string;
+  team_name: string | null;
+  department_name: string | null;
+  manager_id: string | null;
+  group: "hr" | "admin" | "manager" | "employee";
+}
+const TONES = { hr: "hr", admin: "admin", manager: "mgr", employee: "emp" } as const;
+
+/** Who is signed in, with their colleagues. */
+export async function loadPeople(): Promise<{ me: Me; people: Colleague[] }> {
+  const account = await api.get<MeOut>("/api/v1/me/");
+  const colleagues = await api.get<ColleagueOut[]>(`${BASE}/colleagues/`);
+  const people = colleagues.map((c) => ({
+    id: c.id,
+    userId: c.user_id,
+    name: c.name,
+    jobTitle: c.job_title,
+    team: c.team_name,
+    department: c.department_name,
+    managerId: c.manager_id,
+    tone: TONES[c.group],
+  }));
+  return {
+    people,
+    me: { ...account, userId: account.id, id: people.find((p) => p.userId === account.id)?.id ?? "" },
+  };
+}
+/** Only who is signed in, to notice when that changes. */
+export const loadUserId = async () => (await api.get<MeOut>("/api/v1/me/")).id;
+export const toneOfMe = (me: Me, people: Colleague[]) => people.find((p) => p.userId === me.userId)?.tone ?? roleTone(me.role);
+
+/* ---------- my own record ---------- */
+export interface PersonalDetails {
+  phone: string | null;
+  personal_email: string | null;
+  date_of_birth: string | null;
+  address: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
+  blood_group: string | null;
+}
+export interface Employee extends PersonalDetails {
+  id: string;
+  user_id: string;
+  name: string;
+  role: AccountRole;
+  job_title: string;
+  team_id: string | null;
+  team_name: string | null;
+  department_name: string | null;
+  manager_id: string | null;
+  meeting_provider: MeetingProvider;
+  joined_on: string;
+  left_on: string | null;
+}
+export const loadMyRecord = () => orElse(api.get<Employee>(`${BASE}/employees/me/`), null);
+export async function saveMyRecord(details: PersonalDetails, provider?: MeetingProvider) {
+  const saved = await api.patch<Employee>(`${BASE}/employees/me/`, details);
+  return provider && provider !== saved.meeting_provider
+    ? api.patch<Employee>(`${BASE}/employees/me/meeting-preference/`, { meeting_provider: provider })
+    : saved;
+}
+
+/* ---------- choices for hiring ---------- */
+interface WorkEmployee {
+  id: string;
+  meeting_provider: MeetingProvider;
+}
+const toDepartment = (d: DepartmentOut): Department => ({ id: d.id, name: d.name, headId: d.head_id, active: d.is_active });
+
+export async function loadChoices(me: Me): Promise<Pick<AppData, "reviewers" | "interviewers" | "departments">> {
+  const holders = (permission: string) => everyPage<WorkEmployee>(`${BASE}/directory/`, { permission });
+  const [reviewers, interviewers, departments] = await Promise.all([
+    can(me, "reviews.assign") ? holders("reviews.do") : [],
+    can(me, "interviews.schedule") ? holders("interviews.take") : [],
+    can(me, "jobs.manage") || can(me, "departments.manage") || can(me, "people.manage") ? loadDepartments() : [],
+  ]);
+  return {
+    reviewers: reviewers.map((p) => p.id),
+    interviewers: interviewers.map((p) => ({ id: p.id, provider: p.meeting_provider })),
+    departments,
+  };
+}
+
+/* ---------- administration ---------- */
+export interface Account {
+  id: string;
+  email: string;
+  name: string;
+  role: AccountRole;
+  is_active: boolean;
+}
+export interface AccountDetail extends Account {
+  permissions: string[];
+}
+export interface WorkDetails extends Partial<Pick<PersonalDetails, "date_of_birth" | "blood_group" | "emergency_contact_name" | "emergency_contact_phone">> {
+  job_title: string;
+  joined_on: string;
+  left_on?: string | null;
+  team_id: string | null;
+  manager_id: string | null;
+}
+export interface Team {
+  id: string;
+  name: string;
+  department_id: string;
+  manager_id: string | null;
+  parent_team_id: string | null;
+  is_active: boolean;
+  selectable: boolean;
+}
+interface DepartmentOut {
+  id: string;
+  name: string;
+  head_id: string | null;
+  is_active: boolean;
+}
+
+export const loadAccounts = () => everyPage<Account>(`${BASE}/users/`);
+export const loadAccount = (id: string) => api.get<AccountDetail>(`${BASE}/users/${id}/`);
+export const loadEmployees = () => everyPage<Employee>(`${BASE}/employees/`);
+export const createAccount = (values: {
+  email: string;
+  name: string;
+  role: AccountRole;
+  permissions: Record<string, boolean>;
+  employee: WorkDetails;
+}) => api.post<AccountDetail>(`${BASE}/users/`, values);
+export const updateAccount = (id: string, values: { name?: string; role?: AccountRole; permissions?: Record<string, boolean> }) =>
+  api.patch<AccountDetail>(`${BASE}/users/${id}/`, values);
+export const deactivateAccount = (id: string) => api.post(`${BASE}/users/${id}/deactivate/`);
+export const createEmployee = (userId: string, work: WorkDetails) => api.post(`${BASE}/employees/`, { ...work, user_id: userId });
+export const updateEmployee = (id: string, work: WorkDetails) => api.patch(`${BASE}/employees/${id}/`, work);
+
+export const loadDepartments = async () => (await everyPage<DepartmentOut>(`${BASE}/departments/`)).map(toDepartment);
+export const saveDepartment = (id: string | null, values: { name: string; head_id: string | null; is_active?: boolean }) =>
+  id ? api.patch(`${BASE}/departments/${id}/`, values) : api.post(`${BASE}/departments/`, values);
+export const loadTeams = () => everyPage<Team>(`${BASE}/teams/`);
+export const saveTeam = (
+  id: string | null,
+  values: { name: string; department_id: string; manager_id: string | null; parent_team_id: string | null; is_active?: boolean },
+) => (id ? api.patch(`${BASE}/teams/${id}/`, values) : api.post(`${BASE}/teams/`, values));

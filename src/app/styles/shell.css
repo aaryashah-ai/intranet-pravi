@@ -1,0 +1,194 @@
+/* Page frame: grid background, top bar, phone tabs and the user switch. */
+
+html {
+  background: var(--paper);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(11, 20, 48, 0.065) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(11, 20, 48, 0.065) 1px, transparent 1px),
+    radial-gradient(52% 48% at 0% 62%, rgba(234, 117, 33, 0.11), transparent 70%),
+    radial-gradient(48% 46% at 8% 104%, rgba(26, 79, 189, 0.11), transparent 70%),
+    radial-gradient(42% 44% at 88% 38%, rgba(74, 86, 122, 0.07), transparent 70%);
+  background-size:
+    64px 64px,
+    64px 64px,
+    100% 100%,
+    100% 100%,
+    100% 100%;
+}
+
+/* ---------- frame ---------- */
+.pv-shell {
+  min-height: 100dvh;
+}
+
+/* ---------- top bar ---------- */
+.pv-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 68px;
+  /* lines up with the page below it */
+  padding-inline: max(16px, calc((100% - 1240px) / 2 + 24px));
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid var(--rule);
+  backdrop-filter: blur(12px);
+}
+.is-home .pv-top {
+  background: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+}
+.pv-brand {
+  display: flex;
+  align-items: flex-end;
+  flex: none;
+  gap: 8px;
+  margin-right: auto;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--soft);
+}
+.pv-brand img {
+  width: 98px;
+  height: 33px;
+  object-fit: contain;
+  object-position: left center;
+}
+.pv-nav {
+  display: none;
+}
+/* phones and tablets: initials only */
+.pv-user-name,
+.pv-user-arrow {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .pv-top {
+    height: 60px;
+  }
+}
+@media (min-width: 1024px) {
+  /* the landing page has its own large logo */
+  .is-home .pv-brand {
+    visibility: hidden;
+  }
+  .pv-top:not(.is-home *) .pv-brand {
+    margin-right: 14px;
+  }
+  .pv-user-name,
+  .pv-user-arrow {
+    display: block;
+  }
+  .pv-nav {
+    display: flex;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pv-nav a {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 7px;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 9px;
+    font: 500 14px var(--sans);
+    color: var(--soft);
+    transition:
+      color 0.2s,
+      background-color 0.2s;
+  }
+  .pv-nav a:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .pv-nav a[aria-current] {
+    background: var(--blue-pale);
+    color: var(--blue-deep);
+    font-weight: 600;
+  }
+  .pv-nav a:focus-visible {
+    outline-offset: -2px;
+  }
+}
+/* less room: keep every link visible and drop the extras */
+@media (min-width: 1024px) and (max-width: 1239px) {
+  .pv-user-name {
+    display: none;
+  }
+  .pv-nav a {
+    padding: 0 9px;
+  }
+}
+
+/* ---------- phone and tablet tab bar ---------- */
+.pv-tabs {
+  display: none;
+}
+@media (max-width: 1023px) {
+  main {
+    padding-bottom: 96px !important;
+  }
+  .pv-tabs {
+    position: fixed;
+    z-index: 40;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    left: 10px;
+    display: flex;
+    gap: 2px;
+    width: fit-content;
+    max-width: calc(100% - 20px);
+    margin: 0 auto;
+    padding: 4px;
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    box-shadow: 0 12px 30px -14px rgba(11, 20, 48, 0.4);
+  }
+  .pv-tabs a {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 9px;
+    white-space: nowrap;
+    font: 600 13px var(--sans);
+    color: var(--soft);
+    transition: background-color 0.25s;
+  }
+  .pv-tabs [aria-current] {
+    background: var(--orange-pale);
+    color: var(--ink);
+  }
+  .pv-tabs [aria-current] svg {
+    color: var(--orange-deep);
+  }
+  /* out of the way while a dialog is open */
+  body:has(.fixed.inset-0 > [role="dialog"]) .pv-tabs {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .pv-tabs a {
+    padding: 0 11px;
+  }
+  .pv-tabs svg {
+    display: none;
+  }
+}

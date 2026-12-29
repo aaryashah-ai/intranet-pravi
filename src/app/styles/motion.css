@@ -1,0 +1,125 @@
+/* Page-enter animation, shared keyframes and focus ring. */
+
+/* motion */
+main.pv-enter > *,
+main.pv-enter > div > * {
+  animation: pv-up 0.55s var(--ease) both;
+}
+main.pv-enter > :nth-child(2),
+main.pv-enter > div > :nth-child(2) {
+  animation-delay: 0.06s;
+}
+main.pv-enter > :nth-child(3),
+main.pv-enter > div > :nth-child(3) {
+  animation-delay: 0.12s;
+}
+main.pv-enter > :nth-child(n + 4),
+main.pv-enter > div > :nth-child(n + 4) {
+  animation-delay: 0.18s;
+}
+@keyframes pv-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes pv-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.95);
+  }
+}
+@keyframes pv-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+@keyframes pv-from-bottom {
+  from {
+    opacity: 0;
+    transform: translateY(48px);
+  }
+}
+@keyframes pv-ring {
+  20% {
+    transform: rotate(16deg);
+  }
+  40% {
+    transform: rotate(-14deg);
+  }
+  60% {
+    transform: rotate(9deg);
+  }
+  80% {
+    transform: rotate(-5deg);
+  }
+}
+:focus-visible {
+  outline: 2px solid var(--blue) !important;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes pv-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+}
+@keyframes pv-island {
+  0% {
+    opacity: 0;
+    transform: translateY(-70px) scaleX(0.3);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes pv-island-out {
+  to {
+    opacity: 0;
+    transform: translateY(-70px) scaleX(0.4);
+  }
+}
+@keyframes pv-letter {
+  from {
+    opacity: 0;
+    transform: translateY(0.55em) rotate(8deg);
+    filter: blur(6px);
+  }
+}
+@keyframes pv-wave {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  45% {
+    translate: 0 -0.18em;
+    color: var(--orange);
+  }
+}
+@keyframes pv-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pv-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em) scale(0.4);
+  }
+}
+@keyframes pv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

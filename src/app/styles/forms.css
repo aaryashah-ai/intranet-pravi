@@ -1,0 +1,45 @@
+/* Extra form fields, inline errors and small notes. */
+.pv-err {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--st-danger);
+}
+.pv-note {
+  align-self: center;
+  font-size: 13px;
+  color: var(--soft);
+}
+.pv-x-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  font: 500 13px var(--sans);
+  color: var(--ink);
+}
+.pv-x-field :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: #fff;
+  padding: 9px 11px;
+  font: 400 14px var(--sans);
+  color: var(--ink);
+}
+.pv-x-field textarea {
+  min-height: 74px;
+  resize: vertical;
+}
+.pv-x-field.pv-check {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.pv-x-field small {
+  font-weight: 400;
+  color: var(--soft);
+}
+[role="dialog"]:has(form[data-tall]) {
+  max-height: calc(100dvh - 32px);
+}

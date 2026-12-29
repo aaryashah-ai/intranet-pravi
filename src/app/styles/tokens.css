@@ -1,0 +1,36 @@
+/* Pravi brand tokens. Change a colour here and it changes everywhere. */
+:root {
+  color-scheme: light;
+
+  /* brand */
+  --blue: #1a4fbd;
+  --blue-deep: #0e2d75;
+  --blue-pale: #e3ebf8;
+  --orange: #ea7521;
+  --orange-deep: #c2570f;
+  --orange-pale: #fbe3cd;
+
+  /* paper and ink */
+  --paper: #faf6ec;
+  --paper-deep: #f0e9d7;
+  --ink: #0b1430;
+  --soft: #4a567a;
+  --rule: #e8e1cc;
+
+  /* used by the Tailwind utilities (bg-foreground, bg-background ...) */
+  --background: var(--paper);
+  --foreground: var(--ink);
+
+  /* pop-ups and errors */
+  --st-pop: #fff;
+  --sb-pop: #fff;
+  --st-danger: #c23b33;
+
+  /* type */
+  --sans: var(--font-dm-sans), system-ui, sans-serif;
+  --serif: var(--font-dm-serif), Georgia, serif;
+
+  /* motion and depth */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lift: 0 1px 2px rgba(11, 20, 48, 0.05), 0 8px 24px -16px rgba(11, 20, 48, 0.22);
+}
