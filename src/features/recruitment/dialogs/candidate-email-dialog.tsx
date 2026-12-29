@@ -6,23 +6,31 @@ import { Dialog, DialogForm } from "@/shared/ui/dialog";
 import { LoadState } from "@/shared/ui/load-state";
 import { SelectField } from "@/shared/ui/select";
 import { can } from "@/shared/lib/access";
-import { loadTemplates, sendRejection, type Template } from "@/shared/api/recruitment";
+import { loadTemplates, sendCandidateEmail, templateKind, type EmailKind, type Template } from "@/shared/api/recruitment";
 import type { Candidate } from "@/shared/lib/types";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
 
-/** Tells a rejected candidate by email, in words HR has approved. */
-export function RejectionDialog({ candidate, onSent }: { candidate: Candidate; onSent: () => void }) {
+const TITLES: Record<EmailKind, string> = { rejection: "Send a rejection email", on_hold: "Send an on-hold email" };
+
+interface Props {
+  candidate: Candidate;
+  kind: EmailKind;
+  onSent: () => void;
+}
+
+/** Tells a candidate by email that they were not selected or are on hold, in words HR has approved. */
+export function CandidateEmailDialog({ candidate, kind, onSent }: Props) {
   const { me } = useApp();
   const { value, error, reload } = useLoaded("templates", loadTemplates);
-  const templates = value?.filter((t) => t.is_active);
+  const templates = value?.filter((t) => t.is_active && templateKind(t) === kind);
   return (
-    <Dialog title="Send a rejection email" note={`To ${candidate.email}`}>
+    <Dialog title={TITLES[kind]} note={`To ${candidate.email}`}>
       {!templates ? (
         <LoadState error={error} onRetry={reload} />
       ) : templates.length ? (
-        <SendForm candidate={candidate} templates={templates} onSent={onSent} />
+        <SendForm candidate={candidate} kind={kind} templates={templates} onSent={onSent} />
       ) : (
         <p className="text-[14px]">
           There is no email template yet.{" "}
@@ -39,7 +47,7 @@ export function RejectionDialog({ candidate, onSent }: { candidate: Candidate; o
   );
 }
 
-function SendForm({ candidate, templates, onSent }: { candidate: Candidate; templates: Template[]; onSent: () => void }) {
+function SendForm({ candidate, kind, templates, onSent }: Props & { templates: Template[] }) {
   const { busy, error, submit, requestId } = useSubmit();
   const [id, setId] = useState(templates[0].id);
   const template = templates.find((t) => t.id === id)!;
@@ -52,7 +60,7 @@ function SendForm({ candidate, templates, onSent }: { candidate: Candidate; temp
       busy={busy}
       onSubmit={() =>
         void submit(async () => {
-          await sendRejection(requestId(id), candidate.id, id);
+          await sendCandidateEmail(kind, requestId(id), candidate.id, id);
           onSent();
         }, "The email goes out in a minute")
       }
