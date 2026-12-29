@@ -302,11 +302,36 @@
   min-height: 48px;
   margin-right: -10px;
 }
-.pv-side > .pv-sub {
+/* the candidate, and the feedback form that slides in beside them */
+.pv-stack {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 -4px;
+  overflow: clip;
+}
+.pv-view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 4px;
+  background: #fff;
+}
+.pv-view.form {
+  display: block;
+  padding-bottom: 4px;
+  overflow-y: auto;
+}
+.pv-view.form .pv-form > h2 {
+  font: 400 26px/1.15 var(--serif);
+  color: var(--ink);
+}
+.pv-view > .pv-sub {
   flex: none;
   margin: 14px 0 0;
 }
-.pv-side > .body {
+.pv-view > .body {
   display: flex;
   flex: 1;
   flex-direction: column;

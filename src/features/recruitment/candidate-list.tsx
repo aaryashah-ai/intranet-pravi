@@ -14,7 +14,7 @@ import { CANDIDATE_SOURCES } from "@/shared/api/recruitment";
 import { showCandidate, useOpenCandidate } from "@/shared/lib/candidate-panel";
 import { cn } from "@/shared/lib/cn";
 import { initials, plural, toneOf } from "@/shared/lib/format";
-import { ALL_STAGES, candidateHref, ROUNDS, stageLabelOf } from "@/shared/lib/stages";
+import { ALL_STAGES, candidateHref, PROGRESS, ROUNDS, stageLabelOf } from "@/shared/lib/stages";
 import type { Candidate } from "@/shared/lib/types";
 import { useApp } from "@/shared/store/app-store";
 import { StageBadge } from "./badges";
@@ -40,6 +40,7 @@ export function CandidateList({ candidates, stage, empty }: CandidateListProps) 
   const openId = useOpenCandidate();
   const [query, setQuery] = useState("");
   const [sources, setSources] = useState<string[]>([]);
+  const [progress, setProgress] = useState<string[]>([]);
   const [sort, setSort] = useState<SortState | null>(null);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState(new Set<string>());
@@ -49,9 +50,16 @@ export function CandidateList({ candidates, stage, empty }: CandidateListProps) 
   const everyone = stage === ALL_STAGES;
   const assigning = (stage === "applied" || stage === "review") && can(me, "reviews.assign");
   const searchable = everyone || candidates.length > SEARCH_FROM;
+  // only the choices that would narrow this list, so a tab where everyone is alike has none
+  const statuses = PROGRESS.flatMap(({ value, label, test }) => {
+    const count = candidates.filter((c) => test(data, c)).length;
+    return progress.includes(value) || (count && count < candidates.length) ? [{ value, label: `${label} (${count})` }] : [];
+  });
+  const picked = PROGRESS.filter((p) => progress.includes(p.value));
   const found = candidates.filter(
     (c) =>
       (!sources.length || sources.includes(c.source)) &&
+      (!picked.length || picked.some((p) => p.test(data, c))) &&
       [c.name, c.email, c.phone, c.city, c.degree].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   );
   // only people who are still in the list count as chosen
@@ -138,19 +146,20 @@ export function CandidateList({ candidates, stage, empty }: CandidateListProps) 
 
   return (
     <>
-      {searchable || assigning ? (
+      {searchable || assigning || statuses.length ? (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {searchable ? (
-            <>
-              <SearchField
-                value={query}
-                onChange={setQuery}
-                label="Search candidates"
-                placeholder="Search name, email or city"
-                className="min-w-[200px] flex-1 sm:max-w-[300px]"
-              />
-              <FilterMenu label="Platform" value={sources} onChange={setSources} options={toOptions(CANDIDATE_SOURCES)} />
-            </>
+            <SearchField
+              value={query}
+              onChange={setQuery}
+              label="Search candidates"
+              placeholder="Search name, email or city"
+              className="min-w-[200px] flex-1 sm:max-w-[300px]"
+            />
+          ) : null}
+          {statuses.length ? <FilterMenu label="Status" value={progress} onChange={setProgress} options={statuses} /> : null}
+          {searchable ? (
+            <FilterMenu label="Platform" value={sources} onChange={setSources} options={toOptions(CANDIDATE_SOURCES)} />
           ) : null}
           {assigning ? (
             <div className="ml-auto flex flex-wrap items-center gap-2">

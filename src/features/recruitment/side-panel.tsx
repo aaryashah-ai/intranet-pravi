@@ -16,6 +16,12 @@ const SAVED_AS = "pravi.candidate-panel-width";
 
 const clamp = (width: number) => Math.min(LARGE, Math.max(SMALL, width));
 
+/** A press on any of these is meant for that thing, so the panel stays. A table row opens the next person. */
+const KEEPS_PANEL =
+  "a, button, input, select, textarea, label, tbody tr, [data-tick], .pv-island, [role=button], [role=tab], [role=checkbox]";
+/** Open over the page: the first press outside closes these and leaves the panel. */
+const POPUPS = "[role=dialog], [role=listbox], [role=menu]";
+
 interface SidePanelProps {
   label: string;
   onClose: () => void;
@@ -26,7 +32,8 @@ interface SidePanelProps {
 
 /**
  * Slides in from the right, over the page. The line on its left edge makes it wider or narrower,
- * and the width is remembered. The page beside it stays usable. On phones it fills the screen.
+ * and the width is remembered. The page beside it stays usable, and a press on empty space there
+ * closes the panel. On phones it fills the screen.
  */
 export function SidePanel({ label, onClose, top, children }: SidePanelProps) {
   const panel = useRef<HTMLElement>(null);
@@ -51,6 +58,29 @@ export function SidePanel({ label, onClose, top, children }: SidePanelProps) {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+  // judged when the press starts, while a pop-up that this press closes is still there
+  useEffect(() => {
+    let outside = false;
+    const onPress = (event: globalThis.PointerEvent) => {
+      const target = event.target as Element;
+      outside =
+        !panel.current?.contains(target) &&
+        !panel.current?.querySelector("[data-keep-open]") &&
+        !target.closest(KEEPS_PANEL) &&
+        !document.querySelector(POPUPS);
+    };
+    // a click, not the press alone, so that the scrollbar and selecting text leave the panel open
+    const onClick = () => {
+      if (outside && !window.getSelection()?.toString()) onClose();
+      outside = false;
+    };
+    window.addEventListener("pointerdown", onPress, true);
+    window.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("pointerdown", onPress, true);
+      window.removeEventListener("click", onClick, true);
+    };
   }, [onClose]);
 
   const onDrag = (event: PointerEvent) => {

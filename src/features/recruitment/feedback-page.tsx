@@ -72,7 +72,8 @@ function useKeptDraft(key: string) {
   return [draft, setDraft] as const;
 }
 
-function FeedbackForm({ candidate, round }: { candidate: Candidate; round: Round }) {
+/** embedded: inside the candidate's panel, which already has the way back. */
+export function FeedbackForm({ candidate, round, embedded = false }: { candidate: Candidate; round: Round; embedded?: boolean }) {
   const { me, reloadCandidate } = useApp();
   const { busy, error, submit, requestId } = useSubmit();
   const storageKey = `feedback:${me.id}:${round.id}`;
@@ -119,11 +120,18 @@ function FeedbackForm({ candidate, round }: { candidate: Candidate; round: Round
   ];
 
   return (
-    <div className="pv-form">
-      <Link href={candidateHref(candidate)} className="pv-back">
-        ← {candidate.name}
-      </Link>
-      <h1>Interview feedback</h1>
+    // the panel stays open on a press outside once something is filled in
+    <div className="pv-form" data-keep-open={done ? "" : undefined}>
+      {embedded ? (
+        <h2>Interview feedback</h2>
+      ) : (
+        <>
+          <Link href={candidateHref(candidate)} className="pv-back">
+            ← {candidate.name}
+          </Link>
+          <h1>Interview feedback</h1>
+        </>
+      )}
       <dl className="about">
         {details.map(([label, value]) => (
           <div key={label}>

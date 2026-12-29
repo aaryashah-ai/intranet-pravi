@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
@@ -25,12 +24,13 @@ interface CandidateActionsProps {
   file?: CandidateFile;
   /** Something changed that only the file shows, e.g. an email went out. */
   onChanged: () => void;
+  /** Opens the form of one interview in place. */
+  onGiveFeedback: (roundId: string) => void;
 }
 
 /** What this person can do next with a candidate. It depends on the stage and on who is looking. */
-export function CandidateActions({ candidate, file, onChanged }: CandidateActionsProps) {
+export function CandidateActions({ candidate, file, onChanged, onGiveFeedback }: CandidateActionsProps) {
   const { data, me, run, reloadCandidate, openDialog } = useApp();
-  const router = useRouter();
   const afterReview = useAfterReview();
   const { name, stage, myReviewId } = candidate;
   const move = (to: Move) => openDialog(<StageDialog candidate={candidate} move={to} />);
@@ -78,7 +78,7 @@ export function CandidateActions({ candidate, file, onChanged }: CandidateAction
 
   /* ---------- interviewer ---------- */
   for (const round of candidate.rounds.filter((r) => isMyRound(r, me) && needsFeedback(r))) {
-    add("Give feedback", () => router.push(`/recruitment/interviews/${round.id}/feedback`), "primary");
+    add("Give feedback", () => onGiveFeedback(round.id), "primary");
     if (!isSkipPending(round)) add("Ask to skip feedback", () => openDialog(<SkipDialog candidate={candidate} round={round} />));
   }
 

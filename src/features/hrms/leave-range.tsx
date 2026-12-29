@@ -93,7 +93,7 @@ export function LeaveRange({ value, onChange, min, leaves }: LeaveRangeProps) {
                 const inRange = !!from && !!to && day >= from && day <= to;
                 const own = clashesOn(leaves, day, day)[0];
                 const holiday = feed?.holidays.find((h) => h.day === day)?.name;
-                const birthday = feed?.birthdays.some((b) => b.day === day && b.employee_id === me.id);
+                const birthday = feed?.birthdays?.some((b) => b.day === day && b.employee_id === me.id);
                 const kind = own ? (own.status === "pending" ? "leave wait" : "leave") : holiday ? "holiday" : birthday ? "birthday" : "";
                 const about = [
                   own ? (own.status === "pending" ? "leave waiting for approval" : "on leave") : "",
