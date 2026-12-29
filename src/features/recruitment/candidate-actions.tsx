@@ -11,9 +11,9 @@ import type { Candidate, Round } from "@/shared/lib/types";
 import { useApp } from "@/shared/store/app-store";
 import { AssignDialog } from "./dialogs/assign-dialog";
 import { CallDialog } from "./dialogs/call-dialog";
+import { CandidateEmailDialog } from "./dialogs/candidate-email-dialog";
 import { OtherRoleDialog } from "./dialogs/other-role-dialog";
 import { CancelInterviewDialog, SkipDialog, WaiveDialog } from "./dialogs/reason-dialogs";
-import { RejectionDialog } from "./dialogs/rejection-dialog";
 import { ScheduleDialog } from "./dialogs/schedule-dialog";
 import { ShareDialog } from "./dialogs/share-dialog";
 import { StageDialog, type Move } from "./dialogs/stage-dialog";
@@ -113,8 +113,14 @@ export function CandidateActions({ candidate, file, onChanged, onGiveFeedback }:
       const started = candidate.rounds.length > 0;
       add(started ? "Back to interviews" : "Back to review", () => move(started ? "interviewing" : "applied"), "primary");
     }
-    if (stage === "Rejected" && file && !file.emails.length) {
-      add("Send rejection email", () => openDialog(<RejectionDialog candidate={candidate} onSent={onChanged} />), "primary");
+    // one button for the email of the stage, until that kind has gone out
+    const email = stage === "Rejected" ? "rejection" : stage === "On hold" ? "on_hold" : null;
+    if (email && file && !file.emails.some((e) => (e.kind ?? "rejection") === email)) {
+      add(
+        email === "rejection" ? "Send rejection email" : "Send on-hold email",
+        () => openDialog(<CandidateEmailDialog candidate={candidate} kind={email} onSent={onChanged} />),
+        email === "rejection" ? "primary" : undefined,
+      );
     }
     if (stage === "Rejected" || stage === "Withdrawn") add("Consider again", () => move("reopen"));
     if (!["On hold", "Hired", "Rejected", "Withdrawn"].includes(stage)) add("Put on hold", () => move("hold"));
