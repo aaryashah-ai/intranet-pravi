@@ -5,10 +5,12 @@ import { monthName, monthOf, shiftMonth, WEEKDAYS } from "@/shared/lib/month";
 interface MonthHeadProps {
   month: string;
   onMonth: (month: string) => void;
+  /** The names of the days, for a calendar below. */
+  weekdays?: boolean;
 }
 
 /** Name of the month with buttons to move, above the names of the days. */
-export function MonthHead({ month, onMonth }: MonthHeadProps) {
+export function MonthHead({ month, onMonth, weekdays = true }: MonthHeadProps) {
   const now = monthOf(today());
   return (
     <>
@@ -26,11 +28,13 @@ export function MonthHead({ month, onMonth }: MonthHeadProps) {
           <ChevronRight className="size-4" />
         </button>
       </div>
-      <div className="lc-names" aria-hidden="true">
-        {WEEKDAYS.map((name) => (
-          <span key={name}>{name}</span>
-        ))}
-      </div>
+      {weekdays ? (
+        <div className="lc-names" aria-hidden="true">
+          {WEEKDAYS.map((name) => (
+            <span key={name}>{name}</span>
+          ))}
+        </div>
+      ) : null}
     </>
   );
 }

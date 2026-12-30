@@ -16,7 +16,7 @@ export function LeaveDetailPage({ id, deciding = false }: { id: string; deciding
   return (
     <>
       <Link href={deciding ? "/leave/approvals" : "/leave/overview"} className="pv-back">
-        ← {deciding ? "All approvals" : "Leave"}
+        ← {deciding ? "All approvals" : "My leave"}
       </Link>
       <PageHeader title="Leave request" note={value?.decided_by_name ? `Decided by ${value.decided_by_name}.` : ""} />
       {value ? (

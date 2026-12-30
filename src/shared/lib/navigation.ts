@@ -27,7 +27,7 @@ export const PORTAL_NAMES = { recruitment: "ATS", leave: "HRMS", people: "IAM Pe
 
 /* ---------- leave ---------- */
 const LEAVE_LABELS = {
-  overview: "Leave",
+  overview: "My leave",
   holidays: "Holidays",
   approvals: "Team leave",
   history: "History",
@@ -38,9 +38,9 @@ export type LeaveView = keyof typeof LEAVE_LABELS;
 export const leaveHref = (view: LeaveView) => `/leave/${view}`;
 export const leaveLabel = (view: LeaveView) => LEAVE_LABELS[view];
 
-/** People who have someone reporting to them, a department to head, or leave to manage. */
+/** People who have someone reporting to them, a team to manage, or leave to manage. */
 export const approvesLeave = (me: Me, people: AppData["people"]) =>
-  can(me, "leave.manage") || (!!me.id && people.some((p) => p.managerId === me.id));
+  can(me, "leave.manage") || (!!me.id && people.some((p) => p.managerId === me.id || (p.id === me.id && p.leadsTeam)));
 
 /** The views are tabs inside two pages, so the menu stays short. */
 const MY_LEAVE: LeaveView[] = ["overview"];
@@ -53,8 +53,8 @@ export function leavePages(me: Me, people: AppData["people"]): { mine: LeaveView
 function leaveItems(me: Me, people: AppData["people"]): NavItem[] {
   const { mine, team } = leavePages(me, people);
   return [
-    { label: "Leave", href: leaveHref("overview"), icon: CalendarIcon, alsoOn: [...mine.map(leaveHref), "/leave/requests"] },
-    ...(team.length ? [{ label: "Team", href: leaveHref("approvals"), icon: Users, alsoOn: team.map(leaveHref) }] : []),
+    { label: "My leave", href: leaveHref("overview"), icon: CalendarIcon, alsoOn: [...mine.map(leaveHref), "/leave/requests"] },
+    ...(team.length ? [{ label: "My team", href: leaveHref("approvals"), icon: Users, alsoOn: team.map(leaveHref) }] : []),
   ];
 }
 

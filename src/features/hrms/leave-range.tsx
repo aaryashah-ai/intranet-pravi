@@ -2,7 +2,7 @@
 
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import type { Leave } from "@/shared/api/leave";
+import type { DayPart, Leave } from "@/shared/api/leave";
 import { cn } from "@/shared/lib/cn";
 import { addDays, today } from "@/shared/lib/format";
 import { isWeekend, longDay, monthOf, shortDay, weeksOf } from "@/shared/lib/month";
@@ -17,9 +17,15 @@ export interface Range {
   to: string | null;
 }
 
-/** Leave that is waiting or approved on any of these days. */
-export const clashesOn = (leaves: Leave[], from: string, to: string) =>
-  leaves.filter((l) => (l.status === "pending" || l.status === "approved") && l.from_day <= to && l.to_day >= from);
+/** Leave that is waiting or approved on any of these days. The two halves of one day do not clash. */
+export const clashesOn = (leaves: Leave[], from: string, to: string, part: DayPart = "full") =>
+  leaves.filter(
+    (l) =>
+      (l.status === "pending" || l.status === "approved") &&
+      l.from_day <= to &&
+      l.to_day >= from &&
+      (part === "full" || l.day_part === "full" || l.day_part === part),
+  );
 
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
@@ -30,10 +36,12 @@ interface LeaveRangeProps {
   min: string;
   /** Own leave, to warn about days that are already taken. */
   leaves: Leave[];
+  /** Half of a single day, or whole days. */
+  part: DayPart;
 }
 
 /** Calendar for picking the first and the last day. It warns about own leave while the days are being picked. */
-export function LeaveRange({ value, onChange, min, leaves }: LeaveRangeProps) {
+export function LeaveRange({ value, onChange, min, leaves, part }: LeaveRangeProps) {
   const { me } = useApp();
   const [month, setMonth] = useState(() => monthOf(today()));
   const [over, setOver] = useState<string | null>(null);
@@ -46,7 +54,7 @@ export function LeaveRange({ value, onChange, min, leaves }: LeaveRangeProps) {
   const from = value?.from ?? null;
   // until the last day is picked, the range follows the pointer
   const to = value && (value.to ?? (over && over > value.from ? over : value.from));
-  const clashes = from && to ? clashesOn(leaves, from, to) : [];
+  const clashes = from && to ? clashesOn(leaves, from, to, from === to ? part : "full") : [];
 
   const pick = (day: string) => {
     setCursor(day);
@@ -141,7 +149,7 @@ export function LeaveRange({ value, onChange, min, leaves }: LeaveRangeProps) {
             <span>
               You already have leave on{" "}
               {clashes.map((l) => `${leaveDates(l)} (${l.status === "pending" ? "waiting" : "approved"})`).join(" and ")}. Pick other
-              days.
+              days{clashes.every((l) => l.day_part !== "full") && from === to ? " or the other half" : ""}.
             </span>
           </p>
         ) : null}

@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { LoadState } from "@/shared/ui/load-state";
 import { PageHeader } from "@/shared/ui/page-header";
-import { Panel } from "@/shared/ui/panel";
 import { CARD, MUTED } from "@/shared/ui/styles";
 import { usesPeople } from "@/shared/lib/access";
 import {
@@ -21,8 +20,8 @@ import {
 } from "@/shared/api/leave";
 import { eachOf } from "@/shared/api/client";
 import { cn } from "@/shared/lib/cn";
-import { formatNumber, today, withInitials } from "@/shared/lib/format";
-import { monthName, monthOf } from "@/shared/lib/month";
+import { formatNumber, today } from "@/shared/lib/format";
+import { monthOf } from "@/shared/lib/month";
 import { leaveHref, leaveLabel, leavePages, type LeaveView } from "@/shared/lib/navigation";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
@@ -31,9 +30,10 @@ import { HolidaysView } from "./holidays-view";
 import { LeaveCalendar, useMonthFeed } from "./leave-calendar";
 import { LeaveDialog } from "./leave-dialog";
 import { LeaveHistory } from "./leave-history";
-import { leaveDates, LeaveRow } from "./leave-row";
+import { LeavePanel, stampOf } from "./leave-panel";
+import { TeamLeave } from "./team-leave";
 
-/** One of the two leave pages, "Leave" and "Team", with its views as tabs. */
+/** One of the two leave pages, "My leave" and "My team", with its views as tabs. */
 export function LeavePage({ view }: { view: string }) {
   const { data, me, openDialog } = useApp();
   const router = useRouter();
@@ -61,7 +61,7 @@ export function LeavePage({ view }: { view: string }) {
   return (
     <>
       <PageHeader
-        title={isTeam ? "Team" : "Leave"}
+        title={isTeam ? "My team" : "My leave"}
         note={`${isTeam ? "Approve or reject" : "Your manager approves"}. Without an answer in ${days} working days it moves to HR.`}
       >
         {me.id && !isTeam ? (
@@ -71,7 +71,7 @@ export function LeavePage({ view }: { view: string }) {
         ) : null}
       </PageHeader>
       {tabs.length > 1 ? (
-        <nav aria-label="Team" className="pv-sub mt-0!">
+        <nav aria-label="My team" className="pv-sub mt-0!">
           {tabs.map((id) => (
             <Link key={id} href={leaveHref(id)} scroll={false} aria-current={id === view ? "page" : undefined}>
               {leaveLabel(id)}
@@ -100,8 +100,6 @@ export function LeavePage({ view }: { view: string }) {
 }
 
 const BESIDE = "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_330px]";
-/** Changes when leave is added or decided, so the calendar is read again. */
-const stampOf = (leaves: Leave[]) => leaves.map((l) => l.id + l.status).join();
 
 interface OverviewProps {
   balance: LeaveBalance | null;
@@ -128,39 +126,6 @@ function Overview({ balance, mine, reload }: OverviewProps) {
   );
 }
 
-/** The team's calendar, with what waits for a decision and who is away that month. */
-function TeamLeave({ toApprove, reload }: { toApprove: Leave[]; reload: () => Promise<void> }) {
-  const { me } = useApp();
-  const [month, setMonth] = useState(() => monthOf(today()));
-  const { value: feed, error } = useMonthFeed(month, stampOf(toApprove));
-  // the calendar also shows a few days of the months around this one
-  const inMonth = feed?.leaves.filter(
-    (l) => l.employee_id !== me.id && l.status === "approved" && monthOf(l.from_day) <= month && monthOf(l.to_day) >= month,
-  );
-  return (
-    <div className={BESIDE}>
-      <LeaveCalendar team month={month} onMonth={setMonth} feed={feed} error={error} />
-      <div className="flex min-w-0 flex-col gap-6">
-        <LeavePanel title="Waiting for your approval" leaves={toApprove} actions="decide" reload={reload} empty="Nothing is waiting for you." />
-        <Panel title={`On leave in ${monthName(month)}`}>
-          {inMonth?.length ? (
-            inMonth.map((l) => (
-              <p key={l.id} className="flex items-center justify-between gap-3 px-4 py-3 text-[14px]">
-                <span {...withInitials(l.employee_name)} className="font-medium">
-                  {l.employee_name}
-                </span>
-                <span className={cn("text-right text-[13px]", MUTED)}>{leaveDates(l)}</span>
-              </p>
-            ))
-          ) : (
-            <p className={cn("px-4 py-3.5 text-[13.5px]", MUTED)}>{inMonth ? "No one in your team." : "Loading…"}</p>
-          )}
-        </Panel>
-      </div>
-    </div>
-  );
-}
-
 function NoRecord() {
   const { me } = useApp();
   return (
@@ -184,26 +149,6 @@ function Everyone() {
     <div className="max-w-[640px]">
       <LeavePanel title="Everyone's requests" leaves={value} reload={reload} empty="No one has asked for leave." />
     </div>
-  );
-}
-
-interface LeavePanelProps {
-  title: string;
-  leaves: Leave[];
-  empty: string;
-  actions?: "decide" | "cancel";
-  reload: () => Promise<void>;
-}
-
-function LeavePanel({ title, leaves, empty, actions, reload }: LeavePanelProps) {
-  return (
-    <Panel title={title}>
-      {leaves.length ? (
-        leaves.map((leave) => <LeaveRow key={leave.id} leave={leave} actions={actions} onChanged={reload} />)
-      ) : (
-        <p className={cn("px-4 py-3.5 text-[13.5px]", MUTED)}>{empty}</p>
-      )}
-    </Panel>
   );
 }
 

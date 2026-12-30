@@ -32,8 +32,8 @@ const runsPeople = (me: Me) => isSuperAdmin(me) || me.role === "admin" || me.rol
 /** Whether this person may open and change accounts with this role, or give the role to someone. */
 export const mayManageRole = (me: Me, role: AccountRole) =>
   isSuperAdmin(me) || (role !== "super_admin" && (runsPeople(me) || role !== "admin"));
-/** HR and admins give any permission. Others only the ones they have themselves. */
-export const mayGive = (me: Me, permission: Permission) => runsPeople(me) || can(me, permission);
+/** Only a super admin gives access beyond the role. The backend checks this too. */
+export const mayGiveMore = isSuperAdmin;
 
 export const ROLE_NAMES: Record<AccountRole, string> = {
   employee: "Employee",
