@@ -7,11 +7,10 @@ import { Dialog, DialogForm } from "@/shared/ui/dialog";
 import { TextField } from "@/shared/ui/field";
 import { LoadState } from "@/shared/ui/load-state";
 import { FormattedField } from "@/shared/ui/markdown-field";
+import { SubjectField } from "@/shared/ui/subject-field";
 import { SelectField } from "@/shared/ui/select";
 import { STARTER_OFFER } from "@/shared/config/options";
 import {
-  filled,
-  filledBody,
   isKind,
   loadTemplates,
   logOfferCall,
@@ -23,9 +22,11 @@ import {
 } from "@/shared/api/recruitment";
 import { formatDay, today } from "@/shared/lib/format";
 import type { Candidate } from "@/shared/lib/types";
+import { filled, filledBody, knownValues, type Values } from "@/shared/lib/variables";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
+import { AskedValues, askedValues } from "./asked-values";
 import { ReasonDialog } from "./reason-dialogs";
 
 interface OfferDialogProps {
@@ -105,22 +106,26 @@ export function OfferEmailDialog({ candidate }: OfferDialogProps) {
 }
 
 function OfferEmailForm({ candidate, templates }: { candidate: Candidate; templates: Template[] }) {
-  const { reloadCandidate } = useApp();
+  const { data, me, reloadCandidate } = useApp();
+  const known = knownValues(candidate, data.jobs, me);
+  const [typed, setTyped] = useState<Values>({});
   const { busy, error, setError, submit, requestId } = useSubmit();
   const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
   const start = templates[0] ?? STARTER_OFFER;
-  const [subject, setSubject] = useState(filled(start.subject, candidate));
-  const [body, setBody] = useState(filledBody(start.body, candidate));
+  const [subject, setSubject] = useState(filled(start.subject, known));
+  const [body, setBody] = useState(filledBody(start.body, known));
 
   const choose = (id: string) => {
     const template = templates.find((t) => t.id === id)!;
     setTemplateId(id);
-    setSubject(filled(template.subject, candidate));
-    setBody(filledBody(template.body, candidate));
+    setSubject(filled(template.subject, known));
+    setBody(filledBody(template.body, known));
   };
   const save = () => {
     if (!subject.trim() || !body.trim()) return setError("Write a subject and a message.");
-    const email = { template_id: templateId || null, subject: subject.trim(), body: body.trim() };
+    const asked = askedValues(subject, body, typed);
+    if (asked.problem) return setError(asked.problem);
+    const email = { template_id: templateId || null, subject: subject.trim(), body: body.trim(), values: asked.values };
     void submit(async () => {
       await sendOfferEmail(requestId(email), candidate.id, email);
       await reloadCandidate(candidate.id);
@@ -137,9 +142,10 @@ function OfferEmailForm({ candidate, templates }: { candidate: Candidate; templa
           options={templates.map((t) => ({ value: t.id, label: t.name }))}
         />
       ) : null}
-      <TextField label="Subject" value={subject} onChange={setSubject} maxLength={200} />
       {/* another template starts a new text */}
-      <FormattedField key={templateId} label="Message" value={body} onChange={setBody} />
+      <SubjectField key={`subject ${templateId}`} label="Subject" value={subject} onChange={setSubject} />
+      <FormattedField key={templateId} variables="show" label="Message" value={body} onChange={setBody} />
+      <AskedValues subject={subject} body={body} values={typed} onChange={setTyped} />
     </DialogForm>
   );
 }

@@ -1,12 +1,13 @@
 "use client";
 
 import { HardBreak } from "@tiptap/extension-hard-break";
-import { Markdown as MarkdownText } from "@tiptap/markdown";
+import { MarkdownManager, Markdown as MarkdownText } from "@tiptap/markdown";
 import { Plugin } from "@tiptap/pm/state";
 import { EditorContent, Extension, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import {
   Bold,
+  Braces,
   Heading,
   IndentDecrease,
   IndentIncrease,
@@ -24,8 +25,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/cn";
 import { keepPlaceholders } from "@/shared/lib/formatting";
+import { withoutTags, withTags, type Piece } from "@/shared/lib/variables";
 import { Button } from "./button";
 import { useFocusTrap } from "./dialog";
+import { useVariables, Variable } from "./variables";
 
 interface MarkdownFieldProps {
   /** Read out by screen readers. The page shows its own heading above the box. */
@@ -34,6 +37,8 @@ interface MarkdownFieldProps {
   onChange: (value: string) => void;
   /** A lower box, for a few lines. It grows while someone types. */
   short?: boolean;
+  /** For emails. "show" shows the variables in the text as tags, "insert" also offers more. */
+  variables?: "show" | "insert";
 }
 
 const HEADING = 3;
@@ -79,17 +84,32 @@ const EXTENSIONS = [
   PasteMarkdown,
 ];
 
+const WITH_VARIABLES = [...EXTENSIONS, Variable];
+// Markdown keeps no bold on a tag, so variables are plain text while it reads and writes
+const markdown = new MarkdownManager({ extensions: EXTENSIONS });
+const read = (text: string) => withTags(markdown.parse(text) as Piece);
+const write = (editor: Editor) => markdown.serialize(withoutTags(editor.getJSON() as Piece) as Parameters<typeof markdown.serialize>[0]);
+
 /** Box for longer answers. It looks like the finished text while someone types, and is saved as markdown. */
-export function MarkdownField({ label, value, onChange, short = false }: MarkdownFieldProps) {
+export function MarkdownField({ label, value, onChange, short = false, variables }: MarkdownFieldProps) {
   const [large, setLarge] = useState(false);
+  const onKey = useRef<ReturnType<typeof useVariables>["onKey"]>(() => false);
   const editor = useEditor({
-    extensions: EXTENSIONS,
-    content: value,
-    contentType: "markdown",
+    ...(variables
+      ? { extensions: WITH_VARIABLES, content: read(value) }
+      : { extensions: EXTENSIONS, content: value, contentType: "markdown" as const }),
     immediatelyRender: false,
-    editorProps: { attributes: { class: "pv-md", role: "textbox", "aria-multiline": "true", "aria-label": label } },
-    onUpdate: ({ editor: changed }) => onChange(changed.isEmpty ? "" : keepPlaceholders(changed.getMarkdown().trim())),
+    editorProps: {
+      attributes: { class: "pv-md", role: "textbox", "aria-multiline": "true", "aria-label": label },
+      handleKeyDown: (view, event) => variables === "insert" && onKey.current(view, event),
+    },
+    onUpdate: ({ editor: changed }) =>
+      onChange(changed.isEmpty ? "" : keepPlaceholders((variables ? write(changed) : changed.getMarkdown()).trim())),
   });
+  const inserting = useVariables(editor);
+  // eslint-disable-next-line react-hooks/refs -- the editor keeps the first function it gets
+  onKey.current = inserting.onKey;
+  const onVariable = variables === "insert" ? inserting.openAt : undefined;
   const close = () => {
     setLarge(false);
     // back in the small box, where they left off
@@ -99,8 +119,9 @@ export function MarkdownField({ label, value, onChange, short = false }: Markdow
   return (
     <div className={cn("pv-write", short && "short")}>
       {/* one editor in two places: what is typed, the cursor and Undo stay the same */}
-      {large ? <div className="page" aria-hidden /> : <Page editor={editor} onEnlarge={() => setLarge(true)} />}
-      {large ? <LargeBox label={label} editor={editor} onClose={close} /> : null}
+      {large ? <div className="page" aria-hidden /> : <Page editor={editor} onVariable={onVariable} onEnlarge={() => setLarge(true)} />}
+      {large ? <LargeBox label={label} editor={editor} onVariable={onVariable} onClose={close} /> : null}
+      {inserting.panel}
     </div>
   );
 }
@@ -117,17 +138,24 @@ export function FormattedField(props: MarkdownFieldProps) {
   );
 }
 
-function Page({ editor, onEnlarge }: { editor: Editor | null; onEnlarge?: () => void }) {
+interface PageProps {
+  editor: Editor | null;
+  /** Opens the panel with variables at this button. */
+  onVariable?: (button: HTMLElement) => void;
+  onEnlarge?: () => void;
+}
+
+function Page({ editor, onVariable, onEnlarge }: PageProps) {
   return (
     <>
-      <Toolbar editor={editor} onEnlarge={onEnlarge} />
+      <Toolbar editor={editor} onVariable={onVariable} onEnlarge={onEnlarge} />
       <EditorContent editor={editor} className="page" />
     </>
   );
 }
 
 /** The same text in the middle of the screen, with more room. */
-function LargeBox({ label, editor, onClose }: { label: string; editor: Editor | null; onClose: () => void }) {
+function LargeBox({ label, editor, onVariable, onClose }: Omit<PageProps, "onEnlarge"> & { label: string; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const trapFocus = useFocusTrap(box);
   const titleId = useId();
@@ -162,7 +190,7 @@ function LargeBox({ label, editor, onClose }: { label: string; editor: Editor | 
             <X className="size-4" />
           </Button>
         </header>
-        <Page editor={editor} />
+        <Page editor={editor} onVariable={onVariable} />
         <footer>
           <Button variant="primary" onClick={onClose}>
             Done
@@ -182,7 +210,7 @@ interface Tool {
   off?: boolean;
 }
 
-function Toolbar({ editor, onEnlarge }: { editor: Editor | null; onEnlarge?: () => void }) {
+function Toolbar({ editor, onVariable, onEnlarge }: PageProps) {
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) =>
@@ -239,12 +267,27 @@ function Toolbar({ editor, onEnlarge }: { editor: Editor | null; onEnlarge?: () 
           ))}
         </span>
       ))}
-      {onEnlarge ? (
-        <button type="button" className="enlarge" disabled={!editor} onClick={onEnlarge}>
-          <Maximize2 className="size-3.5" />
-          Enlarge
-        </button>
-      ) : null}
+      <span className="ends">
+        {onVariable ? (
+          <button
+            type="button"
+            className="named"
+            title='Insert a variable, or type "/" in the text'
+            disabled={!editor}
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={(event) => onVariable(event.currentTarget)}
+          >
+            <Braces className="size-3.5" />
+            Variable
+          </button>
+        ) : null}
+        {onEnlarge ? (
+          <button type="button" className="named" disabled={!editor} onClick={onEnlarge}>
+            <Maximize2 className="size-3.5" />
+            Enlarge
+          </button>
+        ) : null}
+      </span>
     </div>
   );
 }
