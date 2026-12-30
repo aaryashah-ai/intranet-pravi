@@ -7,6 +7,7 @@ import { MUTED } from "@/shared/ui/styles";
 import { Tag } from "@/shared/ui/tag";
 import { ReasonDialog } from "@/features/recruitment/dialogs/reason-dialogs";
 import { askToWithdraw, cancelLeave, type DayPart, type Leave, type LeaveDetail, type LeaveStatus, type SpecialDay, type Withdrawal } from "@/shared/api/leave";
+import { isSuperAdmin } from "@/shared/lib/access";
 import { cn } from "@/shared/lib/cn";
 import { formatDay, formatNumber, plural, today, withInitials } from "@/shared/lib/format";
 import { useApp } from "@/shared/store/app-store";
@@ -63,7 +64,7 @@ interface LeaveRowProps {
 }
 
 export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
-  const { openDialog, run, checkNotifications } = useApp();
+  const { me, openDialog, run, checkNotifications } = useApp();
   const name = leave.employee_name ?? "";
   const detail = "reason" in leave ? leave : null;
   const what = `${leaveDays(leave)}, ${leaveDates(leave)}`;
@@ -80,7 +81,8 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
   const { withdrawal } = leave;
   const waiting = asksToWithdraw(leave);
   // someone else has to agree, and once it has started only HR takes it back
-  const mayAsk = leave.status === "approved" && leave.leave_type === "leave" && !waiting && leave.from_day > today();
+  const mayEnd = leave.status === "approved" && leave.leave_type === "leave" && !waiting && leave.from_day > today();
+  const alone = isSuperAdmin(me); // needs no approval, also for ending it
 
   return (
     <div className="px-4 py-3.5">
@@ -95,7 +97,7 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
       </p>
       {asked ? <p className="mt-0.5 text-[13px]">Approved in part. Asked for {asked}.</p> : null}
       <p className={cn("text-[12.5px]", MUTED)}>
-        Approver: {waiting ? withdrawal?.approver_name : leave.approver_name}
+        {!waiting && !leave.approver_id ? "No approval needed" : `Approver: ${(waiting ? withdrawal?.approver_name : leave.approver_name) ?? ""}`}
         {detail?.cc_employees.length ? ` · CC ${detail.cc_employees.map((p) => p.name).join(", ")}` : ""}
         {detail?.applicant_available_balance === undefined
           ? ""
@@ -111,13 +113,13 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
         {actions === "decide" && (leave.status === "pending" || waiting) ? (
           <DecideButtons leave={leave} onChanged={onChanged} />
         ) : null}
-        {actions === "cancel" && leave.status === "pending" ? (
+        {actions === "cancel" && (leave.status === "pending" || (mayEnd && alone)) ? (
           <Button
             variant="danger"
             onClick={() =>
               openDialog(
                 <ConfirmDialog
-                  title="Withdraw your leave request?"
+                  title={leave.status === "pending" ? "Withdraw your leave request?" : "Withdraw this leave?"}
                   note={`${what}. ${goesBack} back to your balance.`}
                   confirmLabel="Withdraw leave"
                   cancelLabel="Keep it"
@@ -126,10 +128,10 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
               )
             }
           >
-            Withdraw request
+            {leave.status === "pending" ? "Withdraw request" : "Withdraw leave"}
           </Button>
         ) : null}
-        {actions === "cancel" && mayAsk ? (
+        {actions === "cancel" && mayEnd && !alone ? (
           <Button
             variant="danger"
             onClick={() =>

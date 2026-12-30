@@ -58,7 +58,9 @@ export function LeavePage({ view }: { view: string }) {
   const approver = value?.approver;
   const note = isTeam
     ? `Approve or reject. ${later}`
-    : approver?.with_hr
+    : approver && !approver.employee_id
+      ? "Your leave needs no approval. It comes off your balance as soon as you add it."
+      : approver?.with_hr
       ? `${approver.name} from HR approves your leave.`
       : `${approver?.name ?? "Your manager"} approves your leave. ${later}`;
   return (
@@ -69,7 +71,7 @@ export function LeavePage({ view }: { view: string }) {
       >
         {me.id && !isTeam ? (
           <Button variant="primary" onClick={() => openDialog(<LeaveDialog onSaved={reload} />)}>
-            Apply for leave
+            {approver && !approver.employee_id ? "Add leave" : "Apply for leave"}
           </Button>
         ) : null}
       </PageHeader>
