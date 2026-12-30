@@ -266,7 +266,7 @@ export function FeedbackForm({ candidate, round, embedded = false }: { candidate
               </Button>
             ) : null}
             <Button type="submit" variant="primary" busy={busy}>
-              {preview ? "Submit feedback" : "Preview feedback"}
+              {preview ? "Submit feedback" : "Preview and submit"}
             </Button>
           </div>
         </div>
