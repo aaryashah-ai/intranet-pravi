@@ -685,7 +685,7 @@ const EMAIL_PATHS: Record<EmailKind, string> = { rejection: "rejection-email", o
 export const sendCandidateEmail = (kind: EmailKind, requestId: string, id: string, templateId: string, values: Record<string, string>) =>
   api.post(`${BASE}/applications/${id}/${EMAIL_PATHS[kind]}/`, { request_id: requestId, template_id: templateId, values });
 
-/* ---------- referred candidates ---------- */
+/* ---------- candidates from a ZIP of resumes ---------- */
 export interface ZipResume {
   /** Its path in the ZIP. */
   file: string;
@@ -704,7 +704,7 @@ export interface ZipResume {
   was_read: boolean;
   already_applied: boolean;
 }
-export interface ReferredPerson {
+export interface ZipPerson {
   file: string;
   full_name: string;
   email: string;
@@ -726,10 +726,11 @@ export async function readResumeZip(jobId: string, file: File) {
   return (await api.post<{ resumes: ZipResume[] }>(`${BASE}/resume-zips/read/`, form)).resumes;
 }
 /** The same ZIP again, with the list HR checked. */
-export function addReferred(requestId: string, jobId: string, file: File, people: ReferredPerson[]) {
+export function addFromZip(requestId: string, jobId: string, channel: "referral" | "import", file: File, people: ZipPerson[]) {
   const form = new FormData();
   form.set("job_id", jobId);
   form.set("request_id", requestId);
+  form.set("channel", channel);
   form.set("people", JSON.stringify(people));
   form.set("file", file);
   return api.post<{ added: number; already_applied: string[] }>(`${BASE}/resume-zips/`, form);

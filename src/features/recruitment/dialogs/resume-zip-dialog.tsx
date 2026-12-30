@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { addReferred, readResumeZip, type ZipResume } from "@/shared/api/recruitment";
+import { addFromZip, readResumeZip, type ZipResume } from "@/shared/api/recruitment";
 import { cn } from "@/shared/lib/cn";
 import { plural } from "@/shared/lib/format";
 import type { Job } from "@/shared/lib/types";
@@ -15,7 +15,6 @@ import { PersonField } from "./person-field";
 import { chosen, NOBODY, orNobody } from "./shared";
 
 const MAX_MB = 25;
-const COLUMNS = "sm:grid-cols-[1.1fr_1.4fr_1fr_1.1fr]";
 
 /** What a resume may also say, in the order it is shown. */
 const DETAILS = [
@@ -52,7 +51,7 @@ const isEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text.trim())
 const fileName = (path: string) => path.split("/").at(-1)!;
 
 /** Adds the people whose resumes are in a ZIP. HR checks who they are first, and nothing is saved until then. */
-export function ReferredDialog({ job }: { job: Job }) {
+export function ResumeZipDialog({ job, referred = false }: { job: Job; /** They were referred, so HR can say by whom. */ referred?: boolean }) {
   const { data, reload, toast } = useApp();
   const { busy, error, setError, submit, requestId } = useSubmit();
   const [file, setFile] = useState<File | null>(null);
@@ -107,10 +106,10 @@ export function ReferredDialog({ job }: { job: Job }) {
       class_12: r.details.class_12.trim() || null,
       degree: r.details.degree.trim() || null,
       masters: r.details.masters.trim() || null,
-      referred_by: chosen(r.referrer ?? everyone),
+      referred_by: referred ? chosen(r.referrer ?? everyone) : null,
     }));
     void submit(async () => {
-      const result = await addReferred(requestId([file!.name, file!.size, file!.lastModified, list]), job.id, file!, list);
+      const result = await addFromZip(requestId([file!.name, file!.size, file!.lastModified, list]), job.id, referred ? "referral" : "import", file!, list);
       await reload();
       const before = result.already_applied;
       toast(
@@ -125,7 +124,7 @@ export function ReferredDialog({ job }: { job: Job }) {
   };
 
   return (
-    <Dialog wide title="Add referred candidates" note={`${job.title}. They start in Application, with their resume.`}>
+    <Dialog wide title={referred ? "Add referred candidates" : "Import candidates"} note={`${job.title}. They start in Application, with their resume.`}>
       <DialogForm
         submitLabel={adding.length ? `Add ${plural(adding.length, "candidate")}` : "Add candidates"}
         error={error}
@@ -151,7 +150,16 @@ export function ReferredDialog({ job }: { job: Job }) {
         </p>
         {usable.length ? (
           <>
-            <PersonField label="Referred by" value={everyone} onChange={setEveryone} nobody="Not set" people={people} hint="For everyone below. You can change it for one person." />
+            {referred ? (
+              <PersonField
+                label="Referred by"
+                value={everyone}
+                onChange={setEveryone}
+                nobody="Not set"
+                people={people}
+                hint="For everyone below. You can change it for one person."
+              />
+            ) : null}
             <ul className="divide-y divide-foreground/[0.07] rounded-[12px] border">
               {usable.map((row) => {
                 const name = fileName(row.file);
@@ -168,7 +176,7 @@ export function ReferredDialog({ job }: { job: Job }) {
                       {note ? <span className="w-full shrink-0 pl-[30px] text-[12.5px] text-foreground/55 sm:w-auto sm:pl-0">{note}</span> : null}
                     </div>
                     {row.adding ? (
-                      <div className={cn("mt-2.5 grid gap-2 sm:pl-[30px]", COLUMNS)}>
+                      <div className={cn("mt-2.5 grid gap-2 sm:pl-[30px]", referred ? "sm:grid-cols-[1.1fr_1.4fr_1fr_1.1fr]" : "sm:grid-cols-[1.1fr_1.4fr_1fr]")}>
                         <input
                           aria-label={`Name in ${name}`}
                           placeholder="Name"
@@ -196,13 +204,15 @@ export function ReferredDialog({ job }: { job: Job }) {
                           value={row.phone}
                           onChange={(e) => change(row.file, { phone: e.target.value })}
                         />
-                        <Select
-                          label={`Referred by, for ${name}`}
-                          value={row.referrer ?? everyone}
-                          options={[orNobody("Referred by: not set"), ...people]}
-                          onChange={(value) => change(row.file, { referrer: value })}
-                          search="Search by name"
-                        />
+                        {referred ? (
+                          <Select
+                            label={`Referred by, for ${name}`}
+                            value={row.referrer ?? everyone}
+                            options={[orNobody("Referred by: not set"), ...people]}
+                            onChange={(value) => change(row.file, { referrer: value })}
+                            search="Search by name"
+                          />
+                        ) : null}
                         <OtherDetails
                           name={name}
                           details={row.details}
