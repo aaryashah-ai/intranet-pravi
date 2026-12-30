@@ -11,6 +11,7 @@ import type {
   JobStatus,
   Me,
   MeetingProvider,
+  PersonId,
   Platform,
   Question,
   QuestionType,
@@ -58,6 +59,7 @@ interface ApplicationOut {
   department_id: string;
   department_name: string;
   channel: string;
+  referred_by: string | null;
   job_status: JobStatus;
   job_location: string;
   job_opened_at: string | null;
@@ -206,6 +208,7 @@ const toCandidate = (a: ApplicationOut): Candidate => ({
   jobId: a.job_id,
   jobTitle: a.job_title,
   source: SOURCE_NAMES[a.channel] ?? a.channel,
+  referredBy: a.referred_by,
   step: a.step,
   stepSince: a.step_since,
   round: a.round,
@@ -682,19 +685,54 @@ const EMAIL_PATHS: Record<EmailKind, string> = { rejection: "rejection-email", o
 export const sendCandidateEmail = (kind: EmailKind, requestId: string, id: string, templateId: string, values: Record<string, string>) =>
   api.post(`${BASE}/applications/${id}/${EMAIL_PATHS[kind]}/`, { request_id: requestId, template_id: templateId, values });
 
-/* ---------- imports ---------- */
-export interface ImportResult {
-  dry_run: boolean;
-  imported: number;
-  rows: { row: number; status: "ready" | "imported" | "duplicate" | "invalid"; email: string | null; error: string | null }[];
+/* ---------- referred candidates ---------- */
+export interface ZipResume {
+  /** Its path in the ZIP. */
+  file: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  city: string;
+  experience_years: number | null;
+  notice_period_days: number | null;
+  class_10: string;
+  class_12: string;
+  degree: string;
+  masters: string;
+  /** Why this file cannot be added. */
+  problem: string | null;
+  was_read: boolean;
+  already_applied: boolean;
 }
-export function importCandidates(requestId: string, jobId: string, file: File, dryRun: boolean) {
+export interface ReferredPerson {
+  file: string;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  city: string | null;
+  experience_years: number | null;
+  notice_period_days: number | null;
+  class_10: string | null;
+  class_12: string | null;
+  degree: string | null;
+  masters: string | null;
+  referred_by: PersonId | null;
+}
+/** Who the resumes in a ZIP seem to be from. Saves nothing. */
+export async function readResumeZip(jobId: string, file: File) {
+  const form = new FormData();
+  form.set("job_id", jobId);
+  form.set("file", file);
+  return (await api.post<{ resumes: ZipResume[] }>(`${BASE}/resume-zips/read/`, form)).resumes;
+}
+/** The same ZIP again, with the list HR checked. */
+export function addReferred(requestId: string, jobId: string, file: File, people: ReferredPerson[]) {
   const form = new FormData();
   form.set("job_id", jobId);
   form.set("request_id", requestId);
-  form.set("dry_run", String(dryRun));
+  form.set("people", JSON.stringify(people));
   form.set("file", file);
-  return api.post<ImportResult>(`${BASE}/imports/`, form);
+  return api.post<{ added: number; already_applied: string[] }>(`${BASE}/resume-zips/`, form);
 }
 
 /** A page or list that this person may not open. */

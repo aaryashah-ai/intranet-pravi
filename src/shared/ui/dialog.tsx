@@ -48,11 +48,13 @@ interface DialogProps {
   note?: string;
   /** Note is a person's name, so show their initials. */
   notePerson?: boolean;
+  /** Room for a list with several fields on each row. */
+  wide?: boolean;
   children: ReactNode;
 }
 
 /** Pop-up. Closes with Escape, the cross, or a press outside unless something was typed in it. */
-export function Dialog({ title, note, notePerson = false, children }: DialogProps) {
+export function Dialog({ title, note, notePerson = false, wide = false, children }: DialogProps) {
   const { openDialog } = useApp();
   const panel = useRef<HTMLDivElement>(null);
   const trapFocus = useFocusTrap(panel);
@@ -93,7 +95,8 @@ export function Dialog({ title, note, notePerson = false, children }: DialogProp
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.28, ease: EASE }}
         className={cn(
-          "max-h-[92dvh] w-full max-w-[540px] overflow-y-auto rounded-t-[18px] bg-white p-5 outline-none sm:rounded-[16px] sm:p-6",
+          "max-h-[92dvh] w-full overflow-y-auto rounded-t-[18px] bg-white p-5 outline-none sm:rounded-[16px] sm:p-6",
+          wide ? "max-w-[940px]" : "max-w-[540px]",
           POPOVER_SHADOW,
         )}
       >

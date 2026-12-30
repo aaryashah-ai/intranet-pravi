@@ -183,6 +183,7 @@ function Details({ candidate: c }: { candidate: Candidate }) {
           ["Class 10", c.class10],
           ["Applied on", formatDay(dayOf(c.appliedAt))],
           ["Applied through", c.source],
+          ["Referred by", c.referredBy && nameOf(c.referredBy)],
         ]}
       />
     </Panel>
