@@ -132,7 +132,7 @@ function NoRecord() {
 /** Days that wait for an answer are already taken off. They come back when leave is rejected or withdrawn. */
 export const balanceTiles = (balance: LeaveBalance): [label: string, value: string][] => [
   ["Days left", balance.remaining_after_pending],
-  ["Waiting", balance.pending_days],
+  ["Pending", balance.pending_days],
   ["Taken", balance.total_taken],
 ];
 
@@ -144,7 +144,7 @@ export function Balance({ balance }: { balance: LeaveBalance }) {
       type.name,
       [
         `${formatNumber(type.remaining_after_pending)} left`,
-        Number(type.pending_days) ? `${formatNumber(type.pending_days)} waiting` : "",
+        Number(type.pending_days) ? `${formatNumber(type.pending_days)} pending` : "",
         Number(type.total_taken) ? `${formatNumber(type.total_taken)} taken` : "",
         unpaid(type.unpaid_days),
       ]

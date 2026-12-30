@@ -1,11 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef } from "react";
 import { can, canLogCalls, isStaff, isSuperAdmin } from "@/shared/lib/access";
 import { newRequestId } from "@/shared/api/client";
 import { answerApproval, confirmInterview, decideReview, moveCandidates, type CandidateFile, type EmailKind, type Move } from "@/shared/api/recruitment";
 import { plural } from "@/shared/lib/format";
 import { currentRound, isMyRound, isSkipPending, needsConfirmation, needsFeedback } from "@/shared/lib/selectors";
+import { newEmployeeHref } from "@/shared/lib/stages";
 import type { Candidate } from "@/shared/lib/types";
 import { useApp } from "@/shared/store/app-store";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
@@ -55,6 +57,7 @@ interface Options {
 /** Works out the buttons for one candidate, or for several people at the same step. */
 export function useActions({ onGiveFeedback }: Options) {
   const { me, run: runNow, reload, openDialog } = useApp();
+  const router = useRouter();
   const running = useRef(false);
   /** A second click while the first is still being saved does nothing. */
   const run: typeof runNow = async (work, done) => {
@@ -142,13 +145,13 @@ export function useActions({ onGiveFeedback }: Options) {
         return {
           main: { label: "Shortlist", onClick: () => decide(single, true) },
           no: {
-            label: "Not shortlist",
+            label: "Do not shortlist",
             onClick: () =>
               openDialog(
                 <ConfirmDialog
-                  title={`Not shortlist ${name}?`}
+                  title={`Do not shortlist ${name}?`}
                   note="They leave this job and move to Not selected."
-                  confirmLabel="Not shortlist"
+                  confirmLabel="Do not shortlist"
                   onConfirm={() => decide(single, false)}
                 />,
               ),
@@ -182,7 +185,7 @@ export function useActions({ onGiveFeedback }: Options) {
                   await refresh([single]);
                 }, `${name} approved for round 1`),
             },
-            no: { label: "Not approve", onClick: () => openDialog(<NotApprovedDialog candidate={single} />) },
+            no: { label: "Do not approve", onClick: () => openDialog(<NotApprovedDialog candidate={single} />) },
             more: staff ? [askTo("Change approver"), reject, withdrew] : [],
           };
         }
@@ -283,6 +286,9 @@ export function useActions({ onGiveFeedback }: Options) {
       }
 
       case "accepted":
+        if (single?.joinedAt && !single.hasEmployee && can(me, "people.manage")) {
+          return forStaff({ main: { label: "Create employee account", onClick: () => router.push(newEmployeeHref(single.id)) } });
+        }
         if (!single || single.joinedAt) return {};
         return forStaff({
           main: { label: "Mark joined", onClick: () => openDialog(<JoinedDialog candidate={single} />) },

@@ -32,7 +32,7 @@ const KINDS: Record<LedgerEntry["kind"], string> = {
 /** The most the backend takes in one change. */
 const MOST_DAYS = 60;
 
-const COLUMNS = ["Days left", "Waiting", "Taken", "Unpaid"];
+const COLUMNS = ["Days left", "Pending", "Taken", "Unpaid"];
 /** Stands for ordinary leave in the list of types. */
 const ORDINARY = "leave";
 

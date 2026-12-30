@@ -95,7 +95,8 @@ function Row({ item, delay }: { item: NotificationItem; delay: number }) {
         </p>
         {candidate ? (
           <p>
-            {candidate.name}, {candidate.jobTitle}
+            {candidate.name}
+            {item.title.includes(candidate.jobTitle) ? "" : `, ${candidate.jobTitle}`}
           </p>
         ) : null}
         <div className="pv-acts">

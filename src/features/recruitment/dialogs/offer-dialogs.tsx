@@ -1,6 +1,7 @@
 "use client";
 
 import { Phone } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
@@ -21,6 +22,8 @@ import {
   type Template,
 } from "@/shared/api/recruitment";
 import { formatDay, today } from "@/shared/lib/format";
+import { can } from "@/shared/lib/access";
+import { newEmployeeHref } from "@/shared/lib/stages";
 import type { Candidate } from "@/shared/lib/types";
 import { filled, filledBody, knownValues, type Values } from "@/shared/lib/variables";
 import { useLoaded } from "@/shared/lib/use-loaded";
@@ -57,7 +60,7 @@ export function OfferCallDialog({ candidate }: OfferDialogProps) {
           {error}
         </p>
         <div className="acts">
-          <Button variant="primary" busy={busy} onClick={() => save("communicated", "Communication done")}>
+          <Button variant="primary" busy={busy} onClick={() => save("communicated", "Offer call done")}>
             Picked up, told them
           </Button>
           <Button disabled={busy} onClick={() => save("no_answer", "Still pending. Call again later.")}>
@@ -205,7 +208,8 @@ export function JoiningDateDialog({ candidate }: OfferDialogProps) {
 }
 
 export function JoinedDialog({ candidate }: OfferDialogProps) {
-  const { reloadCandidate } = useApp();
+  const { me, reloadCandidate, openDialog } = useApp();
+  const router = useRouter();
   const planned = candidate.joiningOn;
   return (
     <DateDialog
@@ -219,6 +223,29 @@ export function JoinedDialog({ candidate }: OfferDialogProps) {
       onSave={async (day, id) => {
         await saveJoining(id, candidate.id, { result: "joined", joining_on: day });
         await reloadCandidate(candidate.id);
+      }}
+      // after this dialog has closed
+      onDone={() => {
+        if (!can(me, "people.manage")) return;
+        openDialog(
+          <Dialog
+            title={`Create an employee account for ${candidate.name}?`}
+            note="Their name, job title, joining date and contact details are filled in. You add the company email and the team."
+          >
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button onClick={() => openDialog(null)}>Later</Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  openDialog(null);
+                  router.push(newEmployeeHref(candidate.id));
+                }}
+              >
+                Create account
+              </Button>
+            </div>
+          </Dialog>,
+        );
       }}
     />
   );
@@ -252,17 +279,19 @@ interface DateDialogProps {
   submitLabel: string;
   done: (day: string) => string;
   onSave: (day: string, requestId: string) => Promise<unknown>;
+  /** Runs after it was saved and this pop-up has closed. */
+  onDone?: () => void;
 }
 
 /** Pop-up that asks for one day. */
-function DateDialog({ title, label, start = "", min, max, needed = false, submitLabel, done, onSave }: DateDialogProps) {
+function DateDialog({ title, label, start = "", min, max, needed = false, submitLabel, done, onSave, onDone }: DateDialogProps) {
   const { busy, error, setError, submit, requestId } = useSubmit();
   const [day, setDay] = useState(start);
   const save = () => {
     if (needed && !day) return setError("Choose a date.");
     if (day && ((min && day < min) || (max && day > max)))
       return setError(max ? "Choose today or an earlier day." : "Choose today or a later day.");
-    void submit(() => onSave(day, requestId(day)), done(day));
+    void submit(() => onSave(day, requestId(day)), done(day)).then((saved) => saved && onDone?.());
   };
   return (
     <Dialog title={title}>

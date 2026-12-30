@@ -302,7 +302,9 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
             </p>
           ) : null,
         )}
-        <p>Leave can be added on any day from the 1st to the 28th. If that day has passed this month, days not given yet come the next morning.</p>
+        {canEdit ? (
+          <p>Leave can be added on any day from the 1st to the 28th. If that day has passed this month, days not given yet come the next morning.</p>
+        ) : null}
         <p>Days above the balance can still be asked for. They count as unpaid leave.</p>
         <p>Birthday and wedding anniversary are fixed. On a weekend or holiday there is no day off that year.</p>
       </div>

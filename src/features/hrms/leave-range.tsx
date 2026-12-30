@@ -104,7 +104,7 @@ export function LeaveRange({ value, onChange, min, leaves, part }: LeaveRangePro
                 const birthday = feed?.birthdays?.find((b) => b.day === day && b.employee_id === me.id);
                 const kind = own ? (own.status === "pending" ? "leave wait" : "leave") : holiday ? "holiday" : birthday ? "birthday" : "";
                 const about = [
-                  own ? (own.status === "pending" ? "leave waiting for approval" : "on leave") : "",
+                  own ? (own.status === "pending" ? "leave pending" : "on leave") : "",
                   holiday ?? "",
                   birthday ? `your ${SPECIAL_DAYS[birthday.leave_type].toLowerCase()} leave` : "",
                 ].filter(Boolean);
@@ -148,7 +148,7 @@ export function LeaveRange({ value, onChange, min, leaves, part }: LeaveRangePro
             <TriangleAlert className="size-4" aria-hidden="true" />
             <span>
               You already have leave on{" "}
-              {clashes.map((l) => `${leaveDates(l)} (${l.status === "pending" ? "waiting" : "approved"})`).join(" and ")}. Pick other
+              {clashes.map((l) => `${leaveDates(l)} (${l.status === "pending" ? "pending" : "approved"})`).join(" and ")}. Pick other
               days{clashes.every((l) => l.day_part !== "full") && from === to ? " or the other half" : ""}.
             </span>
           </p>
