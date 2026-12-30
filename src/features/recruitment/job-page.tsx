@@ -38,8 +38,8 @@ import type { Candidate, Job } from "@/shared/lib/types";
 import { useApp } from "@/shared/store/app-store";
 import { CandidateList } from "./candidate-list";
 import { CandidatePanel } from "./candidate-panel";
-import { ImportDialog } from "./dialogs/import-dialog";
 import { JobDialog } from "./dialogs/job-dialog";
+import { ReferredDialog } from "./dialogs/referred-dialog";
 import { Facts } from "./facts";
 import { PostingChips } from "./posting-chips";
 
@@ -158,7 +158,7 @@ function JobHeader({ job, people }: { job: Job; people: Candidate[] }) {
               <MenuButton
                 label="More for this job"
                 items={[
-                  ...(isStaff(me) ? [{ label: "Import candidates", onClick: () => openDialog(<ImportDialog job={job} />) }] : []),
+                  ...(isStaff(me) ? [{ label: "Add referred candidates", onClick: () => openDialog(<ReferredDialog job={job} />) }] : []),
                   { label: "Open a new version", onClick: () => openDialog(<JobDialog again={versions[0]} />) },
                 ]}
               >
