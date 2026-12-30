@@ -3,12 +3,13 @@
 import { ArrowRight, Cake, CalendarPlus, Heart, Sparkles, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { loadOwnTeams } from "@/shared/api/people";
 import { loadApprovals, loadBalance, loadCalendar, loadCelebrations, loadHolidays, type Celebration } from "@/shared/api/leave";
 import { can, isSuperAdmin } from "@/shared/lib/access";
 import { cn } from "@/shared/lib/cn";
 import { addDays, formatNumber, today } from "@/shared/lib/format";
 import { longDay, shortDay } from "@/shared/lib/month";
-import { HOLIDAYS, seesTeamLeave, leaveHref } from "@/shared/lib/navigation";
+import { hasTeam, HOLIDAYS, seesTeamLeave, leaveHref } from "@/shared/lib/navigation";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
 import { Button } from "@/shared/ui/button";
@@ -36,19 +37,22 @@ export function DashboardPage() {
   const { data, me, openDialog } = useApp();
   const router = useRouter();
   const decides = seesTeamLeave(me, data.people);
+  // everyone else only sees who is in their team
+  const looks = !decides && hasTeam(me, data.people);
   const { value, error, reload } = useLoaded("dashboard", async () => {
-    const [balance, celebrations, holidays, waiting, team] = await Promise.all([
+    const [balance, celebrations, holidays, waiting, team, own] = await Promise.all([
       me.id ? loadBalance() : null,
       loadCelebrations(),
       loadHolidays(today(), addDays(today(), AHEAD)),
       decides ? loadApprovals("pending") : [],
       decides ? loadCalendar(today(), today()) : null,
+      looks ? loadOwnTeams() : [],
     ]);
     const others = (row: { employee_id: string }) => row.employee_id !== me.id;
     const away = new Set(
       [...(team?.leaves.filter((l) => l.status === "approved") ?? []), ...(team?.birthdays ?? [])].filter(others).map((l) => l.employee_id),
     );
-    return { balance, celebrations, holidays, waiting: waiting.length, members: team?.people.filter(others).length ?? 0, away: away.size };
+    return { balance, celebrations, holidays, waiting: waiting.length, members: team?.people.filter(others).length ?? 0, away: away.size, inTeams: new Set(own.flatMap((t) => t.people.map((p) => p.id))).size };
   });
 
   const messages: Message[] | undefined = value && [
@@ -109,9 +113,11 @@ export function DashboardPage() {
                 tiles={[
                   ["Team members", String(value.members)],
                   ["Away today", String(value.away)],
-                  ["Waiting for you", String(value.waiting)],
+                  ["Pending approvals", String(value.waiting)],
                 ]}
               />
+            ) : looks ? (
+              <Metrics title="My team" href={leaveHref("approvals")} tiles={[["People in your team", String(value.inTeams)]]} />
             ) : null}
           </div>
         </>
@@ -126,6 +132,7 @@ function Metrics({ title, href, tiles }: { title: string; href: string; tiles: [
     <Link href={href} className={cn(CARD, "hd-metrics", FOCUS_RING)}>
       <h2>{title}</h2>
       <ArrowRight aria-hidden="true" />
+      {tiles.length ? null : <p className={cn("mt-4 text-[14px]", MUTED)}>There are no leave types at the moment.</p>}
       <dl>
         {tiles.map(([label, value]) => (
           <div key={label}>

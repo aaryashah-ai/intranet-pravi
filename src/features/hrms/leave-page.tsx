@@ -22,20 +22,22 @@ import { eachOf } from "@/shared/api/client";
 import { cn } from "@/shared/lib/cn";
 import { formatNumber, plural, today } from "@/shared/lib/format";
 import { monthOf } from "@/shared/lib/month";
-import { seesTeamLeave, leaveHref } from "@/shared/lib/navigation";
+import { hasTeam, seesTeamLeave, leaveHref } from "@/shared/lib/navigation";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
+import { OwnTeams } from "@/features/people/own-teams";
 import { LeaveCalendar, useMonthFeed } from "./leave-calendar";
 import { LeaveDialog } from "./leave-dialog";
 import { LeavePanel, stampOf } from "./leave-panel";
 import { TeamLeave } from "./team-leave";
 
-/** "My leave", or "My team" for the people who decide. */
+/** "My leave", or "My team": the leave of the team for the people who decide, and only its structure for everyone else. */
 export function LeavePage({ view }: { view: string }) {
   const { data, me, openDialog } = useApp();
   const router = useRouter();
   const isTeam = view === "approvals";
-  const allowed = isTeam ? seesTeamLeave(me, data.people) : view === "overview";
+  const decides = isTeam && seesTeamLeave(me, data.people);
+  const allowed = isTeam ? decides || hasTeam(me, data.people) : view === "overview";
   useEffect(() => {
     if (!allowed) router.replace(leaveHref("overview"));
   }, [allowed, router]);
@@ -45,7 +47,7 @@ export function LeavePage({ view }: { view: string }) {
       loadPolicy(),
       me.id && !isTeam ? loadBalance() : null,
       me.id && !isTeam ? loadMine() : [],
-      isTeam ? loadApprovals("pending") : [],
+      decides ? loadApprovals("pending") : [],
       // the page also works while there is nobody who can approve
       me.id && !isTeam ? loadApprover().catch(() => null) : null,
     ]);
@@ -57,7 +59,7 @@ export function LeavePage({ view }: { view: string }) {
   const later = `Without an answer in ${value?.policy.escalate_after_days ?? 2} working days it moves to HR.`;
   const approver = value?.approver;
   const note = isTeam
-    ? `Approve or reject. ${later}`
+    ? decides ? `Approve or reject. ${later}` : ""
     : approver && !approver.employee_id
       ? "Your leave needs no approval. It comes off your balance as soon as you add it."
       : approver?.with_hr
@@ -77,6 +79,8 @@ export function LeavePage({ view }: { view: string }) {
       </PageHeader>
       {!value ? (
         <LoadState error={error} onRetry={reload} />
+      ) : isTeam && !decides ? (
+        <OwnTeams />
       ) : isTeam ? (
         <TeamLeave toApprove={value.toApprove} reload={reload} />
       ) : (
@@ -130,13 +134,16 @@ function NoRecord() {
 }
 
 /** Days that wait for an answer are already taken off. They come back when leave is rejected or withdrawn. */
-export const balanceTiles = (balance: LeaveBalance): [label: string, value: string][] => [
-  ["Days left", balance.remaining_after_pending],
-  ["Pending", balance.pending_days],
-  ["Taken", balance.total_taken],
-];
+export const balanceTiles = (balance: LeaveBalance): [label: string, value: string][] =>
+  balance.leave_is_active
+    ? [
+        ["Leaves left", balance.remaining_after_pending],
+        ["Pending", balance.pending_days],
+        ["Taken", balance.total_taken],
+      ]
+    : balance.types.slice(0, 3).map((type) => [`${type.name} left`, type.remaining_after_pending]);
 
-/** Three numbers side by side. Added leave types and unpaid days have a line each below them. */
+/** Three numbers side by side for ordinary leave. The other types and unpaid days have a line each below them. */
 export function Balance({ balance }: { balance: LeaveBalance }) {
   const unpaid = (days: string) => (Number(days) ? `${plural(Number(days), "day")} unpaid` : "");
   const lines = [
@@ -155,14 +162,18 @@ export function Balance({ balance }: { balance: LeaveBalance }) {
   ];
   return (
     <div className={cn(CARD, "bal bg-white")}>
-      <div className="grid grid-cols-3 divide-x divide-foreground/[0.07]">
-        {balanceTiles(balance).map(([label, value]) => (
-          <div key={label} className="px-4 py-3">
-            <p className="text-[26px] leading-8 font-semibold tabular-nums">{formatNumber(value)}</p>
-            <p className={cn("text-[13px] leading-[1.35]", MUTED)}>{label}</p>
-          </div>
-        ))}
-      </div>
+      {balance.leave_is_active ? (
+        <div className="grid grid-cols-3 divide-x divide-foreground/[0.07]">
+          {balanceTiles(balance).map(([label, value]) => (
+            <div key={label} className="px-4 py-3">
+              <p className="text-[26px] leading-8 font-semibold tabular-nums">{formatNumber(value)}</p>
+              <p className={cn("text-[13px] leading-[1.35]", MUTED)}>{label}</p>
+            </div>
+          ))}
+        </div>
+      ) : lines.length ? null : (
+        <p className={cn("px-4 py-3 text-[13.5px]", MUTED)}>There are no leave types at the moment.</p>
+      )}
       {lines.length ? (
         <ul>
           {lines.map(([name, text]) => (

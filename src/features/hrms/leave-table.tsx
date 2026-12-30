@@ -77,7 +77,7 @@ function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = fa
           </tr>
         </thead>
         <tbody>
-          {asked ? heading(`Waiting for you (${asked})`) : null}
+          {asked ? heading(`Pending approvals (${asked})`) : null}
           {rows?.map((r, i) => {
             const mine = waiting.get(r.id);
             const withdrawing = asksToWithdraw(r);

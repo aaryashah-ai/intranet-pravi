@@ -66,6 +66,8 @@ export interface LeaveDetail extends Leave {
   applicant_available_balance?: string;
 }
 export interface Balance {
+  /** false when ordinary leave was removed, and only types counts. */
+  leave_is_active: boolean;
   available_balance: string;
   annual_entitlement: string;
   total_taken: string;
@@ -73,9 +75,9 @@ export interface Balance {
   remaining_after_pending: string;
   /** Of approved leave. */
   unpaid_days: string;
-  /** The leave types that were added. The numbers above are ordinary leave. */
+  /** The other leave types with a balance. The numbers above are ordinary leave. */
   types: TypeBalance[];
-  /** This year's days. null when only the balance may be seen. */
+  /** This year's days. null when only the balance may be seen, or when the policy does not give the date itself this year. */
   birthday_leave: SpecialLeave | null;
   anniversary_leave: SpecialLeave | null;
 }
@@ -97,6 +99,7 @@ export interface BalanceRow {
   employee_name: string;
   job_title: string;
   team_name: string | null;
+  leave_is_active: boolean;
   total_taken: string;
   pending_days: string;
   remaining_after_pending: string;
@@ -104,24 +107,33 @@ export interface BalanceRow {
   types: TypeBalance[];
 }
 export type LeaveEvery = "month" | "quarter" | "half_year" | "year";
-/** What ordinary leave and every added type have. */
+/** What ordinary leave and every other type have. */
 export interface LeaveNumbers {
   /** Given each time. */
   leave_days: number;
   leave_every: LeaveEvery;
   /** The day of the first month of each period, from 1 to 28. */
   leave_credit_day: number;
-  leave_next_credit: string;
+  /** null for a birthday or anniversary on the date itself. */
+  leave_next_credit: string | null;
   /** The schedule in use until the chosen one starts. */
   leave_now: { days: number; every: LeaveEvery; until: string } | null;
   leave_carry_limit: number;
 }
 export interface LeavePolicy extends LeaveNumbers {
+  /** false when ordinary leave was removed. */
+  leave_is_active: boolean;
   escalate_after_days: number;
 }
 export interface LeaveType extends LeaveNumbers {
   id: string;
   name: string;
+  /** Set for birthday and wedding anniversary. */
+  special: SpecialDay | null;
+  /** One day off on the date itself. The numbers are for when that is switched off. */
+  on_date: boolean;
+  /** on_date was changed, and what was chosen before counts until this day. */
+  other_way_until: string | null;
 }
 export interface Holiday {
   id: string;
@@ -199,11 +211,21 @@ export const savePolicy = (policy: LeavePolicy) =>
 export const loadTypes = () => api.get<LeaveType[]>(`${BASE}/leave/types`);
 /** renamed is only for the people who may add types. */
 export const saveType = (type: LeaveType, renamed: boolean) =>
-  api.patch<LeaveType>(`${BASE}/leave/types/${type.id}`, { ...numbersOf(type), ...(renamed ? { name: type.name } : {}) });
+  api.patch<LeaveType>(`${BASE}/leave/types/${type.id}`, {
+    ...numbersOf(type),
+    ...(renamed ? { name: type.name } : {}),
+    ...(type.special ? { on_date: type.on_date } : {}),
+  });
 /** "now" gives everyone the days of the current period at once, "next" waits for the next period. */
 export const addType = (type: { name: string; starts: "now" | "next" } & Omit<LeaveNumbers, "leave_now" | "leave_next_credit">) =>
   api.post<LeaveType>(`${BASE}/leave/types`, type);
+/** Ordinary leave has this in place of an id. */
+export const ORDINARY = "ordinary";
 export const removeType = (id: string) => api.delete(`${BASE}/leave/types/${id}`);
+/** Brings back ordinary leave, birthday or wedding anniversary, with the numbers and balances it had. */
+export const restoreType = (id: string) => api.post(`${BASE}/leave/types/${id}/restore`);
+/** Birthday and wedding anniversary, when they were removed. */
+export const loadRemoved = () => api.get<LeaveType[]>(`${BASE}/leave/types/removed`);
 /** Who decides the next request of the person who is signed in. employee_id is null when nobody has to. */
 export const loadApprover = () => api.get<{ employee_id: string | null; name: string | null; with_hr: boolean }>(`${BASE}/leave/approver`);
 
