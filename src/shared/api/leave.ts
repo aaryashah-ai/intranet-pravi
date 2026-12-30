@@ -45,7 +45,8 @@ export interface Leave {
   day_part: DayPart;
   days: string;
   status: LeaveStatus;
-  approver_id: string;
+  /** null when the leave needed no approval. */
+  approver_id: string | null;
   approver_name: string | null;
   escalated_at: string | null;
   requested_at: string;
@@ -203,8 +204,8 @@ export const saveType = (type: LeaveType, renamed: boolean) =>
 export const addType = (type: { name: string; starts: "now" | "next" } & Omit<LeaveNumbers, "leave_now" | "leave_next_credit">) =>
   api.post<LeaveType>(`${BASE}/leave/types`, type);
 export const removeType = (id: string) => api.delete(`${BASE}/leave/types/${id}`);
-/** Who decides the next request of the person who is signed in. */
-export const loadApprover = () => api.get<{ employee_id: string; name: string; with_hr: boolean }>(`${BASE}/leave/approver`);
+/** Who decides the next request of the person who is signed in. employee_id is null when nobody has to. */
+export const loadApprover = () => api.get<{ employee_id: string | null; name: string | null; with_hr: boolean }>(`${BASE}/leave/approver`);
 
 export const loadBalance = (employeeId?: string) => api.get<Balance>(`${BASE}/leave/balance${query({ employee_id: employeeId })}`);
 export const loadBalances = () => api.get<BalanceRow[]>(`${BASE}/leave/balances`);
