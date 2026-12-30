@@ -3,39 +3,53 @@
 import { useState } from "react";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
 import { TextAreaField } from "@/shared/ui/field";
-import { askToSkip, cancelInterview, decideSkip, excuseFeedback } from "@/shared/api/recruitment";
+import { askToSkip, cancelInterview, confirmInterview, decideSkip, excuseFeedback } from "@/shared/api/recruitment";
 import { formatMoment } from "@/shared/lib/format";
 import { namesOf } from "@/shared/lib/people";
+import { stepLabel } from "@/shared/lib/stages";
 import type { Candidate, Round } from "@/shared/lib/types";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
 
 interface ReasonDialogProps {
   title: string;
-  note: string;
-  label: string;
+  note?: string;
+  /** "Reason", unless something else is asked. */
+  label?: string;
   placeholder?: string;
   submitLabel: string;
   /** Message at the top of the screen once it is saved. */
   done: string;
-  /** Used when nothing is typed. Without it a reason is needed. */
-  fallback?: string;
+  /** It can be saved without a reason. */
+  optional?: boolean;
+  /** It turns someone down. */
+  destructive?: boolean;
   onSave: (reason: string, requestId: string) => Promise<unknown>;
 }
 
 /** Pop-up that asks for one written reason. */
-export function ReasonDialog({ title, note, label, placeholder, submitLabel, done, fallback, onSave }: ReasonDialogProps) {
+export function ReasonDialog({
+  title,
+  note,
+  label = "Reason",
+  placeholder,
+  submitLabel,
+  done,
+  optional = false,
+  destructive,
+  onSave,
+}: ReasonDialogProps) {
   const { busy, error, setError, submit, requestId } = useSubmit();
   const [reason, setReason] = useState("");
   const save = () => {
-    const text = reason.trim() || fallback;
-    if (!text) return setError("Add a reason.");
+    const text = reason.trim();
+    if (!text && !optional) return setError("Add a reason.");
     void submit(() => onSave(text, requestId(text)), done);
   };
   return (
     <Dialog title={title} note={note}>
-      <DialogForm submitLabel={submitLabel} error={error} busy={busy} onSubmit={save}>
-        <TextAreaField label={label} placeholder={placeholder} value={reason} onChange={setReason} />
+      <DialogForm submitLabel={submitLabel} destructive={destructive} error={error} busy={busy} onSubmit={save}>
+        <TextAreaField label={optional ? `${label} (optional)` : label} placeholder={placeholder} value={reason} onChange={setReason} />
       </DialogForm>
     </Dialog>
   );
@@ -53,7 +67,6 @@ export function SkipDialog({ candidate, round }: RoundDialogProps) {
     <ReasonDialog
       title="Ask to skip feedback"
       note="You keep getting the daily reminder until a super admin approves."
-      label="Reason"
       placeholder="Candidate did not join the call"
       submitLabel="Send request"
       done="Skip request sent"
@@ -73,10 +86,9 @@ export function DecideSkipDialog({ candidate, round, approve }: RoundDialogProps
       title={approve ? "Approve the skip?" : "Ask for the feedback?"}
       note={
         approve
-          ? "Reminders stop and the next round opens."
+          ? "HR can decide without it."
           : `${namesOf(round.interviewerIds)} will be asked for feedback again.`
       }
-      label="Reason"
       submitLabel={approve ? "Approve skip" : "Ask for feedback"}
       done={approve ? "Skip approved. Reminders stop." : "The interviewer will be asked for feedback"}
       onSave={async (reason) => {
@@ -93,7 +105,7 @@ export function WaiveDialog({ candidate, round }: RoundDialogProps) {
   return (
     <ReasonDialog
       title="Feedback not needed"
-      note="The interviewer will not be asked or reminded, and the next round opens. This cannot be undone."
+      note="HR can decide without it. This cannot be undone."
       label="Why?"
       placeholder="Candidate withdrew after the call"
       submitLabel="Waive feedback"
@@ -106,13 +118,30 @@ export function WaiveDialog({ candidate, round }: RoundDialogProps) {
   );
 }
 
+/** The interview was booked but did not happen. */
+export function NotHeldDialog({ candidate, round }: RoundDialogProps) {
+  const { reloadCandidate } = useApp();
+  return (
+    <ReasonDialog
+      title="The interview did not take place?"
+      note={`${candidate.name} goes back to ${stepLabel("schedule_pending", round.number)}.`}
+      optional
+      submitLabel="Did not take place"
+      done="Waiting to be scheduled again"
+      onSave={async (reason, id) => {
+        await confirmInterview(id, round, false, reason);
+        await reloadCandidate(candidate.id);
+      }}
+    />
+  );
+}
+
 export function CancelInterviewDialog({ candidate, round }: RoundDialogProps) {
   const { reloadCandidate } = useApp();
   return (
     <ReasonDialog
       title={`Cancel round ${round.number}?`}
       note={`${candidate.name}, ${formatMoment(round.startsAt)}. The calendar invitation is withdrawn, and you can book the round again.`}
-      label="Reason"
       submitLabel="Cancel interview"
       done="Interview cancelled"
       onSave={async (reason, id) => {

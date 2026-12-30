@@ -2,23 +2,28 @@
 
 import { useState } from "react";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
-import { SelectField } from "@/shared/ui/select";
 import { inputClass } from "@/shared/ui/field";
 import { assignReviews } from "@/shared/api/recruitment";
 import { cn } from "@/shared/lib/cn";
 import { plural } from "@/shared/lib/format";
 import { nameOf } from "@/shared/lib/people";
-import type { Candidate, PersonId } from "@/shared/lib/types";
+import type { AppData, Candidate, PersonId } from "@/shared/lib/types";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
 import { PeopleChecklist } from "./people-checklist";
-import { personOptions } from "./shared";
+import { PersonField } from "./person-field";
 
 interface AssignProps {
   candidates: Candidate[];
 }
 
-const NO_REVIEWERS = "Nobody can review resumes yet. Give someone the power to review under IAM Permissions.";
+export const NO_REVIEWERS = "Nobody can review resumes yet. Allow a manager to under IAM Permissions.";
+
+/** The manager of the job these people applied to, when they may review. */
+export const managerOf = ({ jobs, reviewers }: AppData, { jobId }: Candidate) => {
+  const id = jobs.find((j) => j.id === jobId)?.managerId;
+  return id && reviewers.includes(id) ? id : null;
+};
 
 /** Says when some of these resumes will be taken from the person who has them now. */
 function MoveNote({ candidates }: AssignProps) {
@@ -32,28 +37,28 @@ function MoveNote({ candidates }: AssignProps) {
   );
 }
 
-/** Gives one or more resumes to one reviewer. */
+/** Gives one or more resumes to a reviewer to shortlist: the manager of the job, unless HR picks someone else. */
 export function AssignDialog({ candidates }: AssignProps) {
   const { data, reload } = useApp();
   const { busy, error, setError, submit, requestId } = useSubmit();
-  const [reviewer, setReviewer] = useState("");
   const one = candidates.length === 1 ? candidates[0] : null;
   const options = data.reviewers.filter((id) => id !== one?.reviewerId);
+  const [reviewer, setReviewer] = useState(() => options.find((id) => id === managerOf(data, candidates[0])) ?? "");
 
   const save = () => {
     if (!reviewer) return setError("Choose a reviewer.");
     const shares = [{ reviewer_id: reviewer, application_ids: candidates.map((c) => c.id) }];
     void submit(async () => {
       await assignReviews(requestId(shares), shares);
-      await reload();
-    }, `${one ? one.name : plural(candidates.length, "resume")} assigned to ${nameOf(reviewer)}`);
+      await reload(candidates.map((c) => c.id));
+    }, `${one ? one.name : plural(candidates.length, "resume")} sent to ${nameOf(reviewer)}`);
   };
 
   return (
-    <Dialog title={one?.reviewerId ? "Change reviewer" : "Assign to a reviewer"} note={one ? one.name : plural(candidates.length, "candidate")}>
+    <Dialog title={candidates[0].reviewerId ? "Change reviewer" : "Assign reviewer"} note={one ? one.name : plural(candidates.length, "candidate")}>
       {options.length ? (
         <DialogForm submitLabel="Assign" error={error} busy={busy} onSubmit={save}>
-          <SelectField label="Reviewer" value={reviewer} onChange={setReviewer} options={personOptions(options)} />
+          <PersonField label="Reviewer" value={reviewer} onChange={setReviewer} people={options} />
           <MoveNote candidates={candidates} />
         </DialogForm>
       ) : (
@@ -98,10 +103,10 @@ function deal(candidates: Candidate[], counts: Map<PersonId, number>) {
 export function SplitDialog({ candidates }: AssignProps) {
   const { data, reload } = useApp();
   const { busy, error, setError, submit, requestId } = useSubmit();
-  const { mainReviewerId, helperReviewerId } = data.config;
-  const [reviewers, setReviewers] = useState<PersonId[]>(
-    [mainReviewerId, helperReviewerId].filter((id): id is string => !!id && data.reviewers.includes(id)),
-  );
+  const [reviewers, setReviewers] = useState<PersonId[]>(() => {
+    const manager = managerOf(data, candidates[0]);
+    return manager ? [manager] : [];
+  });
   // the oldest typed number comes first
   const [fixed, setFixed] = useState<Fixed[]>([]);
   const total = candidates.length;
@@ -123,16 +128,16 @@ export function SplitDialog({ candidates }: AssignProps) {
   const mostFor = (id: PersonId) => total - sumOf(besides(id)) - (reviewers.length - 1 - besides(id).length);
 
   const save = () => {
-    if (reviewers.length < 2) return setError("Choose at least two reviewers.");
+    if (reviewers.length < 2) return setError("Choose at least two people.");
     const shares = deal(candidates, counts);
     void submit(async () => {
       await assignReviews(requestId(shares), shares);
-      await reload();
-    }, `${plural(total, "resume")} split between ${plural(shares.length, "reviewer")}`);
+      await reload(candidates.map((c) => c.id));
+    }, `${plural(total, "resume")} split between ${plural(shares.length, "person", "people")}`);
   };
 
   return (
-    <Dialog title="Split between reviewers" note={plural(total, "resume")}>
+    <Dialog title="Split between people" note={plural(total, "resume")}>
       {data.reviewers.length ? (
         <DialogForm submitLabel="Split" error={error} busy={busy} onSubmit={save}>
           <PeopleChecklist
@@ -155,7 +160,7 @@ export function SplitDialog({ candidates }: AssignProps) {
           <div className="flex min-h-6 items-center justify-between gap-3 text-[13.5px] text-foreground/60">
             <span aria-live="polite">
               {reviewers.length >= total
-                ? `${plural(total, "resume")}, so at most ${plural(total, "reviewer")}.`
+                ? `${plural(total, "resume")}, so at most ${plural(total, "person", "people")}.`
                 : "Type a number to give someone more or less. The others share the rest."}
             </span>
             {fixed.length ? (

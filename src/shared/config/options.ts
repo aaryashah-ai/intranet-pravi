@@ -10,7 +10,6 @@ export const CALL_RESULTS = [
 ] as const;
 export const NEXT_STEPS = [
   { value: "proceed", label: "Proceed" },
-  { value: "hold", label: "Hold" },
   { value: "reject", label: "Reject" },
 ] as const;
 export const WORK_MODES = ["Office", "Hybrid", "Remote"];
@@ -30,7 +29,7 @@ export const QUESTION_TYPES: { value: QuestionType; label: string }[] = [
   { value: "written", label: "Written answer" },
 ];
 
-/** Every job has the same three rounds. */
+/** Forms made at the start. A round without its own form uses the last one. */
 export const ROUND_NAMES = ["Round 1", "Round 2", "Round 3"];
 /** Questions a new round starts with. They can be changed under Feedback forms. */
 export const STARTER_QUESTIONS: { label: string; type: QuestionType }[] = [
@@ -63,3 +62,16 @@ export const DURATIONS = [
   { value: "60", label: "1 hour" },
   { value: "90", label: "1 hour 30 minutes" },
 ];
+
+/** Offer email to start from while no template is saved. HR reads and changes it before it goes out. */
+export const STARTER_OFFER = {
+  subject: "Your offer from Pravi Research: {{job_title}}",
+  body: `Dear {{candidate_name}},
+
+Thank you for the time you spent with us. As we said on the phone, we would like to offer you the role of {{job_title}} at Pravi Research.
+
+Please reply to this email to let us know your decision, and the date you could join.
+
+Regards,
+Pravi Research`,
+};

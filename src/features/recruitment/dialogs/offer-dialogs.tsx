@@ -1,0 +1,265 @@
+"use client";
+
+import { Phone } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/shared/ui/button";
+import { Dialog, DialogForm } from "@/shared/ui/dialog";
+import { TextAreaField, TextField } from "@/shared/ui/field";
+import { LoadState } from "@/shared/ui/load-state";
+import { SelectField } from "@/shared/ui/select";
+import { STARTER_OFFER } from "@/shared/config/options";
+import {
+  filled,
+  isKind,
+  loadTemplates,
+  logOfferCall,
+  saveJoining,
+  saveOfferAnswer,
+  sendOfferEmail,
+  type OfferCallResult,
+  type Template,
+} from "@/shared/api/recruitment";
+import { formatDay, today } from "@/shared/lib/format";
+import type { Candidate } from "@/shared/lib/types";
+import { useLoaded } from "@/shared/lib/use-loaded";
+import { useSubmit } from "@/shared/lib/use-submit";
+import { useApp } from "@/shared/store/app-store";
+import { ReasonDialog } from "./reason-dialogs";
+
+interface OfferDialogProps {
+  candidate: Candidate;
+}
+
+/** HR phones the candidate about the offer. Closed without an answer, the call stays pending. */
+export function OfferCallDialog({ candidate }: OfferDialogProps) {
+  const { openDialog, reloadCandidate } = useApp();
+  const { busy, error, submit, requestId } = useSubmit();
+  const save = (outcome: OfferCallResult, done: string) =>
+    void submit(async () => {
+      await logOfferCall(requestId(outcome), candidate.id, outcome);
+      await reloadCandidate(candidate.id);
+    }, done);
+  return (
+    <Dialog title={`Call ${candidate.name} about the offer`} note={candidate.jobTitle}>
+      <div className="pv-call">
+        {candidate.phone ? (
+          <a href={`tel:${candidate.phone.replace(/[^\d+]/g, "")}`}>
+            <Phone className="size-5" />
+            {candidate.phone}
+          </a>
+        ) : (
+          <p>No phone number was given. Email {candidate.email}.</p>
+        )}
+        <p role="alert" className="text-[13px] text-(--st-danger) empty:hidden">
+          {error}
+        </p>
+        <div className="acts">
+          <Button variant="primary" busy={busy} onClick={() => save("communicated", "Communication done")}>
+            Picked up, told them
+          </Button>
+          <Button disabled={busy} onClick={() => save("no_answer", "Still pending. Call again later.")}>
+            Did not pick up
+          </Button>
+          <Button variant="danger" disabled={busy} onClick={() => openDialog(<OfferDeclinedDialog candidate={candidate} />)}>
+            They said no
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+/** They turned it down on the phone, before or after HR told them. */
+export function OfferDeclinedDialog({ candidate }: OfferDialogProps) {
+  const { reloadCandidate } = useApp();
+  return (
+    <ReasonDialog
+      title={`${candidate.name} said no?`}
+      note="They move to Offer rejected. This cannot be undone."
+      optional
+      destructive
+      submitLabel="Offer rejected"
+      done="Offer rejected"
+      onSave={async (reason, id) => {
+        await logOfferCall(id, candidate.id, "declined", reason);
+        await reloadCandidate(candidate.id);
+      }}
+    />
+  );
+}
+
+/** Writes the offer email from a template. Sending it rolls out the offer. */
+export function OfferEmailDialog({ candidate }: OfferDialogProps) {
+  const { value, error, reload } = useLoaded("templates", loadTemplates);
+  return (
+    <Dialog title="Send the offer email" note={`To ${candidate.email}`}>
+      {value ? (
+        <OfferEmailForm candidate={candidate} templates={value.filter((t) => t.is_active && isKind(t, "offer"))} />
+      ) : (
+        <LoadState error={error} onRetry={reload} />
+      )}
+    </Dialog>
+  );
+}
+
+function OfferEmailForm({ candidate, templates }: { candidate: Candidate; templates: Template[] }) {
+  const { reloadCandidate } = useApp();
+  const { busy, error, setError, submit, requestId } = useSubmit();
+  const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
+  const start = templates[0] ?? STARTER_OFFER;
+  const [subject, setSubject] = useState(filled(start.subject, candidate));
+  const [body, setBody] = useState(filled(start.body, candidate));
+
+  const choose = (id: string) => {
+    const template = templates.find((t) => t.id === id)!;
+    setTemplateId(id);
+    setSubject(filled(template.subject, candidate));
+    setBody(filled(template.body, candidate));
+  };
+  const save = () => {
+    if (!subject.trim() || !body.trim()) return setError("Write a subject and a message.");
+    const email = { template_id: templateId || null, subject: subject.trim(), body: body.trim() };
+    void submit(async () => {
+      await sendOfferEmail(requestId(email), candidate.id, email);
+      await reloadCandidate(candidate.id);
+    }, "Offer rolled out");
+  };
+
+  return (
+    <DialogForm submitLabel="Send offer" error={error} busy={busy} onSubmit={save}>
+      {templates.length > 1 ? (
+        <SelectField
+          label="Template"
+          value={templateId}
+          onChange={choose}
+          options={templates.map((t) => ({ value: t.id, label: t.name }))}
+        />
+      ) : null}
+      <TextField label="Subject" value={subject} onChange={setSubject} maxLength={200} />
+      <TextAreaField label="Message" rows={11} value={body} onChange={setBody} />
+    </DialogForm>
+  );
+}
+
+/** They answered the offer email with yes. */
+export function AcceptedDialog({ candidate }: OfferDialogProps) {
+  const { reloadCandidate } = useApp();
+  return (
+    <DateDialog
+      title={`${candidate.name} accepted the offer`}
+      label="Joining date, if known"
+      min={today()}
+      submitLabel="Offer accepted"
+      done={() => "Offer accepted"}
+      onSave={async (day, id) => {
+        await saveOfferAnswer(id, candidate.id, { answer: "accepted", joining_on: day || null });
+        await reloadCandidate(candidate.id);
+      }}
+    />
+  );
+}
+
+export function OfferRejectedDialog({ candidate }: OfferDialogProps) {
+  const { reloadCandidate } = useApp();
+  return (
+    <ReasonDialog
+      title={`${candidate.name} rejected the offer?`}
+      note="This cannot be undone."
+      optional
+      destructive
+      submitLabel="Offer rejected"
+      done="Offer rejected"
+      onSave={async (reason, id) => {
+        await saveOfferAnswer(id, candidate.id, { answer: "rejected", reason: reason || null });
+        await reloadCandidate(candidate.id);
+      }}
+    />
+  );
+}
+
+export function JoiningDateDialog({ candidate }: OfferDialogProps) {
+  const { reloadCandidate } = useApp();
+  return (
+    <DateDialog
+      title={`When does ${candidate.name} join?`}
+      label="Joining date"
+      start={candidate.joiningOn ?? ""}
+      needed
+      submitLabel="Save date"
+      done={(day) => `Joins on ${formatDay(day)}`}
+      onSave={async (day, id) => {
+        await saveJoining(id, candidate.id, { result: "date", joining_on: day });
+        await reloadCandidate(candidate.id);
+      }}
+    />
+  );
+}
+
+export function JoinedDialog({ candidate }: OfferDialogProps) {
+  const { reloadCandidate } = useApp();
+  const planned = candidate.joiningOn;
+  return (
+    <DateDialog
+      title={`${candidate.name} joined?`}
+      label="Joined on"
+      start={planned && planned < today() ? planned : today()}
+      max={today()}
+      needed
+      submitLabel="Mark joined"
+      done={() => `${candidate.name} joined`}
+      onSave={async (day, id) => {
+        await saveJoining(id, candidate.id, { result: "joined", joining_on: day });
+        await reloadCandidate(candidate.id);
+      }}
+    />
+  );
+}
+
+export function DidNotJoinDialog({ candidate }: OfferDialogProps) {
+  const { reloadCandidate } = useApp();
+  return (
+    <ReasonDialog
+      title={`${candidate.name} did not join?`}
+      note="This cannot be undone."
+      optional
+      destructive
+      submitLabel="Did not join"
+      done="Marked as did not join"
+      onSave={async (reason, id) => {
+        await saveJoining(id, candidate.id, { result: "did_not_join", reason: reason || null });
+        await reloadCandidate(candidate.id);
+      }}
+    />
+  );
+}
+
+interface DateDialogProps {
+  title: string;
+  label: string;
+  start?: string;
+  min?: string;
+  max?: string;
+  needed?: boolean;
+  submitLabel: string;
+  done: (day: string) => string;
+  onSave: (day: string, requestId: string) => Promise<unknown>;
+}
+
+/** Pop-up that asks for one day. */
+function DateDialog({ title, label, start = "", min, max, needed = false, submitLabel, done, onSave }: DateDialogProps) {
+  const { busy, error, setError, submit, requestId } = useSubmit();
+  const [day, setDay] = useState(start);
+  const save = () => {
+    if (needed && !day) return setError("Choose a date.");
+    if (day && ((min && day < min) || (max && day > max)))
+      return setError(max ? "Choose today or an earlier day." : "Choose today or a later day.");
+    void submit(() => onSave(day, requestId(day)), done(day));
+  };
+  return (
+    <Dialog title={title}>
+      <DialogForm submitLabel={submitLabel} error={error} busy={busy} onSubmit={save}>
+        <TextField label={label} type="date" min={min} max={max} value={day} onChange={setDay} />
+      </DialogForm>
+    </Dialog>
+  );
+}

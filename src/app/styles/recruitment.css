@@ -1,62 +1,183 @@
-/* Job cards, stages of a job and candidate cards. */
+/* Overview, job lists, stages of a job and the candidate panel. */
 
-/* ---------- job card ---------- */
-.pv-joblist {
+/* ---------- overview: jobs and to-do ---------- */
+.pv-ats {
   display: grid;
-  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 22px;
 }
-.pv-job {
-  position: relative;
-  container-type: inline-size;
-  padding: 20px 22px 14px;
+.pv-ats.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pv-ats > section {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: #fff;
   border: 1px solid var(--rule);
   border-radius: 14px;
   box-shadow: var(--lift);
-  transition: border-color 0.2s;
 }
-.pv-job:hover {
-  border-color: #d9cfb2;
+@media (max-width: 860px) {
+  .pv-ats {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-.pv-job-head {
+/* the overview fills the screen: the page stays still and each list scrolls in its own box */
+@media (min-width: 861px) and (min-height: 480px) {
+  .pv-overview {
+    /* the top bar, and the space around the page */
+    --around: calc(68px + 24px + 32px);
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--around));
+  }
+  .pv-overview > .pv-requests {
+    flex: none;
+  }
+  .pv-overview > .pv-ats {
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    min-height: 0;
+  }
+  .pv-overview section > :is(header, footer) {
+    flex: none;
+  }
+  .pv-overview .pv-rows {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (min-width: 861px) and (max-width: 1023px) and (min-height: 480px) {
+  .pv-overview {
+    /* the tabs at the bottom need room too */
+    --around: calc(60px + 24px + 96px);
+  }
+}
+.pv-ats header {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 10px 20px;
-  padding-bottom: 16px;
+  gap: 12px;
+  min-height: 72px;
+  padding: 14px 20px;
   border-bottom: 1px solid var(--rule);
 }
-.pv-job h3 {
-  font: 700 17px/1.35 var(--sans);
-  color: var(--ink);
+.pv-ats footer {
+  margin-top: auto;
+  padding: 10px 12px;
+  border-top: 1px solid var(--rule);
+  font-size: 13.5px;
 }
-.pv-job h3 a:hover {
-  color: var(--blue);
+.pv-ats .none {
+  padding: 48px 20px;
+  font-size: 14px;
+  color: var(--soft);
+  text-align: center;
 }
-/* the whole card opens the job; stages and chips sit above this */
-.pv-job h3 a::after {
-  content: "";
-  position: absolute;
-  inset: 0;
+.pv-rows > li + li {
+  border-top: 1px solid var(--rule);
 }
-#root .pv-job h3 a:active:not(:disabled) {
+.pv-rows :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 20px;
+  border-radius: 0 !important;
+  text-align: left;
+  cursor: pointer;
+}
+.pv-rows :is(a, button):hover,
+.pv-rows button[aria-expanded="true"] {
+  background: #fdf1e6;
+}
+.pv-rows :is(a, button):focus-visible {
+  outline-offset: -3px;
+}
+#root .pv-rows :is(a, button):active {
   transform: none !important;
 }
-.pv-job-head p {
-  margin-top: 3px;
+.pv-rows :is(a, button) > span {
+  flex: 1;
+  min-width: 0;
+}
+.pv-rows b {
+  display: block;
+  font: 600 14.5px/1.4 var(--sans);
+  color: var(--ink);
+}
+.pv-rows small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--soft);
+}
+.pv-rows em {
+  flex: none;
+  font: 500 13px var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+.pv-rows i {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: var(--blue-pale);
+  font: 600 12.5px/1.4 var(--sans);
+  color: var(--blue-deep);
+}
+.pv-versions {
+  position: fixed;
+  z-index: 1000;
+  padding: 6px;
+  background: #fff;
+  border-radius: 12px;
+  font-family: var(--sans);
+}
+.pv-versions a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  outline: none;
   font-size: 13.5px;
   color: var(--soft);
 }
-.pv-job-head em {
-  display: inline-block;
-  margin-left: 10px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: var(--orange-pale);
-  font: 600 12px/1.5 var(--sans);
-  color: #8a3b08;
+.pv-versions a:is(:hover, :focus-visible) {
+  background: #fdf1e6;
 }
+.pv-versions b {
+  flex: 1;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pv-versions small {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--soft);
+}
+.pv-versions span[data-open] {
+  color: #1f6b3f;
+}
+.pv-versions em {
+  margin-left: auto;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- where a job is posted ---------- */
 .pv-posting {
   position: relative;
   display: flex;
@@ -77,61 +198,6 @@
 }
 .pv-posting:hover span {
   box-shadow: inset 0 0 0 1px currentColor;
-}
-
-/* ---------- numbers per stage ---------- */
-.pv-steps {
-  display: grid;
-  grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
-  gap: 4px;
-  margin: 8px -10px 0;
-}
-@container (max-width: 860px) {
-  .pv-steps {
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-  }
-}
-/* phones: only the stages with people in them. The job page still lists every stage. */
-@container (max-width: 520px) {
-  .pv-steps li:has([data-empty]) {
-    display: none;
-  }
-}
-.pv-steps a,
-.pv-strip a {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  height: 100%;
-  padding: 10px;
-  font: 500 13px/1.35 var(--sans);
-  color: var(--soft);
-}
-.pv-steps a:hover {
-  background: var(--paper);
-  color: var(--ink);
-}
-.pv-steps strong,
-.pv-strip strong {
-  font: 700 22px/1.25 var(--sans);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-:is(.pv-steps, .pv-strip) [data-empty] strong {
-  font-weight: 500;
-  color: #a9afc0;
-}
-/* what this person has to do at the stage */
-:is(.pv-steps, .pv-strip) em {
-  margin-top: 3px;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: var(--orange-pale);
-  white-space: nowrap;
-  font: 600 11.5px/1.4 var(--sans);
-  color: #8a3b08;
 }
 
 /* ---------- one job ---------- */
@@ -163,40 +229,248 @@
   align-items: center;
   gap: 10px 14px;
 }
-.pv-strip {
-  position: relative;
+.pv-jobtop .lists {
   display: flex;
-  margin-bottom: 18px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--rule) transparent;
-  background: #fff;
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-  box-shadow: var(--lift);
+  gap: 16px;
 }
-.pv-strip a {
-  flex: 1 0 104px;
-  height: auto;
-  padding: 12px 12px 13px;
-  border-radius: 0 !important;
+.pv-jobtop .lists a {
+  padding: 2px 0;
+  color: var(--blue);
 }
-.pv-strip a + a {
-  border-left: 1px solid var(--rule);
+.pv-jobtop .lists a:hover {
+  text-decoration: underline;
 }
-.pv-strip a:hover {
-  background: var(--paper);
+
+/* ---------- label and value ---------- */
+.pv-facts {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  font-size: 13.5px;
+}
+.pv-facts > div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+}
+.pv-facts dt {
+  color: var(--soft);
+}
+.pv-facts dd {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.pv-panel .pv-facts {
+  padding: 16px;
+}
+/* next to each other, the label on top */
+.pv-facts.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 30px;
+  margin-top: 10px;
+}
+.pv-facts.strip > div {
+  display: block;
+}
+.pv-facts.strip dt {
+  font-size: 12.5px;
+}
+.pv-facts.strip dd {
+  font-weight: 500;
+}
+/* one call, email or change */
+.pv-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 12px 16px;
+}
+.pv-entry h3 {
+  font: 600 13.5px/1.45 var(--sans);
   color: var(--ink);
 }
-.pv-strip a[aria-current] {
+.pv-entry time {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--soft);
+}
+.pv-entry .pv-facts {
+  grid-column: 1 / -1;
+  gap: 4px;
+  padding: 4px 0 0;
+  font-size: 13px;
+}
+.pv-rounds .pv-facts {
+  gap: 4px;
+  font-size: 13px;
+}
+.pv-rounds .pv-facts > div {
+  grid-template-columns: 78px minmax(0, 1fr);
+}
+
+/* the six stages */
+.pv-tiles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.pv-tiles a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 58px;
+  padding: 12px 30px 12px 16px;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 12px !important;
+  box-shadow: var(--lift);
+  font: 500 14px/1.35 var(--sans);
+  color: var(--soft);
+}
+.pv-tiles a:hover {
+  border-color: #d9cfb2;
+  color: var(--ink);
+}
+.pv-tiles a[aria-current] {
   background: #fdf3e8;
+  border-color: var(--orange);
   box-shadow: inset 0 -3px 0 var(--orange);
   font-weight: 600;
   color: var(--ink);
 }
-.pv-strip a:focus-visible {
-  outline-offset: -3px;
+/* work for this person */
+.pv-tiles i {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  translate: 0 -50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--orange);
 }
+@media (max-width: 860px) {
+  .pv-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pv-tiles a {
+    min-height: 52px;
+    padding: 8px 24px 8px 12px;
+    font-size: 13px;
+  }
+  .pv-tiles i {
+    right: 10px;
+  }
+}
+/* steps of the open stage, and the lists beside them */
+.pv-places {
+  margin-bottom: 16px;
+}
+.pv-places .pv-sub {
+  margin: 0;
+}
+.pv-places .pv-sub a {
+  padding: 10px 12px;
+}
+.pv-places a em {
+  margin-left: 7px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: rgb(16 24 64 / 7%);
+  font: 600 12px/1.5 var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+.pv-places a em[data-todo] {
+  background: var(--orange-pale);
+  color: #8a3b08;
+}
+.pv-places .rounds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.pv-places .rounds a {
+  padding: 7px 12px;
+  border: 1px solid var(--rule);
+  background: #fff;
+  font: 500 13.5px/1.4 var(--sans);
+  color: var(--soft);
+}
+.pv-places .rounds a[aria-current] {
+  border-color: var(--orange);
+  background: #fdf3e8;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pv-listhead {
+  margin-bottom: 10px;
+  font: 600 15px/1.4 var(--sans) !important;
+  color: var(--ink);
+}
+.pv-listhead em {
+  margin-left: 4px;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--soft);
+}
+.pv-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin-bottom: 12px;
+}
+/* buttons for the ticked people. It floats, so the list never jumps */
+.pv-bulk {
+  position: sticky;
+  bottom: 20px;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 16px auto 0;
+  padding: 10px 14px 10px 18px;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px -8px rgb(16 24 64 / 28%);
+}
+/* above the menu that phones and tablets have at the bottom */
+@media (max-width: 1023px) {
+  .pv-bulk {
+    bottom: 84px;
+  }
+}
+.pv-bulk > span[aria-live] {
+  margin-right: 6px;
+  font: 600 14px var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+/* "no", with the milder choices behind its arrow */
+.pv-split {
+  display: inline-flex;
+}
+#root .pv-split button:first-child:not(:last-child) {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+#root .pv-split button + button {
+  margin-left: -1px;
+  padding-inline: 8px;
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+
 /* ---------- requests ---------- */
 .pv-requests {
   margin-bottom: 16px;
@@ -330,6 +604,11 @@
 .pv-view > .pv-sub {
   flex: none;
   margin: 14px 0 0;
+}
+/* the row cuts an outline off at the top and bottom, so a tab is tinted instead */
+.pv-sub :is(a, button):focus-visible {
+  background: #fdf1e6;
+  outline: none !important;
 }
 .pv-view > .body {
   display: flex;
@@ -544,4 +823,28 @@
   display: block;
   font-size: 12.5px;
   color: var(--soft);
+}
+.pv-call {
+  display: grid;
+  gap: 18px;
+}
+.pv-call > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  background: var(--paper);
+  border-radius: 10px;
+  font: 600 20px/1.3 var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--blue);
+}
+.pv-call > a:hover {
+  background: var(--paper-deep);
+}
+.pv-call .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }

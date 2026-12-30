@@ -52,25 +52,45 @@ export interface Job {
   title: string;
   department: string;
   departmentId: string;
+  /** Who shortlists its resumes. */
   managerId: PersonId | null;
+  /** User id of the HR person who runs it. null means all of HR. */
+  hrOwnerId: string | null;
+  /** First version of the same job. null on the first one itself. */
+  versionOf: string | null;
+  versionNo: number;
   location: string;
   description: string;
   status: JobStatus;
+  /** First day it was open. null while it is a draft. */
+  openedAt: string | null;
+  closedAt: string | null;
   channels: Channel[];
 }
 
 /* ---------- candidates ---------- */
-export type Stage =
-  | "Applied"
-  | "In review"
-  | "Shortlisted"
-  | "Screened"
-  | "Interviewing"
-  | "Offer"
-  | "Hired"
-  | "Rejected"
-  | "On hold"
-  | "Withdrawn";
+/** The one step a candidate is at, as the backend names it. lib/stages groups and labels them. */
+export type Step =
+  | "applied"
+  | "shortlist_pending"
+  | "shortlisted"
+  | "screening_pending"
+  | "screened"
+  | "approval_pending"
+  | "schedule_pending"
+  | "scheduled"
+  | "conducted"
+  | "feedback_pending"
+  | "feedback_submitted"
+  | "call_pending"
+  | "called"
+  | "offer_sent"
+  | "on_hold"
+  | "accepted"
+  | "offer_rejected"
+  | "did_not_join"
+  | "rejected"
+  | "withdrawn";
 
 export type QuestionType = "agreement" | "rating" | "yes_no" | "written";
 
@@ -116,6 +136,8 @@ export interface Round {
   invite: "pending" | "synced" | "failed";
   /** The form as it was when the interview was booked. */
   questions: Question[];
+  /** null until the interviewer says whether it happened. */
+  tookPlace: boolean | null;
   /** Feedback is in, or nobody has to give it. */
   complete: boolean;
   feedback: Feedback | null;
@@ -134,7 +156,12 @@ export interface Candidate {
   jobId: string;
   jobTitle: string;
   source: string;
-  stage: Stage;
+  step: Step;
+  stepSince: string;
+  /** Interview round they are in, or reached. */
+  round: number | null;
+  /** Where someone who was rejected or withdrew returns to. */
+  leftStep: Step | null;
   appliedAt: string;
   experience: number | null;
   city: string | null;
@@ -143,15 +170,68 @@ export interface Candidate {
   masters: string | null;
   class10: string | null;
   class12: string | null;
-  /** Who has the resume now. */
+  /** Who has to act next: employees, or the account of the HR person in charge. Empty means all of HR. */
+  holderIds: string[];
+  /** Who has to shortlist them. */
   reviewerId: PersonId | null;
+  /** Who was last asked whether they may be interviewed, and the answer. */
+  approverId: PersonId | null;
+  approval: "pending" | "approved" | "declined" | null;
+  approvalReason: string | null;
   /** Set when the signed-in person has to decide on this resume. */
   myReviewId: string | null;
   /** When HR promised to call back. */
   callbackAt: string | null;
+  /** Last call about the offer, and the last offer email. */
+  offerCall: "communicated" | "no_answer" | "declined" | null;
+  offerCalledAt: string | null;
+  offerEmail: "queued" | "sent" | "failed" | null;
+  joiningOn: string | null;
+  joinedAt: string | null;
   /** From the last screening call. Only for those who may see pay. */
   expectedPay: number | null;
   rounds: Round[];
+}
+
+/* ---------- to-do ---------- */
+export type TodoKind =
+  | "applied"
+  | "shortlist"
+  | "screening"
+  | "callback"
+  | "screened"
+  | "approval"
+  | "schedule"
+  | "interview"
+  | "confirm"
+  | "feedback"
+  | "skip_request"
+  | "decide"
+  | "offer_call"
+  | "offer_email"
+  | "offer_email_failed"
+  | "offer_answer"
+  | "on_hold"
+  | "joining"
+  | "posting";
+
+/** One line of work for the signed-in person. Similar work on one job is one line. */
+export interface Todo {
+  kind: TodoKind;
+  jobId: string;
+  jobTitle: string;
+  versionNo: number;
+  /** How many versions the job has. */
+  versions: number;
+  step: Step | null;
+  round: number | null;
+  count: number;
+  /** Waiting since, or when the interview starts. */
+  since: string;
+  /** The candidate waiting longest. */
+  candidateId: string | null;
+  candidateName: string | null;
+  interviewId: string | null;
 }
 
 /* ---------- settings ---------- */
@@ -161,10 +241,7 @@ export interface RoundConfig {
 }
 
 export interface Config {
-  screeningCall: boolean;
   reviewHours: number;
-  mainReviewerId: PersonId | null;
-  helperReviewerId: PersonId | null;
   /** The same rounds for every job. Empty until a super admin sets them up. */
   rounds: RoundConfig[];
   /** HH:MM in India. */
@@ -187,6 +264,7 @@ export interface AppData {
   config: Config;
   jobs: Job[];
   candidates: Candidate[];
+  todo: Todo[];
 }
 
 /* ---------- notifications ---------- */

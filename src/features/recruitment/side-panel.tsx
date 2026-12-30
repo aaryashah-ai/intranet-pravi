@@ -54,7 +54,7 @@ export function SidePanel({ label, onClose, top, children }: SidePanelProps) {
   // first in line, so that Escape closes only the pop-up when one is open over the panel
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape" && !document.querySelector("[role=dialog], [role=listbox]")) onClose();
+      if (event.key === "Escape" && !document.querySelector(POPUPS)) onClose();
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);

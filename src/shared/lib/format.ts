@@ -10,6 +10,9 @@ export function formatDay(date: string) {
   return `${day} ${MONTHS[month - 1]}`;
 }
 
+/** "2027-01-14" -> "14 Jan 2027" */
+export const formatDate = (date: string) => `${formatDay(date)} ${date.slice(0, 4)}`;
+
 /** Digits, spaces and dashes, with an optional country code. */
 export const isPhone = (text: string) => /^\+?[\d\s-]{7,16}$/.test(text);
 

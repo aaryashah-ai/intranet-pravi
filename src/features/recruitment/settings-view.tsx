@@ -2,16 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Switch } from "@/shared/ui/controls";
 import { inputClass } from "@/shared/ui/field";
 import { SaveBar, useDraft } from "@/shared/ui/floating-bar";
 import { PageHeader } from "@/shared/ui/page-header";
 import { Panel, PanelRow } from "@/shared/ui/panel";
-import { Select } from "@/shared/ui/select";
-import { saveInterviewSettings, saveReviewSettings } from "@/shared/api/recruitment";
+import { saveInterviewSettings, saveReviewHours } from "@/shared/api/recruitment";
 import { cn } from "@/shared/lib/cn";
 import { errorText, useApp } from "@/shared/store/app-store";
-import { chosen, NOBODY, orNobody, personOptions } from "./dialogs/shared";
+import { personOptions } from "./dialogs/shared";
 import { SettingsTabs } from "./settings-tabs";
 
 /** Super admin settings for hiring. The leave numbers are under Config & holidays. */
@@ -29,10 +27,7 @@ function SettingsForm() {
   const { data, toast, reload } = useApp();
   const { config } = data;
   const saved = {
-    screeningCall: config.screeningCall,
     reminderTime: config.reminderTime,
-    mainReviewerId: config.mainReviewerId,
-    helperReviewerId: config.helperReviewerId,
     reviewHours: config.reviewHours,
   };
   type Draft = typeof saved;
@@ -40,20 +35,12 @@ function SettingsForm() {
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
 
   const wrongHours = !(draft.reviewHours >= 1);
-  const sameReviewer = !!draft.helperReviewerId && draft.helperReviewerId === draft.mainReviewerId;
-  const invalid = [
-    wrongHours,
-    !draft.reminderTime,
-    sameReviewer,
-    !!draft.helperReviewerId && !draft.mainReviewerId,
-  ].filter(Boolean).length;
+  const invalid = [wrongHours, !draft.reminderTime].filter(Boolean).length;
 
   const onSave = async (next: Draft) => {
     try {
       const changed = (keys: (keyof Draft)[]) => keys.some((key) => next[key] !== saved[key]);
-      if (changed(["screeningCall", "mainReviewerId", "helperReviewerId", "reviewHours"])) {
-        await saveReviewSettings({ ...config, ...next });
-      }
+      if (changed(["reviewHours"])) await saveReviewHours(next.reviewHours);
       if (changed(["reminderTime"])) await saveInterviewSettings({ rounds: config.rounds, reminderTime: next.reminderTime });
       await reload();
     } catch (problem) {
@@ -63,27 +50,11 @@ function SettingsForm() {
   };
   const { state, save } = useDraft(saved, draft, onSave);
 
-  const reviewerRow = (key: "mainReviewerId" | "helperReviewerId", label: string, description: string) => (
-    <PanelRow label={label} description={description} htmlFor={key}>
-      <div className="w-[190px]">
-        <Select
-          id={key}
-          label={label}
-          value={draft[key] ?? NOBODY}
-          options={[orNobody("Not set"), ...personOptions(data.reviewers)]}
-          onChange={(id) => set(key, chosen(id))}
-        />
-      </div>
-    </PanelRow>
-  );
-
   return (
     <>
       <div className="pv-columns">
         <div>
           <Panel title="Resume reviews">
-            {reviewerRow("mainReviewerId", "Main reviewer", "Gets every new application straight away.")}
-            {reviewerRow("helperReviewerId", "Helper reviewer", sameReviewer ? "Choose someone else than the main reviewer." : "Shares resumes when you split them.")}
             <PanelRow label="Review time limit" description="For each resume." htmlFor="reviewHours">
               <span className="flex items-center gap-2 text-[13px] text-foreground/55">
                 <input
@@ -116,9 +87,6 @@ function SettingsForm() {
         </div>
         <div>
           <Panel title="Hiring">
-            <PanelRow label="Screening call" description="HR calls shortlisted candidates before interviews.">
-              <Switch label="Screening call" checked={draft.screeningCall} onChange={(on) => set("screeningCall", on)} />
-            </PanelRow>
             <PanelRow
               label="Feedback reminder"
               description={config.rounds.length ? "Sent on working days, IST." : "Set up the interview rounds first."}

@@ -125,13 +125,15 @@ interface DialogFormProps {
   disabled?: boolean;
   /** The form is being sent. */
   busy?: boolean;
+  /** Sending it ends something, so the button is red. */
+  destructive?: boolean;
   /** Fields shown after the error line, just above the buttons. */
   extra?: ReactNode;
   children: ReactNode;
 }
 
 /** Form body of a pop-up with Cancel and submit buttons. */
-export function DialogForm({ submitLabel, onSubmit, error, disabled, busy = false, extra, children }: DialogFormProps) {
+export function DialogForm({ submitLabel, onSubmit, error, disabled, busy = false, destructive = false, extra, children }: DialogFormProps) {
   const { openDialog } = useApp();
   return (
     <form
@@ -150,7 +152,7 @@ export function DialogForm({ submitLabel, onSubmit, error, disabled, busy = fals
       {extra}
       <div className="mt-1 flex flex-wrap justify-end gap-2">
         <Button onClick={() => openDialog(null)}>Cancel</Button>
-        <Button type="submit" variant="primary" disabled={disabled} busy={busy}>
+        <Button type="submit" variant={destructive ? "destructive" : "primary"} disabled={disabled} busy={busy}>
           {submitLabel}
         </Button>
       </div>

@@ -1,4 +1,4 @@
-import { LayoutDashboard, Settings2, Users } from "lucide-react";
+import { LayoutDashboard, ListChecks, Settings2, Users } from "lucide-react";
 import type { ComponentType } from "react";
 import { BriefcaseIcon, CalendarIcon, HomeIcon, TreeIcon } from "@/shared/ui/icons";
 import { can, isSuperAdmin, seesBalances, usesPeople, usesRecruitment } from "./access";
@@ -58,6 +58,9 @@ function leaveItems(me: Me, people: AppData["people"]): NavItem[] {
 
 /* ---------- recruitment ---------- */
 
+/** Jobs and to-do, side by side. */
+export const ATS_HOME = "/recruitment";
+
 /** Settings that apply to every job, for the people who may change them. */
 export const recruitmentSettings = (me: Me) => [
   ...(isSuperAdmin(me) ? [{ label: "Hiring", href: "/recruitment/settings" }] : []),
@@ -67,7 +70,10 @@ export const recruitmentSettings = (me: Me) => [
 
 /** Only what does not belong to one job. Candidates, calls, interviews and requests are inside each job. */
 function recruitmentItems(me: Me): NavItem[] {
-  const items: NavItem[] = [{ label: "Jobs", href: "/recruitment/jobs", icon: BriefcaseIcon, alsoOn: ["/recruitment/applications"] }];
+  const items: NavItem[] = [
+    { label: "Overview", href: ATS_HOME, icon: ListChecks },
+    { label: "Jobs", href: "/recruitment/jobs", icon: BriefcaseIcon, alsoOn: ["/recruitment/applications", "/recruitment/interviews"] },
+  ];
   const settings = recruitmentSettings(me).map((page) => page.href);
   if (settings.length) items.push({ label: "Settings", href: settings[0], icon: Settings2, alsoOn: settings });
   return items;
@@ -88,7 +94,7 @@ export function navItems(area: Area, me: Me, people: AppData["people"]): NavItem
   // the profile belongs to no portal, so it only links back home
   if (area === "settings") return [];
   return [
-    ...(usesRecruitment(me) ? [{ label: PORTAL_NAMES.recruitment, href: "/recruitment/jobs", icon: BriefcaseIcon }] : []),
+    ...(usesRecruitment(me) ? [{ label: PORTAL_NAMES.recruitment, href: ATS_HOME, icon: BriefcaseIcon }] : []),
     { label: PORTAL_NAMES.leave, href: "/leave/dashboard", icon: CalendarIcon },
     ...(usesPeople(me) ? [{ label: PORTAL_NAMES.people, href: peopleItems(me)[0].href, icon: Users }] : []),
   ];
@@ -98,9 +104,9 @@ export function navItems(area: Area, me: Me, people: AppData["people"]): NavItem
 export const isCurrent = (item: NavItem, pathname: string) =>
   pathname === item.href ||
   !!item.alsoOn?.some((page) => pathname === page || pathname.startsWith(`${page}/`)) ||
-  (item.href !== "/" && item.href !== "/people" && pathname.startsWith(`${item.href}/`));
+  (!["/", "/people", ATS_HOME].includes(item.href) && pathname.startsWith(`${item.href}/`));
 
-/** Pages with the same key keep their place and do not animate in again, e.g. the stages of one job. */
+/** Pages with the same key keep their place and do not animate in again, e.g. the steps of one job. */
 export function pageKeyOf(pathname: string) {
   const parts = pathname.split("/");
   if (areaOf(pathname) === "leave") return "leave";

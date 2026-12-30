@@ -23,8 +23,6 @@ const nextConfig: NextConfig = {
     ]),
   // each area opens on its first page
   redirects: async () => [
-    { source: "/recruitment", destination: "/recruitment/jobs", permanent: false },
-    { source: "/recruitment/jobs/:jobId", destination: "/recruitment/jobs/:jobId/all", permanent: false },
     { source: "/leave", destination: "/leave/dashboard", permanent: false },
     // where these were before they moved to Config & holidays
     { source: "/leave/holidays", destination: "/leave/config", permanent: false },
