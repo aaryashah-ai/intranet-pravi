@@ -1,88 +1,5 @@
-/* IAM: people by access level, and the form for one person */
-[data-level="super_admin"] { --level: #4b2a91; --level-pale: #ece5f9; }
-[data-level="admin"] { --level: #8a62d6; --level-pale: #f3eefc; }
-[data-level="hr"] { --level: #1a4fbd; --level-pale: #e3ebf8; }
-[data-level="manager"] { --level: #ea7521; --level-pale: #fdeee0; }
-[data-level="employee"] { --level: #2f8a55; --level-pale: #e6f4ea; }
-
-.pp {
-  display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
-  gap: 28px;
-  align-items: start;
-}
-
-/* the levels, highest first, each a step further in */
-.pp-levels {
-  position: sticky;
-  top: 92px;
-  padding: 14px 12px;
-}
-.pp-levels h2 {
-  margin: 0 8px 8px;
-  font: 600 12.5px/1.4 var(--sans) !important;
-  letter-spacing: 0 !important;
-  color: var(--soft);
-}
-.pp-levels h2::after {
-  content: none;
-}
-.pp-levels button {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  width: 100%;
-  min-height: 38px;
-  padding: 0 10px;
-  font-size: 14px;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-}
-.pp-levels button:hover {
-  background: var(--paper);
-}
-.pp-levels button[aria-pressed="true"] {
-  font-weight: 600;
-  background: var(--level-pale, var(--blue-pale));
-}
-.pp-levels button:focus-visible {
-  outline: 2px solid var(--blue);
-}
-.pp-levels button span {
-  flex: 1;
-}
-.pp-levels small {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--soft);
-  font-variant-numeric: tabular-nums;
-}
-.pp-levels i,
-.pp-group i {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  background: var(--level);
-  border-radius: 3px;
-}
-.pp-levels li {
-  position: relative;
-  padding-left: calc(var(--step) * 14px);
-}
-.pp-levels li:not(:first-child)::before {
-  content: "";
-  position: absolute;
-  top: -10px;
-  left: calc(var(--step) * 14px + 1px);
-  width: 8px;
-  height: 29px;
-  border: solid #cfc6ab;
-  border-width: 0 0 1.5px 1.5px;
-  border-radius: 0 0 0 5px;
-}
-
-/* one table, a block for each level */
+/* IAM: the list of people, the form for one person, and the tree of a team */
+/* one table, with a heading for each kind of user */
 .pp-table {
   overflow: hidden;
 }
@@ -102,7 +19,7 @@
   font-weight: 600;
 }
 .pp-table tbody tr:not(.pp-group) {
-  height: 58px;
+  height: 48px;
   cursor: pointer;
 }
 .pp-table tbody tr + tr td {
@@ -120,38 +37,13 @@
 .pp-table thead .c-team {
   width: 26%;
 }
-main .pp-table tbody .pp-gap {
-  height: 18px;
-  background: var(--paper) !important;
-  cursor: default;
-}
 main .pp-table .pp-group th {
-  height: 50px;
-  background: var(--level-pale) !important;
-  box-shadow: inset 4px 0 0 var(--level);
-}
-.pp-group div {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ink);
-}
-.pp-group i {
-  align-self: center;
-}
-.pp-group small {
-  overflow: hidden;
+  height: 38px;
   font-size: 13px;
-  font-weight: 400;
-  color: var(--soft);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pp-group .count {
-  flex: none;
   font-weight: 600;
+  color: var(--soft);
+  background: var(--paper) !important;
+  border-top: 1px solid var(--rule);
 }
 .pp-who {
   display: flex;
@@ -177,8 +69,8 @@ main .pp-table .pp-group th {
   font-size: 12.5px;
   line-height: 17px;
 }
-.pp-who .title {
-  display: none;
+.pp-who small {
+  display: none !important;
 }
 
 /* blood groups */
@@ -370,18 +262,8 @@ main .pp-table .pp-group th {
   color: var(--blue);
 }
 
-@media (max-width: 1023px) {
-  .pp {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-  .pp-levels {
-    position: static;
-  }
-}
 @media (max-width: 767px) {
-  .pp-table :is(.c-title, .c-team),
-  .pp-group small:not(.count) {
+  .pp-table :is(.c-title, .c-team) {
     display: none;
   }
   /* one column is left, so the rows no longer need a table */
@@ -394,20 +276,295 @@ main .pp-table .pp-group th {
   .pp-table td {
     padding: 9px 16px;
   }
-  .pp-table .pp-gap td {
-    padding: 0;
-  }
-  .pp-table tbody tr:not(.pp-group, .pp-gap) {
+  .pp-table tbody tr:not(.pp-group) {
     height: auto;
   }
   main .pp-table .pp-group th {
     height: auto;
-    padding: 13px 16px;
+    padding: 9px 16px;
   }
-  .pp-who .title {
-    display: block;
+  .pp-who small {
+    display: block !important;
+  }
+  .pp-roles {
+    grid-template-columns: minmax(0, 1fr);
   }
   .pp-access ul {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* steps of a new person */
+.pp-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.pp-steps button {
+  padding: 10px 2px 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--soft);
+  border-top: 3px solid #ddd5bd;
+  border-radius: 0 !important;
+  cursor: pointer;
+}
+.pp-steps button:disabled {
+  cursor: default;
+}
+.pp-steps .done {
+  border-color: #9fb9ea;
+}
+.pp-steps [aria-current] {
+  color: var(--ink);
+  border-color: var(--orange);
+}
+.pp-steps button:focus-visible {
+  outline: 2px solid var(--blue);
+}
+
+/* roles to choose from */
+.pp-roles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.pp-roles label {
+  position: relative;
+  display: block;
+  padding: 13px 44px 13px 16px;
+  border: 1.5px solid var(--rule);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.pp-roles label:hover {
+  border-color: #b9c8e6;
+}
+.pp-roles label:has(:checked) {
+  background: var(--blue-pale);
+  border-color: var(--blue);
+}
+.pp-roles label:has(:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.pp-roles input {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--blue);
+}
+.pp-roles b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.pp-roles small {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--soft);
+}
+
+/* team tree */
+.tt {
+  overflow-x: auto;
+  padding: 8px 2px 14px;
+}
+.tt > ul {
+  width: max-content;
+  min-width: 100%;
+}
+.tt ul {
+  display: flex;
+  justify-content: center;
+}
+.tt > ul {
+  gap: 28px;
+}
+.tt li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tt .card {
+  display: flex;
+  align-items: center;
+  width: 236px;
+  min-height: 66px;
+  padding: 11px 14px;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: var(--lift);
+}
+.tt .card > span {
+  min-width: 0;
+}
+.tt .card :is(a, b, small, em) {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.tt .card :is(a, b) {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--ink);
+}
+.tt .card a:hover {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.tt .card small {
+  font-size: 12.5px;
+  line-height: 17px;
+  color: var(--soft);
+}
+.tt .card em {
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--orange-deep);
+}
+.tt li > button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  height: 24px;
+  margin-top: -12px;
+  padding: 0 7px 0 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--soft);
+  background: #fff;
+  border: 1px solid var(--rule);
+  cursor: pointer;
+}
+.tt li > button:is(:hover, :focus-visible) {
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.tt li > button svg {
+  width: 13px;
+  height: 13px;
+}
+.tt button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+@media (min-width: 768px) {
+  /* a line down from the person, one across, and one to everybody under them */
+  .tt li > ul {
+    position: relative;
+    padding-top: 40px;
+  }
+  .tt li > ul::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 20px;
+    border-left: 1.5px solid #cfc6ab;
+  }
+  .tt li li {
+    padding: 0 9px;
+  }
+  .tt li li::before {
+    content: "";
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    height: 20px;
+    border-left: 1.5px solid #cfc6ab;
+  }
+  .tt li li:not(:only-child)::after {
+    content: "";
+    position: absolute;
+    top: -20px;
+    right: 0;
+    left: 0;
+    border-top: 1.5px solid #cfc6ab;
+  }
+  .tt li li:first-child:not(:only-child)::after {
+    left: 50%;
+  }
+  .tt li li:last-child:not(:only-child)::after {
+    right: 50%;
+  }
+  /* many people, below each other */
+  .tt .stack {
+    flex-direction: column;
+    gap: 10px;
+    padding: 22px 0 0 48px;
+  }
+  .tt .stack::before {
+    top: -14px; /* up to the card */
+    bottom: 33px;
+    left: 36px;
+    height: auto;
+  }
+  .tt .stack li {
+    padding: 0;
+  }
+  .tt .stack li::before {
+    top: 33px;
+    left: -12px;
+    width: 12px;
+    height: 0;
+    border-top: 1.5px solid #cfc6ab;
+    border-left: 0;
+  }
+  .tt .stack li::after {
+    content: none !important;
+  }
+}
+@media (max-width: 767px) {
+  .tt > ul {
+    width: auto;
+    gap: 14px;
+  }
+  .tt ul {
+    flex-direction: column;
+  }
+  .tt li {
+    align-items: stretch;
+  }
+  .tt .card {
+    width: auto;
+  }
+  .tt li > button {
+    align-self: flex-end;
+    margin-right: 12px;
+  }
+  .tt li > ul {
+    gap: 10px;
+    margin-top: 4px;
+    margin-left: 8px;
+    padding-left: 12px;
+    border-left: 1.5px solid #cfc6ab;
+  }
+}
+
+/* roles in Settings */
+.pp-rolelist thead .c-note {
+  width: 50%;
+}
+.pp-rolelist thead .c-count {
+  width: 90px;
+}
+.pp-rolelist thead .c-edit {
+  width: 104px;
+}
+.tt .card.none {
+  justify-content: center;
+  text-align: center;
+  border-style: dashed;
+  box-shadow: none;
 }

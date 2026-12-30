@@ -414,6 +414,35 @@
   border-radius: 3px;
   background: var(--bar-edge);
 }
+@media (max-width: 640px) {
+  .lt table.fit {
+    min-width: 0;
+  }
+  .lt .wide {
+    display: none;
+  }
+}
+.lt .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lt :is(th, td).num:last-child {
+  padding-right: 20px;
+}
+/* what the rows below it have in common */
+.lt tbody .cap th {
+  padding-block: 8px;
+  background: var(--paper) !important;
+  font: 600 12.5px var(--sans);
+  color: var(--soft);
+}
+.lt tbody .cap th::before,
+.lt tbody tr:not([data-person]) th::before {
+  content: none;
+}
+.lt td.wrap {
+  white-space: normal;
+}
 .lt td small {
   display: block;
   overflow: hidden;
@@ -643,4 +672,100 @@
   .lc-bar svg {
     display: none;
   }
+}
+
+/* dashboard: what is coming up, and the numbers of one's leave and team */
+.hd-news li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 11px 20px;
+  font-size: 14.5px;
+}
+.hd-news li + li {
+  border-top: 1px solid var(--rule);
+}
+.hd-news i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: #8a1f4d;
+  background: #fbd9e6;
+  border-radius: 10px;
+}
+.hd-news [data-kind="anniversary"] i {
+  color: #4b2a91;
+  background: #e5dafa;
+}
+.hd-news [data-kind="holiday"] i {
+  color: #7a3a08;
+  background: #fddcc0;
+}
+.hd-news svg {
+  width: 17px;
+  height: 17px;
+}
+.hd-news span {
+  flex: 1;
+  min-width: 0;
+}
+.hd-news small {
+  font-size: 13px;
+  color: var(--soft);
+}
+.hd-news .now :is(span, small) {
+  font-weight: 600;
+  color: var(--ink);
+}
+.hd-metrics {
+  position: relative;
+  display: block;
+  padding: 18px 20px 20px;
+  background: #fff;
+}
+.hd-metrics:hover {
+  border-color: var(--orange);
+}
+.hd-metrics > svg {
+  position: absolute;
+  top: 24px;
+  right: 20px;
+  color: var(--blue);
+  width: 18px;
+  height: 18px;
+  transition: transform 0.2s var(--ease);
+}
+.hd-metrics:hover > svg {
+  transform: translateX(3px);
+}
+.hd-metrics dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.hd-metrics dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.hd-metrics dd {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 34px;
+  font-variant-numeric: tabular-nums;
+}
+.hd-metrics dt {
+  font-size: 13px;
+  color: var(--soft);
+}
+
+/* leave policy: boxes to change, right in the table */
+.lp tbody tr {
+  height: 60px;
+}
+.lp td {
+  font-variant-numeric: tabular-nums;
 }

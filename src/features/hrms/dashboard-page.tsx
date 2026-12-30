@@ -1,0 +1,147 @@
+"use client";
+
+import { ArrowRight, Cake, CalendarPlus, Heart, Sparkles, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { loadApprovals, loadBalance, loadCalendar, loadCelebrations, loadHolidays, type Celebration } from "@/shared/api/leave";
+import { cn } from "@/shared/lib/cn";
+import { addDays, formatNumber, today } from "@/shared/lib/format";
+import { longDay, shortDay } from "@/shared/lib/month";
+import { seesTeamLeave, configSections, leaveHref } from "@/shared/lib/navigation";
+import { useLoaded } from "@/shared/lib/use-loaded";
+import { useApp } from "@/shared/store/app-store";
+import { Button } from "@/shared/ui/button";
+import { LoadState } from "@/shared/ui/load-state";
+import { PageHeader } from "@/shared/ui/page-header";
+import { Panel } from "@/shared/ui/panel";
+import { CARD, FOCUS_RING, MUTED } from "@/shared/ui/styles";
+import { LeaveDialog } from "./leave-dialog";
+import { balanceTiles } from "./leave-page";
+import { SPECIAL_DAYS } from "./leave-row";
+
+/** How many days ahead holidays are shown, the same as for birthdays. */
+const AHEAD = 30;
+
+interface Message {
+  id: string;
+  day: string;
+  text: string;
+  icon: LucideIcon;
+  kind: "birthday" | "anniversary" | "holiday";
+}
+
+/** The first page of HRMS: what is coming up, the things people come here to do, and one's leave beside the team's. */
+export function DashboardPage() {
+  const { data, me, openDialog } = useApp();
+  const router = useRouter();
+  const decides = seesTeamLeave(me, data.people);
+  const { value, error, reload } = useLoaded("dashboard", async () => {
+    const [balance, celebrations, holidays, waiting, team] = await Promise.all([
+      me.id ? loadBalance() : null,
+      loadCelebrations(),
+      loadHolidays(today(), addDays(today(), AHEAD)),
+      decides ? loadApprovals("pending") : [],
+      decides ? loadCalendar(today(), today()) : null,
+    ]);
+    const others = (row: { employee_id: string }) => row.employee_id !== me.id;
+    const away = new Set(
+      [...(team?.leaves.filter((l) => l.status === "approved") ?? []), ...(team?.birthdays ?? [])].filter(others).map((l) => l.employee_id),
+    );
+    return { balance, celebrations, holidays, waiting: waiting.length, members: team?.people.filter(others).length ?? 0, away: away.size };
+  });
+
+  const sections = configSections(me);
+  const messages: Message[] | undefined = value && [
+    ...value.celebrations.map((c) => ({
+      id: `${c.employee_id} ${c.leave_type}`,
+      day: c.day,
+      text: aboutCelebration(c, me.id),
+      icon: c.leave_type === "birthday" ? Cake : Heart,
+      kind: c.leave_type,
+    })),
+    ...value.holidays.map((h) => ({ id: h.id, day: h.day, text: `${h.name} (holiday)`, icon: Sparkles, kind: "holiday" as const })),
+  ].sort((a, b) => a.day.localeCompare(b.day));
+
+  return (
+    <>
+      <PageHeader title={`Hello, ${me.name.split(" ")[0]}`} note={longDay(today())} />
+      {!value || !messages ? (
+        <LoadState error={error} onRetry={reload} />
+      ) : (
+        <>
+          <Panel title="Coming up">
+            {messages.length ? (
+              <ul className="hd-news">
+                {messages.map(({ id, day, text, icon: Icon, kind }) => (
+                  <li key={id} data-kind={kind} className={cn(day === today() && "now")}>
+                    <i aria-hidden="true">
+                      <Icon />
+                    </i>
+                    <span>{text}</span>
+                    <small>{whenIs(day)}</small>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={cn("px-5 py-4 text-[14px]", MUTED)}>No birthdays, anniversaries or holidays in the next {AHEAD} days.</p>
+            )}
+          </Panel>
+          <div className="my-7 flex flex-wrap gap-3">
+            {value.balance ? (
+              <Button variant="primary" onClick={() => openDialog(<LeaveDialog onSaved={reload} />)}>
+                <CalendarPlus className="size-4" />
+                Apply for leave
+              </Button>
+            ) : null}
+            {decides && value.members ? (
+              <Button onClick={() => router.push(leaveHref("approvals"))}>
+                Review requests{value.waiting ? ` (${value.waiting})` : ""}
+              </Button>
+            ) : null}
+            {sections.length ? <Button onClick={() => router.push(sections[0].href)}>Manage holidays</Button> : null}
+          </div>
+          <div className="grid items-start gap-6 md:grid-cols-2">
+            {value.balance ? <Metrics title="My leave" href={leaveHref("overview")} tiles={balanceTiles(value.balance)} /> : null}
+            {decides ? (
+              <Metrics
+                title="My team"
+                href={leaveHref("approvals")}
+                tiles={[
+                  ["Team members", String(value.members)],
+                  ["Away today", String(value.away)],
+                  ["Waiting for you", String(value.waiting)],
+                ]}
+              />
+            ) : null}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+/** Three numbers that open the page they come from. */
+function Metrics({ title, href, tiles }: { title: string; href: string; tiles: [label: string, value: string][] }) {
+  return (
+    <Link href={href} className={cn(CARD, "hd-metrics", FOCUS_RING)}>
+      <h2>{title}</h2>
+      <ArrowRight aria-hidden="true" />
+      <dl>
+        {tiles.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{formatNumber(value)}</dd>
+          </div>
+        ))}
+      </dl>
+    </Link>
+  );
+}
+
+function aboutCelebration({ employee_id, employee_name, leave_type, day }: Celebration, myId: string) {
+  const name = SPECIAL_DAYS[leave_type].toLowerCase();
+  if (employee_id !== myId) return `${employee_name}'s ${name}`;
+  return day === today() ? `Happy ${name}!` : `Your ${name}`;
+}
+
+const whenIs = (day: string) => (day === today() ? "Today" : day === addDays(today(), 1) ? "Tomorrow" : shortDay(day));

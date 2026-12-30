@@ -24,7 +24,7 @@ const PORTALS = [
     name: PORTAL_NAMES.leave,
     description: "Leave, approvals and holidays",
     icon: CalendarDays,
-    href: "/leave/overview",
+    href: "/leave/dashboard",
     allow: () => true,
   },
   {

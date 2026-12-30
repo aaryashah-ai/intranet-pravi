@@ -5,7 +5,7 @@ import { Dialog, DialogForm } from "@/shared/ui/dialog";
 import { TextField } from "@/shared/ui/field";
 import { PillGroup } from "@/shared/ui/pill-group";
 import { SearchField } from "@/shared/ui/search-field";
-import { DocumentPicker, sendDocuments } from "./leave-documents";
+import { DocumentPicker } from "./leave-documents";
 import { clashesOn, LeaveRange, type Range } from "./leave-range";
 import { PARTS } from "./leave-row";
 import { PeopleChecklist } from "@/features/recruitment/dialogs/people-checklist";
@@ -29,7 +29,7 @@ const MANY_PEOPLE = 8;
 const PART_OPTIONS = Object.entries(PARTS).map(([value, label]) => ({ value, label }));
 
 export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
-  const { data, me, checkNotifications, toast } = useApp();
+  const { data, me, checkNotifications } = useApp();
   const { busy, error, setError, submit } = useSubmit();
   const [range, setRange] = useState<Range | null>(null);
   const [half, setHalf] = useState<DayPart>("full");
@@ -61,13 +61,10 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
     if (preview && !days) return setError("You are already off on those days.");
     if (!reason.trim()) return setError("Add a reason.");
     void submit(async () => {
-      const leave = await requestLeave({ from_day: from, to_day: to, day_part: part, reason: reason.trim(), cc_employee_ids: cc });
-      const failed = await sendDocuments(leave.id, files);
+      await requestLeave({ from_day: from, to_day: to, day_part: part, reason: reason.trim(), cc_employee_ids: cc }, files);
       await onSaved();
       void checkNotifications();
-      if (failed.length) toast(`Request sent, but not ${failed.join(", ")}. Add it again under My requests.`, { durationMs: 9000 });
-      else toast(managerId ? `Leave request sent to ${nameOf(managerId)}` : "Leave request sent");
-    });
+    }, managerId ? `Leave request sent to ${nameOf(managerId)}` : "Leave request sent");
   };
 
   const left = mine ? `${plural(mine.left, "day")} left. ` : "";

@@ -98,6 +98,7 @@ const toDraft = (e: Employee): Draft => ({
   emergency_contact_name: e.emergency_contact_name ?? "",
   emergency_contact_phone: e.emergency_contact_phone ?? "",
   blood_group: e.blood_group ?? "",
+  wedding_date: e.wedding_date ?? "",
   provider: e.meeting_provider,
 });
 
@@ -185,6 +186,9 @@ function ProfileForm({ employee }: { employee: Employee }) {
         <div>
           <Card title="Personal details">
             <Row title="Date of birth">{input("date_of_birth", "Date of birth", { type: "date", max: today() })}</Row>
+            <Row title="Wedding anniversary" help="Optional. Colleagues see the day on the dashboard, never the year.">
+              {input("wedding_date", "Wedding date", { type: "date", max: today() })}
+            </Row>
             <Row title="Blood group" help="Useful in an emergency.">
               <select aria-label="Blood group" value={draft.blood_group} onChange={(e) => set("blood_group", e.target.value)}>
                 <option value="">Not set</option>
@@ -205,7 +209,7 @@ function ProfileForm({ employee }: { employee: Employee }) {
             </Row>
             <Row title="Their number">{input("emergency_contact_phone", "Emergency contact number", { type: "tel" })}</Row>
           </Card>
-          <p className="text-[13px] text-foreground/55">Only you and the people who manage accounts can see your personal details. Your birthday is a free day off. Only you, your manager and HR see it in the leave calendar, without the year.</p>
+          <p className="text-[13px] text-foreground/55">Only you and the people who manage accounts can see your personal details. Your birthday and wedding anniversary are free days off when they fall on a working day. Only you, your manager and HR see them in the leave calendar, without the year.</p>
         </div>
       </div>
       <SaveBar

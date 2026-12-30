@@ -13,7 +13,7 @@ export function rememberPeople(people: Colleague[], me?: { userId: string; name:
   toneByName = new Map(people.map((person) => [person.name, person.tone]));
   if (me && !byId.has(me.userId)) {
     toneByName.set(me.name, me.tone);
-    byId.set(me.userId, { id: "", userId: me.userId, name: me.name, jobTitle: "", team: null, department: null, managerId: null, leadsTeam: false, tone: me.tone });
+    byId.set(me.userId, { id: "", userId: me.userId, name: me.name, jobTitle: "", teamId: null, team: null, department: null, managerId: null, leadsTeam: false, tone: me.tone });
   }
 }
 

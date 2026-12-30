@@ -7,7 +7,7 @@ export function NavLink({ item, current, showIcon = false }: { item: NavItem; cu
   return (
     <Link href={item.href} aria-current={current ? "page" : undefined}>
       {showIcon ? <Icon className="size-4 shrink-0" strokeWidth={1.8} /> : null}
-      <span>{item.label}</span>
+      {showIcon && item.short ? <span aria-label={item.label}>{item.short}</span> : <span>{item.label}</span>}
     </Link>
   );
 }

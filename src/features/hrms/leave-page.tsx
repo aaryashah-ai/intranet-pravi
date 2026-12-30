@@ -12,7 +12,6 @@ import {
   loadApproval,
   loadApprovals,
   loadBalance,
-  loadEveryone,
   loadMine,
   loadPolicy,
   type Balance as LeaveBalance,
@@ -22,24 +21,20 @@ import { eachOf } from "@/shared/api/client";
 import { cn } from "@/shared/lib/cn";
 import { formatNumber, today } from "@/shared/lib/format";
 import { monthOf } from "@/shared/lib/month";
-import { leaveHref, leaveLabel, leavePages, type LeaveView } from "@/shared/lib/navigation";
+import { seesTeamLeave, leaveHref } from "@/shared/lib/navigation";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
-import { BalancesView } from "./balances-view";
-import { HolidaysView } from "./holidays-view";
 import { LeaveCalendar, useMonthFeed } from "./leave-calendar";
 import { LeaveDialog } from "./leave-dialog";
-import { LeaveHistory } from "./leave-history";
 import { LeavePanel, stampOf } from "./leave-panel";
 import { TeamLeave } from "./team-leave";
 
-/** One of the two leave pages, "My leave" and "My team", with its views as tabs. */
+/** "My leave", or "My team" for the people who decide. */
 export function LeavePage({ view }: { view: string }) {
   const { data, me, openDialog } = useApp();
   const router = useRouter();
-  const { mine: mineViews, team } = leavePages(me, data.people);
-  const isTeam = team.includes(view as LeaveView);
-  const allowed = isTeam || mineViews.includes(view as LeaveView);
+  const isTeam = view === "approvals";
+  const allowed = isTeam ? seesTeamLeave(me, data.people) : view === "overview";
   useEffect(() => {
     if (!allowed) router.replace(leaveHref("overview"));
   }, [allowed, router]);
@@ -47,8 +42,8 @@ export function LeavePage({ view }: { view: string }) {
   const { value, error, reload } = useLoaded(isTeam ? "team" : "mine", async () => {
     const [policy, balance, mine, toApprove] = await Promise.all([
       loadPolicy(),
-      me.id ? loadBalance() : null,
-      me.id ? loadMine() : [],
+      me.id && !isTeam ? loadBalance() : null,
+      me.id && !isTeam ? loadMine() : [],
       isTeam ? loadApprovals("pending") : [],
     ]);
     // the list has no reasons, and the approver needs them
@@ -57,7 +52,6 @@ export function LeavePage({ view }: { view: string }) {
   if (!allowed) return null;
 
   const days = value?.policy.escalate_after_days ?? 2;
-  const tabs = isTeam ? team : mineViews;
   return (
     <>
       <PageHeader
@@ -70,27 +64,9 @@ export function LeavePage({ view }: { view: string }) {
           </Button>
         ) : null}
       </PageHeader>
-      {tabs.length > 1 ? (
-        <nav aria-label="My team" className="pv-sub mt-0!">
-          {tabs.map((id) => (
-            <Link key={id} href={leaveHref(id)} scroll={false} aria-current={id === view ? "page" : undefined}>
-              {leaveLabel(id)}
-              {id === "approvals" && value?.toApprove.length ? <em>{value.toApprove.length}</em> : null}
-            </Link>
-          ))}
-        </nav>
-      ) : null}
-      {view === "history" ? (
-        <LeaveHistory />
-      ) : view === "holidays" ? (
-        <HolidaysView />
-      ) : view === "balances" ? (
-        <BalancesView />
-      ) : view === "everyone" ? (
-        <Everyone />
-      ) : !value ? (
+      {!value ? (
         <LoadState error={error} onRetry={reload} />
-      ) : view === "approvals" ? (
+      ) : isTeam ? (
         <TeamLeave toApprove={value.toApprove} reload={reload} />
       ) : (
         <Overview balance={value.balance} mine={value.mine} reload={reload} />
@@ -139,16 +115,6 @@ function NoRecord() {
         "Ask HR to add it."
       )}
     </p>
-  );
-}
-
-function Everyone() {
-  const { value, error, reload } = useLoaded("everyone", loadEveryone);
-  if (!value) return <LoadState error={error} onRetry={reload} />;
-  return (
-    <div className="max-w-[640px]">
-      <LeavePanel title="Everyone's requests" leaves={value} reload={reload} empty="No one has asked for leave." />
-    </div>
   );
 }
 

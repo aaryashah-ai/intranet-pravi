@@ -7,7 +7,7 @@ import { today } from "@/shared/lib/format";
 import { isWeekend, monthOf, weeksOf } from "@/shared/lib/month";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
-import { leaveDates, PARTS } from "./leave-row";
+import { asksToWithdraw, leaveDates, PARTS, SPECIAL_DAYS } from "./leave-row";
 import { MonthHead } from "./month-head";
 
 /** Colours for people in the team calendar, see leave.css. */
@@ -55,7 +55,7 @@ export interface LeaveCalendarProps {
   chosen?: string[];
 }
 
-/** A month with leave as bars, company holidays and birthday leave. */
+/** A month with leave as bars, company holidays, and birthday and anniversary leave. */
 export function LeaveCalendar({ month, onMonth, feed, error, team = false, chosen = [] }: LeaveCalendarProps) {
   const { me } = useApp();
   const toneOf = usePersonTone();
@@ -65,11 +65,12 @@ export function LeaveCalendar({ month, onMonth, feed, error, team = false, chose
   const marks: Mark[] = [
     ...(feed?.holidays ?? []).map((h) => ({ id: h.id, from: h.day, to: h.day, kind: "holiday" as const, text: h.name })),
     ...(feed?.birthdays.filter(shown) ?? []).map((b) => ({
-      id: `${b.employee_id} ${b.day}`,
+      id: `${b.employee_id} ${b.leave_type} ${b.day}`,
       from: b.day,
       to: b.day,
       kind: "birthday" as const,
-      text: b.employee_id === me.id ? "Your birthday" : `${b.employee_name.split(" ")[0]}'s birthday`,
+      text: `${b.employee_id === me.id ? "Your" : `${b.employee_name.split(" ")[0]}'s`} ${b.leave_type}`,
+      about: `${b.employee_id === me.id ? "Your" : `${b.employee_name}'s`} ${SPECIAL_DAYS[b.leave_type].toLowerCase()} leave`,
       look: lookOf(b.employee_id),
     })),
     ...leaves.map((l) => ({
@@ -79,11 +80,11 @@ export function LeaveCalendar({ month, onMonth, feed, error, team = false, chose
       kind: "leave" as const,
       text: team ? l.employee_name : l.status === "pending" ? "Waiting" : "On leave",
       state:
-        [l.day_part && l.day_part !== "full" ? PARTS[l.day_part] : "", team ? (l.status === "pending" ? "Applied" : "Approved") : ""]
+        [l.day_part && l.day_part !== "full" ? PARTS[l.day_part] : "", team ? (l.status === "pending" ? "Applied" : "Approved") : "", asksToWithdraw(l) ? "withdrawal waiting" : ""]
           .filter(Boolean)
           .join(" · ") || undefined,
       part: l.day_part,
-      about: `${team ? `${l.employee_name}: ` : ""}${l.status === "pending" ? "applied for leave, waiting for approval" : "approved leave"}`,
+      about: `${team ? `${l.employee_name}: ` : ""}${l.status === "pending" ? "applied for leave, waiting for approval" : asksToWithdraw(l) ? "approved leave, and asks to withdraw it" : "approved leave"}`,
       waiting: l.status === "pending",
       tone: team ? toneOf(l.employee_id) : undefined,
       look: lookOf(l.employee_id),
@@ -103,7 +104,7 @@ export function LeaveCalendar({ month, onMonth, feed, error, team = false, chose
           {error}
         </p>
       ) : null}
-      <CalendarKey leave={team ? "Leave, one colour per person" : "Your leave"} birthday="Birthday leave" sundays />
+      <CalendarKey leave={team ? "Leave, one colour per person" : "Your leave"} birthday="Birthday or anniversary" sundays />
     </section>
   );
 }

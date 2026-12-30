@@ -16,6 +16,7 @@ export interface Colleague {
   userId: string;
   name: string;
   jobTitle: string;
+  teamId: string | null;
   team: string | null;
   department: string | null;
   managerId: PersonId | null;

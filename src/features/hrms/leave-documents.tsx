@@ -2,9 +2,8 @@
 
 import { Paperclip, X } from "lucide-react";
 import { useId, useRef } from "react";
-import { addDocument, documentUrl, type Leave, type LeaveDocument } from "@/shared/api/leave";
+import { documentUrl, type LeaveDocument } from "@/shared/api/leave";
 import { cn } from "@/shared/lib/cn";
-import { useApp } from "@/shared/store/app-store";
 import { FOCUS_RING, MUTED } from "@/shared/ui/styles";
 
 const MOST = 5;
@@ -37,12 +36,11 @@ export function DocumentLinks({ documents }: { documents?: LeaveDocument[] | nul
 
 interface ChooserProps {
   label: string;
-  multiple?: boolean;
   onFiles: (files: File[]) => void;
 }
 
 /** A button that opens the computer's file window. */
-function Chooser({ label, multiple = false, onFiles }: ChooserProps) {
+function Chooser({ label, onFiles }: ChooserProps) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -56,7 +54,7 @@ function Chooser({ label, multiple = false, onFiles }: ChooserProps) {
         hidden
         aria-label={label}
         accept=".pdf,.jpg,.jpeg,.png"
-        multiple={multiple}
+        multiple
         onChange={(event) => {
           const files = Array.from(event.target.files ?? []);
           event.target.value = ""; // the same file can be chosen again
@@ -87,7 +85,7 @@ export function DocumentPicker({ files, onChange, onProblem }: DocumentPickerPro
     <fieldset aria-describedby={id}>
       <legend className="text-[13px] leading-5 font-medium">Documents (optional)</legend>
       <p id={id} className={cn("mb-2 text-[12.5px]", MUTED)}>
-        For example a medical certificate. PDF, JPG or PNG, up to {MAX_MB} MB each. Only your manager and HR can open them.
+        For example a medical certificate. PDF, JPG or PNG, up to {MAX_MB} MB each. Only your manager and HR can open them. You cannot add any after sending.
       </p>
       {files.length ? (
         <ul className="mb-2 divide-y divide-foreground/[0.07] rounded-[12px] border">
@@ -106,41 +104,7 @@ export function DocumentPicker({ files, onChange, onProblem }: DocumentPickerPro
           ))}
         </ul>
       ) : null}
-      {files.length < MOST ? <Chooser label={files.length ? "Add another document" : "Add documents"} multiple onFiles={add} /> : null}
+      {files.length < MOST ? <Chooser label={files.length ? "Add another document" : "Add documents"} onFiles={add} /> : null}
     </fieldset>
-  );
-}
-
-/** Sends the documents one after the other. Gives the names of those that did not arrive. */
-export async function sendDocuments(leaveId: string, files: File[]) {
-  const failed: string[] = [];
-  for (const file of files) {
-    try {
-      await addDocument(leaveId, file);
-    } catch {
-      failed.push(file.name);
-    }
-  }
-  return failed;
-}
-
-/** For a document that comes later, such as a certificate after sick leave. */
-export function AddDocument({ leave, onChanged }: { leave: Leave; onChanged: () => Promise<void> }) {
-  const { run, toast } = useApp();
-  if ((leave.status !== "pending" && leave.status !== "approved") || (leave.documents?.length ?? 0) >= MOST) return null;
-  return (
-    <div className="mt-1.5 -ml-2">
-      <Chooser
-        label="Add a document"
-        onFiles={([file]) => {
-          const problem = problemOf(file);
-          if (problem) return toast(problem);
-          void run(async () => {
-            await addDocument(leave.id, file);
-            await onChanged();
-          }, "Document added");
-        }}
-      />
-    </div>
   );
 }

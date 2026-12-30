@@ -1,59 +1,120 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
 import { TextField } from "@/shared/ui/field";
 import { LoadState } from "@/shared/ui/load-state";
-import { Panel } from "@/shared/ui/panel";
-import { SelectField } from "@/shared/ui/select";
+import { Panel, PanelRow } from "@/shared/ui/panel";
+import { PillGroup } from "@/shared/ui/pill-group";
+import { SearchField } from "@/shared/ui/search-field";
 import { MUTED } from "@/shared/ui/styles";
-import { personOptions } from "@/features/recruitment/dialogs/shared";
-import { correctBalance, loadBalance, loadLedger, type LedgerEntry } from "@/shared/api/leave";
+import { can } from "@/shared/lib/access";
+import { correctBalance, creditSpecialDay, loadBalance, loadBalances, loadLedger, type LedgerEntry, type SpecialDay, type SpecialLeave } from "@/shared/api/leave";
 import { cn } from "@/shared/lib/cn";
 import { dayOf, formatDay, formatNumber } from "@/shared/lib/format";
 import { nameOf } from "@/shared/lib/people";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
+import { usePersonTone } from "./leave-calendar";
 import { Balance, balanceTiles } from "./leave-page";
+import { SPECIAL_DAYS } from "./leave-row";
 
 const KINDS: Record<LedgerEntry["kind"], string> = {
-  quarter_credit: "Credit for the quarter",
+  quarter_credit: "Leave credit",
   leave_taken: "Leave taken",
   year_end_expiry: "Expired at the end of the year",
   correction: "Correction",
 };
+/** The most the backend takes in one change. */
+const MOST_DAYS = 60;
 
-/** HR sees anyone's balance here, with every entry behind it, and corrects it. */
+const COLUMNS = ["Days left", "Waiting", "Taken"];
+
+/** Everyone's balance. A name opens every change behind it. */
 export function BalancesView() {
-  const { data, me } = useApp();
-  const [id, setId] = useState(me.id || (data.people[0]?.id ?? ""));
-  if (!data.people.length) return <p className="text-[14px]">Add people first.</p>;
+  const toneOf = usePersonTone();
+  const [query, setQuery] = useState("");
+  const { value, error, reload } = useLoaded("balances", loadBalances);
+  if (!value) return <LoadState error={error} onRetry={reload} />;
+  const words = query.trim().toLowerCase();
+  const rows = value.filter((r) => `${r.employee_name} ${r.team_name ?? ""}`.toLowerCase().includes(words));
   return (
-    <div className="max-w-[640px]">
-      <div className="mb-6 max-w-[320px]">
-        <SelectField label="Person" value={id} onChange={setId} options={personOptions(data.people.map((p) => p.id))} />
-      </div>
-      <PersonBalance key={id} id={id} />
+    <div className="max-w-[860px]">
+      <SearchField label="Search people" placeholder="Search name or team" value={query} onChange={setQuery} className="mb-4 sm:max-w-[320px]" />
+      <section className="lc" aria-label="Leave balances">
+        <div className="lt">
+          <table className="fit">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col" className="wide">Team</th>
+                {COLUMNS.map((name) => (
+                  <th key={name} scope="col" className="num">
+                    {name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.employee_id} data-person={toneOf(r.employee_id)}>
+                  <th scope="row">
+                    <Link href={`/leave/config/balances/${r.employee_id}`} className="pv-link">
+                      {r.employee_name}
+                    </Link>
+                  </th>
+                  <td className="wide">{r.team_name ?? "–"}</td>
+                  {[r.remaining_after_pending, r.pending_days, r.total_taken].map((days, i) => (
+                    <td key={COLUMNS[i]} className={cn("num", i === 0 && "font-semibold")}>
+                      {formatNumber(days)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {rows.length ? null : <p>{value.length ? "Nobody matches." : "Add people first."}</p>}
+        </div>
+      </section>
     </div>
   );
 }
 
-function PersonBalance({ id }: { id: string }) {
-  const { openDialog } = useApp();
+/** One person's balance, with every entry behind it. HR adds and removes days here. */
+export function PersonBalance({ id }: { id: string }) {
+  const { me, openDialog, run } = useApp();
+  // nobody changes their own balance
+  const manage = can(me, "leave.manage") && id !== me.id;
   const { value, error, reload } = useLoaded(id, async () => {
     const [balance, entries] = await Promise.all([loadBalance(id), loadLedger(id)]);
     return { balance, entries };
   });
   if (!value) return <LoadState error={error} onRetry={reload} />;
   const { balance, entries } = value;
+  const special = ([["birthday", balance.birthday_leave], ["anniversary", balance.anniversary_leave]] as const).filter(
+    (row): row is [SpecialDay, SpecialLeave] => !!row[1],
+  );
+  const credit = (kind: SpecialDay) =>
+    void run(async () => {
+      await creditSpecialDay(id, kind);
+      await reload();
+    }, "Day credited");
   return (
-    <>
+    <div className="max-w-[640px]">
+      <Link href="/leave/config/balances" className="pv-back">
+        ← All balances
+      </Link>
+      <h2 className="mt-3 mb-4 text-[18px] font-semibold">{nameOf(id)}</h2>
       <Balance tiles={balanceTiles(balance)} />
       <Panel
         title="Every change"
-        action={<Button onClick={() => openDialog(<CorrectionDialog id={id} onSaved={reload} />)}>Correct the balance</Button>}
+        description={id === me.id && can(me, "leave.manage") ? "Someone else in HR adds or removes your days." : undefined}
+        action={
+          manage ? <Button onClick={() => openDialog(<CorrectionDialog id={id} onSaved={reload} />)}>Credit or remove days</Button> : null
+        }
       >
         {entries.length ? (
           entries.map((entry) => (
@@ -73,32 +134,67 @@ function PersonBalance({ id }: { id: string }) {
           ))
         ) : (
           <p className={cn("px-4 py-3.5 text-[13.5px]", MUTED)}>
-            No days yet. They arrive at the start of each quarter, or add them as a correction.
+            No days yet. They arrive with the next credit.
           </p>
         )}
       </Panel>
-    </>
+      {special.length ? (
+        <div className="mt-8">
+          <Panel title="Birthday and wedding anniversary" description="Credited by themselves when they are still to come. They do not use the balance.">
+            {special.map(([kind, leave]) => (
+              <PanelRow key={kind} label={SPECIAL_DAYS[kind]} description={aboutDay(leave)}>
+                {manage && leave.status === "not_credited" ? <Button onClick={() => credit(kind)}>Credit the day</Button> : null}
+              </PanelRow>
+            ))}
+          </Panel>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
+/** Where a birthday or anniversary day of this year stands. */
+function aboutDay({ status, day }: SpecialLeave) {
+  const on = day ? formatDay(day) : "";
+  const texts: Record<SpecialLeave["status"], string> = {
+    credited: `Day off on ${on}.`,
+    not_credited: `${on}. Not credited.`,
+    day_off: `${on} is on a weekend or holiday, so there is no day off this year.`,
+    no_date_of_birth: "No date of birth on their profile.",
+    no_wedding_date: "No wedding date on their profile.",
+    too_early: "The first one is a year after the wedding.",
+    on_birthday: "On their birthday, so it is one day off.",
+  };
+  return texts[status];
+}
+
+const WAYS = [
+  { value: "add", label: "Credit days" },
+  { value: "remove", label: "Remove days" },
+];
+
 function CorrectionDialog({ id, onSaved }: { id: string; onSaved: () => Promise<void> }) {
   const { busy, error, setError, submit } = useSubmit();
+  const [way, setWay] = useState("add");
   const [days, setDays] = useState("");
   const [note, setNote] = useState("");
   const save = () => {
     const amount = Number(days);
-    if (!days.trim() || !amount) return setError("Add how many days to add, or a minus number to take away.");
+    if (!(amount > 0 && amount <= MOST_DAYS)) return setError(`Write a number of days up to ${MOST_DAYS}.`);
     if (!note.trim()) return setError("Say why.");
     void submit(async () => {
-      await correctBalance(id, amount, note.trim());
+      await correctBalance(id, way === "add" ? amount : -amount, note.trim());
       await onSaved();
-    }, "Balance corrected");
+    }, way === "add" ? "Days credited" : "Days removed");
   };
   return (
-    <Dialog title={`Correct ${nameOf(id)}'s balance`} note="This stays in the list. To undo it, add the opposite correction.">
-      <DialogForm submitLabel="Save correction" error={error} busy={busy} onSubmit={save}>
-        <TextField label="Days to add (use - to take away)" type="number" step={0.5} value={days} onChange={setDays} />
-        <TextField label="Why?" placeholder="Opening balance" value={note} onChange={setNote} />
+    <Dialog title={`Change ${nameOf(id)}'s days`} note="This stays in the list of changes. To undo it, add the opposite.">
+      <DialogForm submitLabel={way === "add" ? "Credit days" : "Remove days"} error={error} busy={busy} onSubmit={save}>
+        <div>
+          <PillGroup label="What to do" value={way} options={WAYS} onChange={setWay} />
+        </div>
+        <TextField label="How many days" type="number" step={0.5} value={days} onChange={setDays} />
+        <TextField label="Why?" placeholder="For example: opening balance" value={note} onChange={setNote} />
       </DialogForm>
     </Dialog>
   );

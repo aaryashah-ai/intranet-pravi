@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   turbopack: { root: __dirname },
   // the backend decides which of its addresses end with "/"
   skipTrailingSlashRedirect: true,
+  // five leave documents of 5 MB each go in one request
+  experimental: { proxyClientMaxBodySize: "27mb" },
   // The browser only ever talks to this site, so the session cookie stays first-party.
   // Two rules each: ":path*" alone drops the last "/" and the backend then redirects in a loop.
   rewrites: async () =>
@@ -23,7 +25,11 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     { source: "/recruitment", destination: "/recruitment/jobs", permanent: false },
     { source: "/recruitment/jobs/:jobId", destination: "/recruitment/jobs/:jobId/all", permanent: false },
-    { source: "/leave", destination: "/leave/overview", permanent: false },
+    { source: "/leave", destination: "/leave/dashboard", permanent: false },
+    // where these were before they moved to Config & holidays
+    { source: "/leave/holidays", destination: "/leave/config", permanent: false },
+    { source: "/leave/balances", destination: "/leave/config/balances", permanent: false },
+    { source: "/leave/everyone", destination: "/leave/approvals", permanent: false },
     { source: "/settings", destination: "/settings/profile", permanent: false },
   ],
   headers: async () => [
