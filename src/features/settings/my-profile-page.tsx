@@ -205,7 +205,7 @@ function ProfileForm({ employee }: { employee: Employee }) {
             </Row>
             <Row title="Their number">{input("emergency_contact_phone", "Emergency contact number", { type: "tel" })}</Row>
           </Card>
-          <p className="text-[13px] text-foreground/55">Only you and the people who manage accounts can see your personal details. Your birthday, without the year, shows in the leave calendar as a free day off.</p>
+          <p className="text-[13px] text-foreground/55">Only you and the people who manage accounts can see your personal details. Your birthday is a free day off. Only you, your manager and HR see it in the leave calendar, without the year.</p>
         </div>
       </div>
       <SaveBar

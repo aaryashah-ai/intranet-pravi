@@ -5,12 +5,24 @@ const BASE = "/api/v1/hrms";
 
 export type LeaveStatus = "pending" | "approved" | "rejected" | "cancelled";
 
+/** Leave is for whole days, or for one half of a single day. */
+export type DayPart = "full" | "first_half" | "second_half";
+
+export interface LeaveDocument {
+  id: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  uploaded_at: string;
+}
 export interface Leave {
   id: string;
   employee_id: string;
   employee_name: string | null;
+  leave_type: "leave" | "birthday";
   from_day: string;
   to_day: string;
+  day_part: DayPart;
   days: string;
   status: LeaveStatus;
   approver_id: string;
@@ -18,12 +30,14 @@ export interface Leave {
   escalated_at: string | null;
   requested_at: string;
   decided_at: string | null;
+  decided_by_name: string | null;
+  /** Those this person may open. null right after a change, when they are not read again. */
+  documents: LeaveDocument[] | null;
 }
 export interface LeaveDetail extends Leave {
   /** null for people who were only copied in. */
   reason: string | null;
   decision_note: string | null;
-  decided_by_name: string | null;
   cc_employees: { employee_id: string; name: string }[];
   /** Only for the people who decide. */
   applicant_available_balance?: string;
@@ -64,11 +78,21 @@ export interface CalendarLeave {
   employee_name: string;
   from_day: string;
   to_day: string;
+  day_part: DayPart | null;
+  days: string | null;
   status: LeaveStatus;
+  documents: LeaveDocument[];
+}
+export interface CalendarPerson {
+  employee_id: string;
+  employee_name: string;
+  job_title: string;
 }
 export interface CalendarFeed {
   holidays: Holiday[];
-  /** A free day off for each person. Everyone sees the day, never the year. */
+  /** Oneself and the people whose leave one manages, also those without leave. */
+  people: CalendarPerson[];
+  /** A free day off for each of these people: the day, never the year. */
   birthdays: { employee_id: string; employee_name: string; day: string }[];
   /** Waiting and approved leave: one's own, and that of the people one manages. */
   leaves: CalendarLeave[];
@@ -92,14 +116,33 @@ export const savePolicy = (policy: LeavePolicy) => api.patch<LeavePolicy>(`${BAS
 export const loadBalance = (employeeId?: string) => api.get<Balance>(`${BASE}/leave/balance${query({ employee_id: employeeId })}`);
 export const loadMine = () => all<Leave>(`${BASE}/leave/requests`, { scope: "mine" });
 export const loadEveryone = () => all<Leave>(`${BASE}/leave/requests`, { scope: "all" });
+/** All leave of the people one manages, whatever became of it, with their birthday leave. */
+export const loadTeamHistory = async () => {
+  const lists = await Promise.all(
+    (["leave", "birthday"] as const).map((leave_type) => all<Leave>(`${BASE}/leave/requests`, { scope: "team", leave_type })),
+  );
+  return lists.flat();
+};
 export const loadApprovals = (status: LeaveStatus) => all<Leave>(`${BASE}/leave/approvals`, { status });
 export const loadRequest = (id: string) => api.get<LeaveDetail>(`${BASE}/leave/requests/${id}`);
 export const loadApproval = (id: string) => api.get<LeaveDetail>(`${BASE}/leave/approvals/${id}`);
 
-export const previewDays = (from: string, to: string) =>
-  api.post<Preview>(`${BASE}/leave/calculate-days`, { from_day: from, to_day: to });
-export const requestLeave = (values: { from_day: string; to_day: string; reason: string; cc_employee_ids: string[] }) =>
-  api.post<Leave>(`${BASE}/leave/requests`, values);
+export const previewDays = (from: string, to: string, part: DayPart) =>
+  api.post<Preview>(`${BASE}/leave/calculate-days`, { from_day: from, to_day: to, day_part: part });
+export const requestLeave = (values: {
+  from_day: string;
+  to_day: string;
+  day_part: DayPart;
+  reason: string;
+  cc_employee_ids: string[];
+}) => api.post<Leave>(`${BASE}/leave/requests`, values);
+
+export function addDocument(leaveId: string, file: File) {
+  const form = new FormData();
+  form.set("file", file);
+  return api.post<LeaveDocument>(`${BASE}/leave/requests/${leaveId}/documents`, form);
+}
+export const documentUrl = (id: string) => `${BASE}/leave/documents/${id}/content`;
 export const cancelLeave = (id: string) => api.post(`${BASE}/leave/requests/${id}/cancel`, {});
 export const approveLeave = (id: string) => api.post(`${BASE}/leave/approvals/${id}/approve`, {});
 export const rejectLeave = (id: string, note: string) =>

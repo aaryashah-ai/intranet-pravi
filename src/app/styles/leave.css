@@ -155,6 +155,10 @@
 .lc-days .end {
   background: #fbf8f0;
 }
+/* Sundays stand out, so leave on both sides of one is easy to see */
+.lc-days .sun {
+  background: #fce4e1;
+}
 .lc-days .off {
   background: linear-gradient(180deg, #fff1e0, #fffaf3);
 }
@@ -170,6 +174,11 @@
 .lc-days .end time {
   color: var(--soft);
 }
+.lc-days .sun time,
+.lc-month .lc-names span:last-child {
+  font-weight: 700;
+  color: #b3261e;
+}
 .lc-days .out time {
   opacity: 0.35;
 }
@@ -181,7 +190,8 @@
 }
 
 /* bars and their colours. A person's colour is set by data-person */
-.lc :is(.leave, .holiday, .birthday) {
+.lc :is(.leave, .holiday, .birthday),
+:is(.lm, .lt) [data-person] {
   --bar: #cfeedb;
   --bar-ink: #14532f;
   --bar-edge: #3aa069;
@@ -191,18 +201,22 @@
   --bar-ink: #7d3507;
   --bar-edge: #ea7521;
 }
+.lc .sunday {
+  --bar: #fce4e1;
+  --bar-edge: #d4544b;
+}
 .lc .birthday {
   --bar: #fbd9e6;
   --bar-ink: #8a1f4d;
   --bar-edge: #d9558a;
 }
-.lc [data-person="1"] { --bar: #d3e2fc; --bar-ink: #14397f; --bar-edge: #4a7fdc; }
-.lc [data-person="2"] { --bar: #e5dafa; --bar-ink: #4b2a91; --bar-edge: #8a62d6; }
-.lc [data-person="3"] { --bar: #cdeef0; --bar-ink: #0d5259; --bar-edge: #2fa2ac; }
-.lc [data-person="4"] { --bar: #f6e9ae; --bar-ink: #634b05; --bar-edge: #c79d1c; }
-.lc [data-person="5"] { --bar: #dde8b9; --bar-ink: #42540e; --bar-edge: #8ba632; }
-.lc [data-person="6"] { --bar: #f3d5f5; --bar-ink: #6d2374; --bar-edge: #b558be; }
-.lc [data-person="7"] { --bar: #dadff0; --bar-ink: #333f68; --bar-edge: #6f7fb5; }
+:is(.lc, .lm) [data-person="1"] { --bar: #d3e2fc; --bar-ink: #14397f; --bar-edge: #4a7fdc; }
+:is(.lc, .lm) [data-person="2"] { --bar: #e5dafa; --bar-ink: #4b2a91; --bar-edge: #8a62d6; }
+:is(.lc, .lm) [data-person="3"] { --bar: #cdeef0; --bar-ink: #0d5259; --bar-edge: #2fa2ac; }
+:is(.lc, .lm) [data-person="4"] { --bar: #f6e9ae; --bar-ink: #634b05; --bar-edge: #c79d1c; }
+:is(.lc, .lm) [data-person="5"] { --bar: #dde8b9; --bar-ink: #42540e; --bar-edge: #8ba632; }
+:is(.lc, .lm) [data-person="6"] { --bar: #f3d5f5; --bar-ink: #6d2374; --bar-edge: #b558be; }
+:is(.lc, .lm) [data-person="7"] { --bar: #dadff0; --bar-ink: #333f68; --bar-edge: #6f7fb5; }
 .lc-bar {
   z-index: 1;
   display: flex;
@@ -295,6 +309,176 @@
 }
 .lc-bar.before.after {
   border-radius: 0;
+}
+/* one person is chosen in the list of team members */
+.lc-bar,
+.lt tr {
+  transition: opacity 0.2s var(--ease);
+}
+.lc-bar.faded {
+  opacity: 0.22;
+}
+.lc-bar.faded:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+.lc-bar.chosen {
+  z-index: 2;
+  box-shadow: 0 0 0 2px var(--bar-edge), 0 6px 14px -6px var(--bar-edge);
+}
+
+/* team members beside the calendar */
+.lm {
+  max-height: 420px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.lm button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 10px 16px;
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  text-align: left;
+}
+.lm button:hover {
+  background: #fffaf3;
+}
+.lm button[aria-pressed="true"] {
+  border-left-color: var(--bar-edge);
+  background: color-mix(in srgb, var(--bar) 40%, #fff);
+}
+.lm i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--bar);
+  font: 700 12.5px var(--sans);
+  color: var(--bar-ink);
+}
+.lm span {
+  min-width: 0;
+}
+.lm b {
+  display: block;
+  font: 600 14px/1.35 var(--sans);
+  color: var(--ink);
+}
+.lm small {
+  display: block;
+  font: 500 12.5px/1.4 var(--sans);
+  color: var(--soft);
+}
+
+/* the month as a table */
+.lt {
+  overflow-x: auto;
+}
+.lt table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font: 500 13.5px var(--sans);
+  color: var(--ink);
+}
+.lt :is(th, td) {
+  padding: 12px 8px;
+  border-top: 1px solid var(--rule);
+  text-align: left;
+  white-space: nowrap;
+}
+.lt :is(th, td):first-child {
+  padding-left: 20px;
+}
+.lt thead th {
+  background: #fffdf8;
+  font: 600 12px var(--sans);
+  color: var(--soft);
+}
+.lt tbody th {
+  background: none !important; /* names are not headings, see "main th" */
+  font-weight: 600;
+}
+.lt tbody th::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 9px;
+  border-radius: 3px;
+  background: var(--bar-edge);
+}
+.lt td small {
+  display: block;
+  overflow: hidden;
+  max-width: 190px;
+  margin-top: 2px;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--soft);
+}
+.lt tbody th + td small {
+  max-width: 100px; /* the reason, beside a name */
+}
+.lt .act {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.lt .ld {
+  margin-top: 0;
+}
+.lt .ld a {
+  max-width: 96px;
+}
+/* documents of a request, one link each */
+.ld {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  margin-top: 6px;
+}
+.ld a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 132px;
+  border-radius: 4px;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ld a > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ld svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+.lt td:first-child {
+  border-left: 3px solid var(--bar-edge);
+}
+.lt .chosen {
+  background: color-mix(in srgb, var(--bar) 45%, #fff);
+}
+.lt .faded {
+  opacity: 0.35;
+}
+.lt > p {
+  padding: 22px 20px;
+  border-top: 1px solid var(--rule);
+  font-size: 13.5px;
+  color: var(--soft);
 }
 .lc-key {
   display: flex;

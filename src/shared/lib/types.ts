@@ -19,6 +19,8 @@ export interface Colleague {
   team: string | null;
   department: string | null;
   managerId: PersonId | null;
+  /** Manages a team, even if no one reports to them directly. */
+  leadsTeam: boolean;
   tone: Tone;
 }
 

@@ -1,23 +1,32 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Button } from "@/shared/ui/button";
-import { DataTable, sortRows, type Column, type SortState } from "@/shared/ui/data-table";
 import { LoadState } from "@/shared/ui/load-state";
 import { PageHeader } from "@/shared/ui/page-header";
-import { paginate, Pagination } from "@/shared/ui/pagination";
 import { SearchField } from "@/shared/ui/search-field";
-import { MUTED } from "@/shared/ui/styles";
 import { Tag } from "@/shared/ui/tag";
-import { mayManageRole, ROLE_NAMES } from "@/shared/lib/access";
+import { mayManageRole } from "@/shared/lib/access";
 import { loadAccounts, loadEmployees, type Account, type Employee } from "@/shared/api/people";
-import { plural, withInitials } from "@/shared/lib/format";
+import { withInitials } from "@/shared/lib/format";
+import type { AccountRole } from "@/shared/lib/types";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
 
-const PAGE_SIZE = 20;
+/** Managers are not a role: they are employees who lead a team or have people reporting to them. */
+type Level = AccountRole | "manager";
+
+/** Highest first. */
+const LEVELS: { id: Level; name: string; note: string }[] = [
+  { id: "super_admin", name: "Super admins", note: "Full access, and decide what others can do" },
+  { id: "admin", name: "Admins", note: "Run accounts, teams and hiring" },
+  { id: "hr", name: "HR", note: "Run hiring, leave and people's records" },
+  { id: "manager", name: "Managers", note: "Employees who lead a team or approve leave" },
+  { id: "employee", name: "Employees", note: "Their own profile, leave and work" },
+];
 
 /** An account, with the employee record that belongs to it. */
 interface Person {
@@ -31,102 +40,129 @@ export function PeoplePage() {
   const { value, error, reload } = useLoaded("people", async () => {
     const [accounts, employees] = await Promise.all([loadAccounts(), loadEmployees()]);
     const byUser = new Map(employees.map((e) => [e.user_id, e]));
-    return accounts.map((account): Person => ({ account, employee: byUser.get(account.id) ?? null }));
+    return accounts
+      .map((account): Person => ({ account, employee: byUser.get(account.id) ?? null }))
+      .sort((a, b) => a.account.name.localeCompare(b.account.name));
   });
 
   return (
     <>
-      <PageHeader title="People" note="People sign in with the company email you add here. What they can do is up to their role and permissions.">
+      <PageHeader title="People" note="Everyone who can sign in, from the most access to the least.">
         <Button variant="primary" onClick={() => router.push("/people/new")}>
           <Plus className="size-4" />
           Add a person
         </Button>
       </PageHeader>
-      {value ? <PeopleTable people={value} onOpen={(person) => router.push(`/people/${person.account.id}`)} /> : <LoadState error={error} onRetry={reload} />}
+      {value ? <PeopleByLevel people={value} /> : <LoadState error={error} onRetry={reload} />}
     </>
   );
 }
 
-function PeopleTable({ people, onOpen }: { people: Person[]; onOpen: (person: Person) => void }) {
-  const { me } = useApp();
-  // the backend keeps the records of super admins from everyone else
-  const hidesRecord = (account: Account) => !mayManageRole(me, account.role);
+function PeopleByLevel({ people }: { people: Person[] }) {
+  const { data, me } = useApp();
+  const router = useRouter();
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<SortState | null>(null);
-  const [page, setPage] = useState(1);
+  const [level, setLevel] = useState<Level | null>(null);
 
-  const columns: Column<Person>[] = [
-    {
-      id: "name",
-      header: "Name",
-      minWidth: 180,
-      sortValue: (p) => p.account.name.toLowerCase(),
-      cell: (p) => (
-        <span className="flex min-w-0 items-center gap-2">
-          <span {...withInitials(p.account.name)} className="truncate font-medium">
-            {p.account.name}
-          </span>
-          {p.account.is_active ? null : <Tag>No access</Tag>}
-        </span>
-      ),
-    },
-    {
-      id: "title",
-      header: "Job title",
-      width: 170,
-      showFrom: "2xl",
-      sortValue: (p) => p.employee?.job_title ?? "",
-      cell: (p) => <span className={MUTED}>{p.employee?.job_title ?? (hidesRecord(p.account) ? "Only super admins can see" : "No employee record")}</span>,
-    },
-    {
-      id: "team",
-      header: "Team",
-      width: 150,
-      showFrom: "4xl",
-      sortValue: (p) => p.employee?.team_name ?? "",
-      cell: (p) => <span className={MUTED}>{p.employee?.team_name ?? "–"}</span>,
-    },
-    {
-      id: "role",
-      header: "Role",
-      width: 120,
-      sortValue: (p) => p.account.role,
-      cell: (p) => <span className={MUTED}>{ROLE_NAMES[p.account.role]}</span>,
-    },
-  ];
+  const managers = new Set(data.people.filter((p) => p.tone === "mgr").map((p) => p.userId));
+  const levelOf = ({ account }: Person): Level =>
+    account.role === "employee" && managers.has(account.id) ? "manager" : account.role;
+  const words = query.trim().toLowerCase();
   const found = people.filter((p) =>
-    [p.account.name, p.account.email, p.employee?.job_title, p.employee?.team_name]
-      .join(" ")
-      .toLowerCase()
-      .includes(query.trim().toLowerCase()),
+    [p.account.name, p.account.email, p.employee?.job_title, p.employee?.team_name].join(" ").toLowerCase().includes(words),
   );
-  const view = paginate(sortRows(found, columns, sort), page, PAGE_SIZE);
+  const groups = LEVELS.map((l) => ({ ...l, people: found.filter((p) => levelOf(p) === l.id) }));
+  const shown = groups.filter((g) => g.people.length && (!level || g.id === level));
+
+  // the backend keeps the records of super admins from everyone else
+  const titleOf = ({ account, employee }: Person) =>
+    employee?.job_title ?? (mayManageRole(me, account.role) ? "No employee record" : "Only super admins can see");
 
   return (
-    <>
-      <SearchField
-        value={query}
-        onChange={setQuery}
-        label="Search people"
-        placeholder="Search name, email or team"
-        className="mb-3 min-w-[200px] sm:max-w-[300px]"
-      />
-      <DataTable
-        label="People"
-        columns={columns}
-        rows={view.rows}
-        getRowId={(p) => p.account.id}
-        sort={sort}
-        onSortChange={setSort}
-        onRowClick={onOpen}
-        empty={<span className={MUTED}>Nobody matches.</span>}
-        footer={
-          <>
-            <span>{plural(found.length, "person", "people")}</span>
-            {view.pages > 1 ? <Pagination page={view.page} pages={view.pages} onPageChange={setPage} /> : null}
-          </>
-        }
-      />
-    </>
+    <div className="pp">
+      <nav className="pp-levels pv-panel" aria-label="Access levels">
+        <h2>Access levels</h2>
+        <button type="button" aria-pressed={!level} onClick={() => setLevel(null)}>
+          <span>Everyone</span>
+          <small>{found.length}</small>
+        </button>
+        <ol>
+          {groups.map((g, step) => (
+            <li key={g.id} data-level={g.id} style={{ "--step": step } as CSSProperties}>
+              <button type="button" aria-pressed={level === g.id} onClick={() => setLevel(level === g.id ? null : g.id)}>
+                <i aria-hidden />
+                <span>{g.name}</span>
+                <small>{g.people.length}</small>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      <div className="min-w-0">
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          label="Search people"
+          placeholder="Search name, email or team"
+          className="mb-3 min-w-[200px] sm:max-w-[320px]"
+        />
+        <div className="pp-table pv-panel">
+          <table aria-label="People by access level">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col" className="c-title">Job title</th>
+                <th scope="col" className="c-team">Team</th>
+              </tr>
+            </thead>
+            {shown.map((g, i) => (
+              <tbody key={g.id} data-level={g.id}>
+                {i ? (
+                  <tr className="pp-gap" aria-hidden>
+                    <td colSpan={3} />
+                  </tr>
+                ) : null}
+                <tr className="pp-group">
+                  <th colSpan={3} scope="rowgroup">
+                    <div>
+                      <i aria-hidden />
+                      {g.name}
+                      <small className="count">{g.people.length}</small>
+                      <small>{g.note}</small>
+                    </div>
+                  </th>
+                </tr>
+                {g.people.map((p) => {
+                  const href = `/people/${p.account.id}`;
+                  return (
+                    <tr
+                      key={p.account.id}
+                      onClick={(event) => {
+                        if (!(event.target as Element).closest("a")) router.push(href);
+                      }}
+                    >
+                      <td>
+                        <div className="pp-who" {...withInitials(p.account.name)}>
+                          <span>
+                            <Link href={href}>{p.account.name}</Link>
+                            <small className="title">{titleOf(p)}</small>
+                            <small title={p.account.email}>{p.account.email}</small>
+                          </span>
+                          {p.account.is_active ? null : <Tag>No access</Tag>}
+                        </div>
+                      </td>
+                      <td className="c-title" title={titleOf(p)}>{titleOf(p)}</td>
+                      <td className="c-team" title={p.employee?.team_name ?? undefined}>{p.employee?.team_name ?? "–"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            ))}
+          </table>
+          {shown.length ? null : <p className="px-5 py-10 text-center text-[14px] text-(--soft)">Nobody matches.</p>}
+        </div>
+      </div>
+    </div>
   );
 }

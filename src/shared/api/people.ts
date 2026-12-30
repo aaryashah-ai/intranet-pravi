@@ -20,6 +20,7 @@ interface ColleagueOut {
   team_name: string | null;
   department_name: string | null;
   manager_id: string | null;
+  leads_team: boolean;
   group: "hr" | "admin" | "manager" | "employee";
 }
 const TONES = { hr: "hr", admin: "admin", manager: "mgr", employee: "emp" } as const;
@@ -36,6 +37,7 @@ export async function loadPeople(): Promise<{ me: Me; people: Colleague[] }> {
     team: c.team_name,
     department: c.department_name,
     managerId: c.manager_id,
+    leadsTeam: c.leads_team,
     tone: TONES[c.group],
   }));
   return {
@@ -134,6 +136,8 @@ interface DepartmentOut {
   is_active: boolean;
 }
 
+/** Every permission, with the roles that come with it. */
+export const loadPermissions = () => api.get<{ key: string; default_roles: AccountRole[] }[]>(`${BASE}/permissions/`);
 export const loadAccounts = () => everyPage<Account>(`${BASE}/users/`);
 export const loadAccount = (id: string) => api.get<AccountDetail>(`${BASE}/users/${id}/`);
 export const loadEmployees = () => everyPage<Employee>(`${BASE}/employees/`);

@@ -1,0 +1,413 @@
+/* IAM: people by access level, and the form for one person */
+[data-level="super_admin"] { --level: #4b2a91; --level-pale: #ece5f9; }
+[data-level="admin"] { --level: #8a62d6; --level-pale: #f3eefc; }
+[data-level="hr"] { --level: #1a4fbd; --level-pale: #e3ebf8; }
+[data-level="manager"] { --level: #ea7521; --level-pale: #fdeee0; }
+[data-level="employee"] { --level: #2f8a55; --level-pale: #e6f4ea; }
+
+.pp {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+/* the levels, highest first, each a step further in */
+.pp-levels {
+  position: sticky;
+  top: 92px;
+  padding: 14px 12px;
+}
+.pp-levels h2 {
+  margin: 0 8px 8px;
+  font: 600 12.5px/1.4 var(--sans) !important;
+  letter-spacing: 0 !important;
+  color: var(--soft);
+}
+.pp-levels h2::after {
+  content: none;
+}
+.pp-levels button {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.pp-levels button:hover {
+  background: var(--paper);
+}
+.pp-levels button[aria-pressed="true"] {
+  font-weight: 600;
+  background: var(--level-pale, var(--blue-pale));
+}
+.pp-levels button:focus-visible {
+  outline: 2px solid var(--blue);
+}
+.pp-levels button span {
+  flex: 1;
+}
+.pp-levels small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.pp-levels i,
+.pp-group i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--level);
+  border-radius: 3px;
+}
+.pp-levels li {
+  position: relative;
+  padding-left: calc(var(--step) * 14px);
+}
+.pp-levels li:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: calc(var(--step) * 14px + 1px);
+  width: 8px;
+  height: 29px;
+  border: solid #cfc6ab;
+  border-width: 0 0 1.5px 1.5px;
+  border-radius: 0 0 0 5px;
+}
+
+/* one table, a block for each level */
+.pp-table {
+  overflow: hidden;
+}
+.pp-table table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.pp-table :is(td, th) {
+  padding: 0 20px;
+  text-align: left;
+}
+.pp-table thead th {
+  height: 40px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.pp-table tbody tr:not(.pp-group) {
+  height: 58px;
+  cursor: pointer;
+}
+.pp-table tbody tr + tr td {
+  border-top: 1px solid var(--rule);
+}
+.pp-table td {
+  overflow: hidden;
+  color: var(--soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pp-table thead .c-title {
+  width: 33%;
+}
+.pp-table thead .c-team {
+  width: 26%;
+}
+main .pp-table tbody .pp-gap {
+  height: 18px;
+  background: var(--paper) !important;
+  cursor: default;
+}
+main .pp-table .pp-group th {
+  height: 50px;
+  background: var(--level-pale) !important;
+  box-shadow: inset 4px 0 0 var(--level);
+}
+.pp-group div {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pp-group i {
+  align-self: center;
+}
+.pp-group small {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pp-group .count {
+  flex: none;
+  font-weight: 600;
+}
+.pp-who {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.pp-who > span {
+  flex: 1;
+  min-width: 0;
+}
+.pp-who > span > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pp-who a {
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--ink);
+}
+.pp-who small {
+  font-size: 12.5px;
+  line-height: 17px;
+}
+.pp-who .title {
+  display: none;
+}
+
+/* blood groups */
+.pp-blood {
+  display: grid;
+  grid-template-rows: repeat(2, 36px);
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 6px;
+}
+.pp-blood button {
+  font-size: 14px;
+  font-weight: 600;
+  background: #fff;
+  border: 1px solid var(--rule);
+  cursor: pointer;
+}
+.pp-blood button:hover {
+  background: #fdf0ef;
+  border-color: #dc8f8a;
+}
+.pp-blood button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--st-danger);
+  border-color: var(--st-danger);
+}
+.pp-blood button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.pp-blood sup {
+  margin-left: 1px;
+  font-size: 12px;
+}
+
+/* what a person can do */
+.pp-access {
+  padding: 14px 16px;
+  background: var(--blue-pale);
+  border-radius: 10px;
+}
+.pp-access h4 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 8px;
+  font: 600 13px/1.4 var(--sans);
+  color: var(--blue-deep);
+}
+.pp-access ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 18px;
+  font-size: 13.5px;
+  line-height: 19px;
+}
+.pp-access li {
+  display: flex;
+  gap: 8px;
+}
+.pp-access li svg {
+  flex: none;
+  margin: 3px 0 0;
+  color: var(--blue);
+}
+.pp-access[data-included] {
+  background: #f0f0ef;
+}
+.pp-access[data-included] :is(h4, li, li svg) {
+  color: #6a6e79;
+}
+
+/* calendar of a date field */
+.pv-cal-open {
+  position: absolute;
+  inset: 3px 3px 3px auto;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  color: var(--soft);
+  cursor: pointer;
+}
+.pv-cal-open:is(:hover, [aria-expanded="true"]) {
+  color: var(--blue);
+  background: var(--blue-pale);
+}
+.pv-cal {
+  position: fixed;
+  z-index: 1000;
+  width: 304px;
+  padding: 14px;
+  font-family: var(--sans);
+  color: var(--ink);
+  background: #fff;
+  border-radius: 14px !important;
+  box-shadow: 0 0 0 1px rgba(11, 20, 48, 0.07), 0 18px 44px -14px rgba(11, 20, 48, 0.32);
+}
+.pv-cal header {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.pv-cal button {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.pv-cal header button {
+  width: 34px;
+  color: var(--soft);
+}
+.pv-cal header .title {
+  display: flex;
+  gap: 5px;
+  width: auto;
+  margin-right: auto;
+  padding: 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pv-cal button:hover:not(:disabled) {
+  background: var(--blue-pale);
+}
+.pv-cal button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.pv-cal button:disabled {
+  color: #b9bcc6;
+  cursor: not-allowed;
+}
+.pv-cal .days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.pv-cal .days span {
+  padding: 4px 0 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--soft);
+  text-align: center;
+}
+.pv-cal [aria-current="date"] {
+  font-weight: 700;
+  color: var(--blue);
+  box-shadow: inset 0 0 0 1.5px var(--blue);
+}
+.pv-cal button[aria-pressed="true"],
+.pv-cal button[aria-pressed="true"]:hover {
+  font-weight: 700;
+  color: #fff;
+  background: var(--blue);
+}
+.pv-cal :is(.months, .years) {
+  display: grid;
+  gap: 6px;
+}
+.pv-cal .months {
+  grid-template-columns: repeat(3, 1fr);
+}
+.pv-cal .months button {
+  height: 48px;
+}
+.pv-cal .years {
+  position: relative;
+  grid-template-columns: repeat(4, 1fr);
+  max-height: 246px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.pv-cal footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+}
+.pv-cal footer button {
+  height: 32px;
+  padding: 0 12px;
+  font-weight: 600;
+  color: var(--blue);
+}
+
+@media (max-width: 1023px) {
+  .pp {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .pp-levels {
+    position: static;
+  }
+}
+@media (max-width: 767px) {
+  .pp-table :is(.c-title, .c-team),
+  .pp-group small:not(.count) {
+    display: none;
+  }
+  /* one column is left, so the rows no longer need a table */
+  .pp-table :is(table, thead, tbody, tr, th, td) {
+    display: block;
+  }
+  .pp-table thead {
+    display: none;
+  }
+  .pp-table td {
+    padding: 9px 16px;
+  }
+  .pp-table .pp-gap td {
+    padding: 0;
+  }
+  .pp-table tbody tr:not(.pp-group, .pp-gap) {
+    height: auto;
+  }
+  main .pp-table .pp-group th {
+    height: auto;
+    padding: 13px 16px;
+  }
+  .pp-who .title {
+    display: block;
+  }
+  .pp-access ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
