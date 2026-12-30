@@ -26,6 +26,7 @@ export function StepBadge({ candidate: { step, round, joinedAt } }: { candidate:
 
 /** Where an interview round stands. */
 export function RoundBadge({ round }: { round: Round }) {
+  if (round.feedback?.result === "Clarified, yes") return <Badge tone="warning">Clarified, yes</Badge>;
   if (round.feedback) {
     const cleared = round.feedback.result === "Cleared";
     return (
@@ -37,8 +38,9 @@ export function RoundBadge({ round }: { round: Round }) {
   if (round.skip?.status === "excused") return <Badge tone="neutral">Feedback not needed</Badge>;
   if (round.skip?.status === "approved") return <Badge tone="neutral">Feedback skipped</Badge>;
   if (!isOver(round)) return <Badge tone="neutral">Scheduled</Badge>;
+  if (!round.feedbackNeeded && round.tookPlace) return <Badge tone="neutral">Feedback not needed</Badge>;
   if (isPrivate(round)) return <Badge tone="neutral">Feedback given</Badge>;
-  if (round.tookPlace === null && !round.complete) return <Badge tone="warning">Conducted</Badge>;
+  if (round.tookPlace === null) return <Badge tone="warning">Conducted</Badge>;
   if (round.complete) return <Badge tone="neutral">Done</Badge>;
   return (
     <Badge tone="warning" icon={<TriangleExclamationPoint />}>

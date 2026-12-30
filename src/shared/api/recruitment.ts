@@ -130,6 +130,7 @@ interface InterviewOut {
   panel_ids: string[];
   took_place: boolean | null;
   feedback_complete: boolean;
+  feedback_required: boolean;
   emails: InterviewEmail[];
 }
 interface FeedbackOut {
@@ -137,7 +138,7 @@ interface FeedbackOut {
   questions: QuestionOut[];
   additional_answers: { question: QuestionOut; answer: boolean | number | string | null }[];
   note: string | null;
-  result: "cleared" | "rejected";
+  result: "cleared" | "rejected" | "clarified";
   confidential: boolean;
 }
 export interface CallOut {
@@ -240,13 +241,14 @@ const toCandidate = (a: ApplicationOut): Candidate => ({
   rounds: [],
 });
 
+const VERDICT_NAMES = { cleared: "Cleared", rejected: "Rejected", clarified: "Clarified, yes" } as const;
 function toFeedback(f: FeedbackOut): Feedback {
   const shown = (value: boolean | number | string | null) =>
     value === true ? "Yes" : value === false ? "No" : value === null ? "" : String(value);
   const valueOf = new Map(f.answers.map((a) => [a.question_id, a.value]));
   const ratings = f.questions.filter((q) => q.kind === "rating").map((q) => Number(valueOf.get(q.id)));
   return {
-    result: f.result === "cleared" ? "Cleared" : "Rejected",
+    result: VERDICT_NAMES[f.result],
     note: f.note ?? "",
     average: ratings.length ? Math.round((ratings.reduce((sum, r) => sum + r, 0) / ratings.length) * 10) / 10 : null,
     answers: [
@@ -295,6 +297,7 @@ async function toRound(me: Me, i: InterviewOut): Promise<Round> {
     questions: i.form_snapshot.map(toQuestion),
     tookPlace: i.took_place,
     complete: i.feedback_complete,
+    feedbackNeeded: i.feedback_required,
     feedback: feedback && toFeedback(feedback),
     skip: skips.at(-1) ?? null,
     access: access.map((a) => ({ managerId: a.manager_id, status: a.status })),
@@ -561,14 +564,15 @@ export interface Slot {
   starts_at: string;
   ends_at: string;
 }
-export const scheduleInterview = (requestId: string, id: string, round: number, panel: string[], slot: Slot) =>
-  api.post(`${BASE}/applications/${id}/interviews/`, { request_id: requestId, round, panel_ids: panel, ...slot });
-export const moveInterview = (requestId: string, round: Round, panel: string[], slot: Slot, reason: string) =>
+export const scheduleInterview = (requestId: string, id: string, round: number, panel: string[], slot: Slot, feedbackNeeded: boolean) =>
+  api.post(`${BASE}/applications/${id}/interviews/`, { request_id: requestId, round, panel_ids: panel, feedback_needed: feedbackNeeded, ...slot });
+export const moveInterview = (requestId: string, round: Round, panel: string[], slot: Slot, feedbackNeeded: boolean, reason: string) =>
   api.post(`${BASE}/interviews/${round.id}/reschedule/`, {
     request_id: requestId,
     expected_revision: round.revision,
     reason,
     panel_ids: panel,
+    feedback_needed: feedbackNeeded,
     ...slot,
   });
 export const cancelInterview = (requestId: string, round: Round, reason: string) =>
@@ -584,7 +588,7 @@ export const applicationOfInterview = async (id: string) =>
 export interface FeedbackDraft {
   answers: { question_id: string; value: boolean | number | string }[];
   note: string;
-  result: "cleared" | "rejected";
+  result: "cleared" | "rejected" | "clarified";
   confidential: boolean;
 }
 export const sendFeedback = (requestId: string, round: Round, feedback: FeedbackDraft) =>

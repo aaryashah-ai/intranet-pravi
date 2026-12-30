@@ -101,7 +101,8 @@ export interface Question {
 }
 
 export interface Feedback {
-  result: "Cleared" | "Rejected";
+  /** "Clarified, yes" means the interviewer is not sure. */
+  result: "Cleared" | "Rejected" | "Clarified, yes";
   note: string;
   /** Average of the rating questions, out of 5. null when the form has none. */
   average: number | null;
@@ -153,6 +154,8 @@ export interface Round {
   tookPlace: boolean | null;
   /** Feedback is in, or nobody has to give it. */
   complete: boolean;
+  /** HR can book a round without asking for feedback. */
+  feedbackNeeded: boolean;
   feedback: Feedback | null;
   /** Latest request to skip feedback. */
   skip: Skip | null;
