@@ -4,12 +4,14 @@ import { Phone } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
-import { TextAreaField, TextField } from "@/shared/ui/field";
+import { TextField } from "@/shared/ui/field";
 import { LoadState } from "@/shared/ui/load-state";
+import { FormattedField } from "@/shared/ui/markdown-field";
 import { SelectField } from "@/shared/ui/select";
 import { STARTER_OFFER } from "@/shared/config/options";
 import {
   filled,
+  filledBody,
   isKind,
   loadTemplates,
   logOfferCall,
@@ -108,13 +110,13 @@ function OfferEmailForm({ candidate, templates }: { candidate: Candidate; templa
   const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
   const start = templates[0] ?? STARTER_OFFER;
   const [subject, setSubject] = useState(filled(start.subject, candidate));
-  const [body, setBody] = useState(filled(start.body, candidate));
+  const [body, setBody] = useState(filledBody(start.body, candidate));
 
   const choose = (id: string) => {
     const template = templates.find((t) => t.id === id)!;
     setTemplateId(id);
     setSubject(filled(template.subject, candidate));
-    setBody(filled(template.body, candidate));
+    setBody(filledBody(template.body, candidate));
   };
   const save = () => {
     if (!subject.trim() || !body.trim()) return setError("Write a subject and a message.");
@@ -136,7 +138,8 @@ function OfferEmailForm({ candidate, templates }: { candidate: Candidate; templa
         />
       ) : null}
       <TextField label="Subject" value={subject} onChange={setSubject} maxLength={200} />
-      <TextAreaField label="Message" rows={11} value={body} onChange={setBody} />
+      {/* another template starts a new text */}
+      <FormattedField key={templateId} label="Message" value={body} onChange={setBody} />
     </DialogForm>
   );
 }

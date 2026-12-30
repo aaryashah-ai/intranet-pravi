@@ -2,7 +2,8 @@
 
 import { useState, type ComponentProps } from "react";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
-import { TextAreaField, TextField } from "@/shared/ui/field";
+import { TextField } from "@/shared/ui/field";
+import { FormattedField } from "@/shared/ui/markdown-field";
 import { SelectField, toOptions } from "@/shared/ui/select";
 import { CALL_RESULTS, DECLINE_REASONS, NEXT_STEPS, WORK_MODES } from "@/shared/config/options";
 import { logCall, type CallDraft } from "@/shared/api/recruitment";
@@ -167,9 +168,9 @@ export function CallDialog({ candidate }: { candidate: Candidate }) {
             </div>
           </>
         ) : null}
-        <TextAreaField
+        <FormattedField
           label={result === "call_back" ? "What did they say?" : "Notes"}
-          rows={2}
+          short
           value={form.notes}
           onChange={set("notes")}
         />
