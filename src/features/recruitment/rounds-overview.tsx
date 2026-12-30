@@ -84,6 +84,7 @@ function RoundDetails({ candidate, round }: { candidate: Candidate; round: Round
           ["Invitation", round.invite === "failed" && staff && <span className="text-(--st-danger)">Did not go out</span>],
           ["Emails", round.emails.length > 0 && <InterviewEmails candidate={candidate} round={round} />],
           ["Not needed", skip?.status === "excused" && skip.reason],
+          ["Feedback", !round.feedbackNeeded && !feedback && "Not needed for this round"],
           ["Also open to", shared.length > 0 && namesOf(shared)],
         ]}
       />

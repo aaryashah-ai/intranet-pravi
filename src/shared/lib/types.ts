@@ -153,6 +153,8 @@ export interface Round {
   tookPlace: boolean | null;
   /** Feedback is in, or nobody has to give it. */
   complete: boolean;
+  /** HR can book a round without asking for feedback. */
+  feedbackNeeded: boolean;
   feedback: Feedback | null;
   /** Latest request to skip feedback. */
   skip: Skip | null;

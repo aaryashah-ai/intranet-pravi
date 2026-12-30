@@ -130,6 +130,7 @@ interface InterviewOut {
   panel_ids: string[];
   took_place: boolean | null;
   feedback_complete: boolean;
+  feedback_required: boolean;
   emails: InterviewEmail[];
 }
 interface FeedbackOut {
@@ -295,6 +296,7 @@ async function toRound(me: Me, i: InterviewOut): Promise<Round> {
     questions: i.form_snapshot.map(toQuestion),
     tookPlace: i.took_place,
     complete: i.feedback_complete,
+    feedbackNeeded: i.feedback_required,
     feedback: feedback && toFeedback(feedback),
     skip: skips.at(-1) ?? null,
     access: access.map((a) => ({ managerId: a.manager_id, status: a.status })),
@@ -561,14 +563,15 @@ export interface Slot {
   starts_at: string;
   ends_at: string;
 }
-export const scheduleInterview = (requestId: string, id: string, round: number, panel: string[], slot: Slot) =>
-  api.post(`${BASE}/applications/${id}/interviews/`, { request_id: requestId, round, panel_ids: panel, ...slot });
-export const moveInterview = (requestId: string, round: Round, panel: string[], slot: Slot, reason: string) =>
+export const scheduleInterview = (requestId: string, id: string, round: number, panel: string[], slot: Slot, feedbackNeeded: boolean) =>
+  api.post(`${BASE}/applications/${id}/interviews/`, { request_id: requestId, round, panel_ids: panel, feedback_needed: feedbackNeeded, ...slot });
+export const moveInterview = (requestId: string, round: Round, panel: string[], slot: Slot, feedbackNeeded: boolean, reason: string) =>
   api.post(`${BASE}/interviews/${round.id}/reschedule/`, {
     request_id: requestId,
     expected_revision: round.revision,
     reason,
     panel_ids: panel,
+    feedback_needed: feedbackNeeded,
     ...slot,
   });
 export const cancelInterview = (requestId: string, round: Round, reason: string) =>
