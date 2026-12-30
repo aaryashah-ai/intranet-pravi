@@ -193,6 +193,8 @@ export const loadDepartments = async () => (await everyPage<DepartmentOut>(`${BA
 export const saveDepartment = (id: string | null, values: { name: string; head_id: string | null; is_active?: boolean }) =>
   id ? api.patch(`${BASE}/departments/${id}/`, values) : api.post(`${BASE}/departments/`, values);
 export const loadTeamTree = (id: string) => api.get<{ has_manager: boolean; people: TreePerson[] }>(`${BASE}/teams/${id}/tree/`);
+/** The teams one is in or manages, from the person directly above oneself down. */
+export const loadOwnTeams = () => api.get<{ team_id: string; team_name: string; people: TreePerson[] }[]>(`${BASE}/my-teams/`);
 export const loadTeams = () => everyPage<Team>(`${BASE}/teams/`);
 export const saveTeam = (
   id: string | null,

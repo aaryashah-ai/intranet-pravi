@@ -535,6 +535,23 @@
 .lt .chosen {
   background: color-mix(in srgb, var(--bar) 45%, #fff);
 }
+.lt .opens {
+  cursor: pointer;
+}
+.lt .opens:hover {
+  background: #fffaf0;
+}
+.lt th button {
+  font: inherit;
+  color: inherit;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.lt .opens:hover th button {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .lt .faded {
   opacity: 0.35;
 }
@@ -969,5 +986,564 @@
     flex: 0 1 auto;
     min-height: 0;
     max-height: none;
+  }
+}
+
+/* one leave request, coloured by where it stands */
+.lq {
+  position: relative; /* keeps its hidden text from making the window scroll */
+  display: flex;
+  gap: 13px;
+  padding: 13px 14px;
+  font: 400 13px/18px var(--sans);
+  transition: background 0.2s var(--ease);
+}
+.lq:has(.lq-more:hover) {
+  background: #fffdf8;
+}
+.lq[data-tone="wait"] { --tone: #fdf0cd; --tone-ink: #7a4a00; --tone-deep: #96610a; }
+.lq[data-tone="ok"] { --tone: #dcf3e5; --tone-ink: #14532f; --tone-deep: #2b7d51; }
+.lq[data-tone="no"] { --tone: #fce4e1; --tone-ink: #8f231b; --tone-deep: #b83c33; }
+:is(.lq, .hl li)[data-tone="off"] { --tone: #eceef3; --tone-ink: #4a567a; --tone-deep: #667089; }
+.lq-tile {
+  flex: none;
+  align-self: flex-start;
+  width: 60px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--tone-deep) 35%, transparent);
+  border-radius: 10px;
+  background: var(--tone);
+  color: var(--tone-ink);
+  text-align: center;
+}
+.lq-tile span {
+  display: block;
+  background: var(--tone-deep);
+  color: #fff;
+  font: 600 10.5px/17px var(--sans);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.lq-tile b {
+  display: block;
+  font: 600 17px/31px var(--sans);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.lq-body {
+  flex: 1;
+  min-width: 0;
+}
+.lq-body > p {
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+.lq-head,
+.lq-line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lq .lq-head h3 {
+  min-width: 0;
+  color: var(--ink);
+  font: 600 14.5px/22px var(--sans);
+  letter-spacing: 0;
+}
+.lq-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px 0 7px;
+  border-radius: 99px;
+  background: var(--tone);
+  color: var(--tone-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lq-status svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.4;
+}
+.lq-line {
+  margin-top: 2px;
+  color: var(--soft);
+}
+.lq :is(.lq-more, .lq-end) {
+  flex: none;
+  border-radius: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.lq-more {
+  color: var(--blue);
+}
+.lq-end {
+  color: var(--st-danger);
+}
+.lq :is(.lq-more, .lq-end):hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lq-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+}
+.lq-acts:empty {
+  display: none;
+}
+
+/* full day or half a day in the leave form, like the boxes for the first and last day above it */
+.lc-part [role="radiogroup"] {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 0;
+  background: none;
+}
+.lc-part [role="radio"] {
+  height: 42px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--soft);
+  transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+.lc-part [role="radio"]:hover {
+  border-color: var(--orange);
+  color: var(--ink);
+}
+.lc-part [role="radio"][aria-checked="true"] {
+  border-color: var(--orange-deep);
+  color: var(--orange-deep);
+  font-weight: 600;
+}
+.lc-part [role="radio"] > span:not(:last-child) {
+  border-radius: 9px;
+  background: #fff3e6;
+  box-shadow: none;
+}
+.lc-part [role="radio"] > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+/* a small day, filled where the leave is */
+.lc-part [role="radio"] > span:last-child::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  background: linear-gradient(currentColor, currentColor) no-repeat left / 100% 100%;
+  background-clip: content-box;
+  padding: 1.5px;
+}
+.lc-part [role="radio"]:nth-child(n + 2) > span:last-child::before {
+  background-size: 50% 100%;
+}
+.lc-part [role="radio"]:nth-child(3) > span:last-child::before {
+  background-position: right;
+}
+
+/* company holidays, with the date tiles of leave requests */
+.hl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 14px;
+}
+.hl li {
+  --tone: #fcdcbd;
+  --tone-ink: #7d3507;
+  --tone-deep: var(--orange-deep);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  box-shadow: var(--lift);
+}
+.hl li[data-next] {
+  border-color: var(--orange);
+  background: #fff8f0;
+}
+.hl .lq-tile {
+  align-self: center;
+}
+.hl p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 600 15px/21px var(--sans);
+  color: var(--ink);
+}
+.hl p small {
+  display: block;
+  font: 400 13px/18px var(--sans);
+  color: var(--soft);
+}
+.hl [data-tone="off"] p {
+  color: var(--soft);
+}
+.hl button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  color: var(--soft);
+  cursor: pointer;
+}
+.hl button:hover {
+  background: var(--blue-pale);
+  color: var(--blue);
+}
+.hl button.gone:hover {
+  background: #fce4e1;
+  color: var(--st-danger);
+}
+.hl button svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* everyone's balance */
+.lb-who {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  font-weight: 600;
+  line-height: 19px;
+}
+.lb-who:hover {
+  color: var(--blue);
+}
+.lb-who small {
+  display: block;
+  font: 400 12.5px/17px var(--sans);
+  color: var(--soft);
+}
+.lb tbody :is(th, td) {
+  padding-block: 9px;
+}
+.lb [data-column="Leaves left"] {
+  font-size: 15px;
+  font-weight: 700;
+}
+.lb [data-none] {
+  color: color-mix(in srgb, var(--soft) 60%, #fff);
+}
+.lb :is([data-column="Pending"], [data-column="Unpaid"]):not([data-none]) span {
+  display: inline-block;
+  min-width: 28px;
+  margin-right: -8px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #fdf0cd;
+  color: #7a4a00;
+  font-weight: 600;
+  text-align: center;
+}
+.lb [data-column="Unpaid"]:not([data-none]) span {
+  background: #fce4e1;
+  color: #8f231b;
+}
+.lb tbody tr:hover > * {
+  background: #fffdf8 !important;
+}
+/* it stays in view when the table is wider than the window */
+.lb :is(.lb-head, .lb-change) {
+  position: sticky;
+  right: 0;
+  width: 1%;
+  padding-right: 16px;
+  padding-left: 24px;
+}
+.lb .lb-change {
+  background: #fff;
+}
+.lb-change button {
+  height: 32px;
+  padding-inline: 10px 12px;
+  font-size: 13px;
+}
+.lb-change button + button {
+  margin-left: 8px;
+}
+.lb-change [data-way="add"] svg {
+  color: #2b7d51;
+}
+.lb-change [data-way="remove"] svg {
+  color: var(--st-danger);
+}
+.lb-change [data-way="add"]:hover {
+  background: #dcf3e5;
+}
+.lb-change [data-way="remove"]:hover {
+  background: #fce4e1;
+}
+.lb-change small {
+  display: block;
+  font: 400 12.5px/16px var(--sans);
+  color: var(--soft);
+  white-space: normal;
+}
+@media (max-width: 860px) {
+  .lb-change button {
+    width: 34px;
+    padding: 0;
+  }
+  .lb-change .word {
+    display: none;
+  }
+  .lp thead th {
+    line-height: 15px;
+    white-space: normal;
+  }
+  .lp table {
+    min-width: 0;
+  }
+  .lp .lp-name i {
+    display: none;
+  }
+  .lp .lp-name input {
+    width: 122px;
+  }
+  .lp .lp-name {
+    white-space: normal;
+  }
+}
+
+/* leave policy */
+.lp-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 600 14px/19px var(--sans);
+  color: var(--ink);
+}
+.lp-name i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--blue-pale);
+  color: var(--blue);
+}
+.lp-name svg {
+  width: 18px;
+  height: 18px;
+}
+.lp-name[data-kind="added"] i { background: #dcf3e5; color: #2b7d51; }
+.lp-name[data-kind="birthday"] i { background: #fbd9e6; color: #8a1f4d; }
+.lp-name[data-kind="anniversary"] i { background: #fce4e1; color: #8f231b; }
+.lp-name[data-kind="time"] i { background: var(--orange-pale); color: var(--orange-deep); }
+.lp-name small {
+  display: block;
+  font: 400 12.5px/17px var(--sans);
+  color: var(--soft);
+}
+.lp-name input + small {
+  margin-top: 3px;
+}
+.lp tbody tr {
+  height: 68px;
+}
+.lp-number {
+  width: 76px;
+}
+.lp-given {
+  width: 136px;
+}
+.lp-on {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 9px;
+}
+.lp-on > div {
+  width: 84px;
+}
+.lp-on[data-date] > div {
+  width: 148px;
+}
+.lp-on > span {
+  font-size: 13px;
+  color: var(--soft);
+}
+.lp-next {
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--blue-pale);
+  color: var(--blue-deep);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.lp-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.lp-lock svg {
+  width: 13px;
+  height: 13px;
+}
+/* the form for a new leave type */
+.at-back {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--rule);
+}
+.at-back p {
+  width: 100%;
+  font-size: 13px;
+  color: var(--soft);
+}
+.at-back [data-kind="leave"] { color: var(--blue); }
+.at-back [data-kind="birthday"] { color: #8a1f4d; }
+.at-back [data-kind="anniversary"] { color: #8f231b; }
+.at-numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 16px;
+  padding: 16px;
+  background: #fdfaf2;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+}
+.at-numbers > p {
+  grid-column: 1 / -1;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  font-size: 13.5px;
+  color: var(--soft);
+}
+.at-numbers > p b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.at-on {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.at-on > div {
+  flex: none;
+  width: 84px;
+}
+.at-on > span {
+  line-height: 16px;
+}
+.at-start {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.at-start legend {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.at-start label {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--rule);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.at-start label:hover {
+  border-color: color-mix(in srgb, var(--blue) 35%, var(--rule));
+}
+.at-start label:has(input:checked) {
+  border-color: var(--blue);
+  background: var(--blue-pale);
+}
+.at-start label:has(input:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.at-start input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--blue);
+  outline: none;
+}
+.at-start b {
+  display: block;
+  font: 600 14px/20px var(--sans);
+}
+.at-start small {
+  display: block;
+  margin-top: 2px;
+  font: 400 12.5px/17px var(--sans);
+  color: var(--soft);
+}
+.lp-approval {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 16px 20px;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  box-shadow: var(--lift);
+}
+.lp-approval p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 13.5px var(--sans);
+  color: var(--soft);
+}
+@media (max-width: 1100px) {
+  .lp :is(th, td) {
+    padding-inline: 6px;
+  }
+  .lp .lp-on {
+    width: 84px;
+  }
+  .lp .lp-on[data-date] > div {
+    width: 100%;
+  }
+  .lp .lp-on[data-date] {
+    width: 132px;
+  }
+  .lp .lp-on[data-date] button {
+    gap: 4px;
+    padding-inline: 9px 7px;
+    font-size: 13px;
+  }
+  .lp .lp-on > span {
+    font-size: 11.5px;
+    line-height: 14px;
+    white-space: normal;
+  }
+  .lp .lp-given {
+    width: 122px;
+  }
+  .lp .lp-number {
+    width: 64px;
   }
 }

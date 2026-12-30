@@ -1,12 +1,15 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Cake, CalendarDays, Clock, Heart, Lock, Plus, RotateCcw, Tag, Trash2, type LucideIcon } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
 import {
   addType,
   loadPolicy,
+  loadRemoved,
   loadTypes,
+  ORDINARY,
   removeType,
+  restoreType,
   savePolicy,
   saveType,
   type LeaveEvery,
@@ -16,17 +19,16 @@ import {
 } from "@/shared/api/leave";
 import { can, isSuperAdmin } from "@/shared/lib/access";
 import { cn } from "@/shared/lib/cn";
-import { addDays, formatDay, formatNumber } from "@/shared/lib/format";
+import { addDays, formatDay, formatNumber, plural, today } from "@/shared/lib/format";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { errorText, useApp } from "@/shared/store/app-store";
 import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
-import { inputClass, TextField } from "@/shared/ui/field";
+import { Field, inputClass, TextField } from "@/shared/ui/field";
 import { SaveBar, useDraft } from "@/shared/ui/floating-bar";
 import { LoadState } from "@/shared/ui/load-state";
-import { PillGroup } from "@/shared/ui/pill-group";
 import { Select, SelectField } from "@/shared/ui/select";
 
 /** How often leave can be given: the word for it, the months it is given in, and the most days each time. */
@@ -40,19 +42,32 @@ const SCHEDULE_OPTIONS = Object.entries(SCHEDULES).map(([value, { label }]) => (
 /** Every month has these days. */
 const DAY_OPTIONS = Array.from({ length: 28 }, (_, i) => ({ value: String(i + 1), label: ordinal(i + 1) }));
 
-/** Birthday and wedding anniversary: always one day, on the date itself. */
-const FIXED = ["Birthday", "Wedding anniversary"];
+/** Birthday and wedding anniversary can also be one day off on the date itself. */
+const ON_DATE = "date";
+const DATE_OPTIONS = [{ value: ON_DATE, label: "The date itself" }, ...DAY_OPTIONS];
+
+/** The icon of a leave type, and its colour in leave.css. */
+const lookOf = (id: string, special?: LeaveType["special"]): { icon: LucideIcon; kind: string } =>
+  id === ORDINARY
+    ? { icon: CalendarDays, kind: "leave" }
+    : special === "birthday"
+      ? { icon: Cake, kind: "birthday" }
+      : special
+        ? { icon: Heart, kind: "anniversary" }
+        : { icon: Tag, kind: "added" };
 
 interface Policy {
   policy: LeavePolicy;
   types: LeaveType[];
 }
+/** Birthday and wedding anniversary come after the added types. */
+const inOrder = (types: LeaveType[]) => [...types].sort((a, b) => Number(!!a.special) - Number(!!b.special) || a.name.localeCompare(b.name));
 
 export function PolicyView() {
   const { me } = useApp();
   const { value, error, reload } = useLoaded("policy", async (): Promise<Policy> => {
     const [policy, types] = await Promise.all([loadPolicy(), loadTypes()]);
-    return { policy, types };
+    return { policy, types: inOrder(types) };
   });
   if (!value) return <LoadState error={error} onRetry={reload} />;
   return (
@@ -66,7 +81,8 @@ export function PolicyView() {
 }
 
 /** What is wrong with the numbers of a leave type. */
-const problemsOf = ({ leave_days, leave_every, leave_carry_limit }: LeaveNumbers) => {
+const problemsOf = ({ leave_days, leave_every, leave_carry_limit, on_date }: LeaveNumbers & { on_date?: boolean }) => {
+  if (on_date) return { days: "", carry: "" }; // always one day
   const { most } = SCHEDULES[leave_every];
   return {
     days: leave_days >= 0 && leave_days <= most && Number.isInteger(leave_days * 2) ? "" : `Number of days: from 0 to ${most}, in whole or half days.`,
@@ -113,9 +129,16 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
     setDraft((d) => ({ ...d, types: d.types.map((t) => (t.id === id ? { ...t, ...changes } : t)) }));
 
   const rows = [
-    { id: "", name: "Leave", now: draft.policy, old: saved.policy, set: setPolicy },
+    ...(draft.policy.leave_is_active
+      ? [{ id: ORDINARY, special: null, onDate: false, wasOnDate: false, until: null, name: "Leave", now: draft.policy, old: saved.policy, set: setPolicy }]
+      : []),
     ...draft.types.map((type) => ({
       id: type.id,
+      special: type.special,
+      onDate: type.on_date,
+      wasOnDate: saved.types.find((t) => t.id === type.id)?.on_date ?? type.on_date,
+      /** Until this day it is still given the other way. */
+      until: type.other_way_until,
       name: type.name,
       now: type,
       old: saved.types.find((t) => t.id === type.id) ?? type,
@@ -133,21 +156,32 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
     openDialog(
       <AddTypeDialog
         onAdded={async (type) => {
-          setDraft((d) => ({ ...d, types: [...d.types, type].sort((a, b) => a.name.localeCompare(b.name)) }));
+          setDraft((d) => ({ ...d, types: inOrder([...d.types, type]) }));
           await onSaved();
         }}
+        onRestored={async (type) => {
+          setDraft((d) => (type ? { ...d, types: inOrder([...d.types, type]) } : { ...d, policy: { ...d.policy, leave_is_active: true } }));
+          await onSaved();
+        }}
+        ordinaryRemoved={!draft.policy.leave_is_active}
       />,
     );
-  const remove = (type: LeaveType) =>
+  const remove = (id: string, name: string, special: LeaveType["special"]) =>
     openDialog(
       <ConfirmDialog
-        title={`Remove ${type.name}?`}
-        note="Nobody can ask for it any more, and the days left are gone from the balances. Leave that was already asked for stays."
+        title={`Remove ${name}?`}
+        note={
+          id === ORDINARY || special
+            ? `Nobody gets days for it or can ask for it any more. ${special ? "Days off that were already given" : "Leave that was already asked for"} stay${special ? "" : "s"}. You can bring it back later under Add leave type.`
+            : "Nobody can ask for it any more, and the days left are gone from the balances. Leave that was already asked for stays."
+        }
         confirmLabel="Remove leave type"
         onConfirm={() =>
           void run(async () => {
-            await removeType(type.id);
-            setDraft((d) => ({ ...d, types: d.types.filter((t) => t.id !== type.id) }));
+            await removeType(id);
+            setDraft((d) =>
+              id === ORDINARY ? { ...d, policy: { ...d.policy, leave_is_active: false } } : { ...d, types: d.types.filter((t) => t.id !== id) },
+            );
             await onSaved();
           }, "Leave type removed")
         }
@@ -156,14 +190,15 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
 
   return (
     <div>
-      {canAdd ? (
-        <div className="mb-4 flex justify-end">
+      <div className="mb-3.5 flex min-h-9 flex-wrap items-center justify-between gap-3">
+        <h2>Leave types</h2>
+        {canAdd ? (
           <Button variant="primary" onClick={add}>
             <Plus className="size-4" />
             Add leave type
           </Button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       <section className="lc" aria-label="Leave types">
         <div className="lt lp">
           <table>
@@ -174,9 +209,8 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
                 <th scope="col">Given</th>
                 <th scope="col">Added on</th>
                 <th scope="col">Next credit</th>
-                <th scope="col">Days a year</th>
                 <th scope="col">Most carried over</th>
-                {canAdd && draft.types.length ? (
+                {canAdd ? (
                   <th scope="col">
                     <span className="sr-only">Remove</span>
                   </th>
@@ -184,41 +218,47 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ id, name, now, old, set }) => {
+              {rows.map(({ id, special, onDate, wasOnDate, name, now, old, set }) => {
                 const problems = problemsOf(now);
                 const schedule = SCHEDULES[now.leave_every];
-                const type = draft.types.find((t) => t.id === id);
                 const oldName = saved.types.find((t) => t.id === id)?.name ?? name;
-                const moved = now.leave_every !== old.leave_every || now.leave_credit_day !== old.leave_credit_day;
+                const moved = onDate !== wasOnDate || now.leave_every !== old.leave_every || now.leave_credit_day !== old.leave_credit_day;
                 return (
                   <tr key={id}>
                     <th scope="row">
-                      {type && canAdd ? (
-                        <input
-                          aria-label={`Name of ${oldName}`}
-                          maxLength={60}
-                          value={name}
-                          aria-invalid={name.trim() ? undefined : true}
-                          className={cn(inputClass(!name.trim()), "w-[150px] font-semibold")}
-                          onChange={(event) => setType(id, { name: event.target.value })}
-                        />
-                      ) : (
-                        name
-                      )}
+                      <TypeName
+                        {...lookOf(id, special)}
+                        note={problems.days ? "" : `${plural(onDate ? 1 : now.leave_days * schedule.times, "day")} a year`}
+                      >
+                        {id !== ORDINARY && !special && canAdd ? (
+                          <input
+                            aria-label={`Name of ${oldName}`}
+                            maxLength={60}
+                            value={name}
+                            aria-invalid={name.trim() ? undefined : true}
+                            className={cn(inputClass(!name.trim()), "w-[150px] font-semibold")}
+                            onChange={(event) => setType(id, { name: event.target.value })}
+                          />
+                        ) : (
+                          name
+                        )}
+                      </TypeName>
                     </th>
                     <td>
                       <NumberBox
                         label={`${oldName}: number of days`}
                         step={0.5}
-                        value={now.leave_days}
+                        value={onDate ? 1 : now.leave_days}
                         problem={problems.days}
-                        canEdit={canEdit}
+                        canEdit={canEdit && !onDate}
                         onChange={(leave_days) => set({ leave_days })}
                       />
                     </td>
                     <td>
-                      {canEdit ? (
-                        <div className="w-[136px]">
+                      {onDate ? (
+                        SCHEDULES.year.label
+                      ) : canEdit ? (
+                        <div className="lp-given">
                           <Select
                             label={`${oldName}: how often it is given`}
                             value={now.leave_every}
@@ -232,58 +272,61 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
                     </td>
                     <td>
                       {canEdit ? (
-                        <div className="flex items-center gap-2">
-                          <div className="w-[84px] shrink-0">
+                        <div className="lp-on" data-date={onDate || undefined}>
+                          <div>
                             <Select
-                              label={`${oldName}: day of the month it is added on`}
-                              value={String(now.leave_credit_day)}
-                              options={DAY_OPTIONS}
-                              onChange={(value) => set({ leave_credit_day: Number(value) })}
+                              label={`${oldName}: day it is added on`}
+                              value={onDate ? ON_DATE : String(now.leave_credit_day)}
+                              options={special ? DATE_OPTIONS : DAY_OPTIONS}
+                              onChange={(value) =>
+                                value === ON_DATE
+                                  ? setType(id, { on_date: true })
+                                  : set({ leave_credit_day: Number(value), ...(special ? { on_date: false } : {}) })
+                              }
                             />
                           </div>
-                          <span className="w-[92px] text-[12.5px] leading-[1.35] whitespace-normal">{schedule.months}</span>
+                          {onDate ? null : <span>{schedule.months}</span>}
                         </div>
+                      ) : onDate ? (
+                        DATE_OPTIONS[0].label
                       ) : (
                         `${ordinal(now.leave_credit_day)} ${schedule.months}`
                       )}
                     </td>
-                    <td>{moved ? <span className="text-foreground/55">After saving</span> : formatDay(now.leave_next_credit)}</td>
-                    <td>{problems.days ? "–" : formatNumber(now.leave_days * schedule.times)}</td>
+                    <td>
+                      {onDate ? (
+                        <span className="lp-lock">
+                          <Lock aria-hidden="true" />
+                          Fixed
+                        </span>
+                      ) : moved || !now.leave_next_credit ? (
+                        <span className="text-foreground/55">After saving</span>
+                      ) : (
+                        <span className="lp-next">{formatDay(now.leave_next_credit)}</span>
+                      )}
+                    </td>
                     <td>
                       <NumberBox
                         label={`${oldName}: most days carried over`}
-                        value={now.leave_carry_limit}
+                        value={onDate ? 0 : now.leave_carry_limit}
                         problem={problems.carry}
-                        canEdit={canEdit}
+                        canEdit={canEdit && !onDate}
                         onChange={(leave_carry_limit) => set({ leave_carry_limit })}
                       />
                     </td>
-                    {canAdd && draft.types.length ? (
+                    {canAdd ? (
                       <td>
-                        {type ? (
-                          <Button variant="ghost" className="px-2" aria-label={`Remove ${oldName}`} onClick={() => remove({ ...type, name: oldName })}>
-                            <Trash2 className="size-4" />
-                          </Button>
-                        ) : null}
+                        <Button variant="ghost" className="px-2" title="Remove" aria-label={`Remove ${oldName}`} onClick={() => remove(id, oldName, special)}>
+                          <Trash2 className="size-4" />
+                        </Button>
                       </td>
                     ) : null}
                   </tr>
                 );
               })}
-              {FIXED.map((name) => (
-                <tr key={name}>
-                  <th scope="row">{name}</th>
-                  <td>1</td>
-                  <td>Yearly</td>
-                  <td>The date itself</td>
-                  <td>–</td>
-                  <td>1</td>
-                  <td>0</td>
-                  {canAdd && draft.types.length ? <td /> : null}
-                </tr>
-              ))}
             </tbody>
           </table>
+          {rows.length ? null : <p>There are no leave types{canAdd ? ". Add one, or bring one back." : " at the moment."}</p>}
         </div>
       </section>
       <div className="mt-3 flex flex-col gap-1 text-[13px] text-foreground/60" aria-live="polite">
@@ -292,54 +335,70 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
             {problem}
           </p>
         ))}
-        {rows.map(({ id, name, now, old }) =>
-          now.leave_every !== old.leave_every ? (
-            <p key={id}>{name}: the new schedule starts when the days already given run out, so nobody gets them twice. You will see the date after saving.</p>
-          ) : old.leave_now ? (
+        {rows.map(({ id, name, onDate, wasOnDate, until }) =>
+          until && onDate === wasOnDate ? (
+            <p key={id} className="font-medium text-foreground">
+              {onDate
+                ? `${name}: the date itself starts on ${formatDay(addDays(until, 1))}. Until then the days are in the balance.`
+                : `${name}: days in the balance start on ${formatDay(addDays(until, 1))}. Until then everyone gets the date itself.`}
+            </p>
+          ) : null,
+        )}
+        {rows.map(({ id, name, onDate, now, old }) =>
+          !onDate && now.leave_every === old.leave_every && old.leave_now ? (
             <p key={id} className="font-medium text-foreground">
               {name}: {SCHEDULES[old.leave_every].label.toLowerCase()} starts on {formatDay(addDays(old.leave_now.until, 1))}. Until then:{" "}
               {formatNumber(old.leave_now.days)} days, {SCHEDULES[old.leave_now.every].label.toLowerCase()}.
             </p>
           ) : null,
         )}
-        {canEdit ? (
-          <p>Leave can be added on any day from the 1st to the 28th. If that day has passed this month, days not given yet come the next morning.</p>
-        ) : null}
-        <p>Days above the balance can still be asked for. They count as unpaid leave.</p>
-        <p>Birthday and wedding anniversary are fixed. On a weekend or holiday there is no day off that year.</p>
       </div>
 
-      <section className="lc mt-8 max-w-[640px]" aria-label="Approval">
-        <div className="lt lp">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Approval</th>
-                <th scope="col">Working days</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Time to answer before a request moves to HR</th>
-                <td>
-                  <NumberBox
-                    label="Working days before a request moves to HR"
-                    value={draft.policy.escalate_after_days}
-                    problem={wrongDays}
-                    canEdit={canEdit}
-                    onChange={(escalate_after_days) => setPolicy({ escalate_after_days })}
-                  />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <h2 className="mt-9 mb-3.5">Approval</h2>
+      <div className="lp-approval">
+        <TypeName icon={Clock} kind="time" note="Without an answer, the request moves to HR.">
+          Time to answer a request
+        </TypeName>
+        <p>
+          <NumberBox
+            label="Working days before a request moves to HR"
+            value={draft.policy.escalate_after_days}
+            problem={wrongDays}
+            canEdit={canEdit}
+            onChange={(escalate_after_days) => setPolicy({ escalate_after_days })}
+          />
+          {" "}
+          working days
+        </p>
+      </div>
       {canEdit ? (
         <SaveBar state={state} invalid={wrong.length} noun="number" onSave={save} onDiscard={() => setDraft(saved)} />
       ) : (
         <p className="mt-3 text-[13px] text-foreground/60">HR and super admins change these.</p>
       )}
+    </div>
+  );
+}
+
+interface TypeNameProps {
+  icon: LucideIcon;
+  /** Its colour in leave.css. */
+  kind: string;
+  note: string;
+  children: ReactNode;
+}
+
+/** The first cell of a row: an icon, the name and a few words under it. */
+function TypeName({ icon: Icon, kind, note, children }: TypeNameProps) {
+  return (
+    <div className="lp-name" data-kind={kind}>
+      <i aria-hidden="true">
+        <Icon />
+      </i>
+      <span>
+        {children}
+        <small>{note}</small>
+      </span>
     </div>
   );
 }
@@ -364,61 +423,130 @@ function NumberBox({ label, value, problem, canEdit, step = 1, onChange }: Numbe
       step={step}
       value={Number.isNaN(value) ? "" : value}
       aria-invalid={problem ? true : undefined}
-      className={cn(inputClass(!!problem), "w-20 tabular-nums")}
+      className={cn(inputClass(!!problem), "lp-number tabular-nums")}
       onChange={(event) => onChange(event.target.value === "" ? NaN : Number(event.target.value))}
     />
   );
 }
 
+/** The day on which the next month, quarter, half year or year gives its days. */
+function nextCredit(every: LeaveEvery, day: number) {
+  const [year, month] = today().split("-").map(Number);
+  const length = 12 / SCHEDULES[every].times;
+  const next = (Math.floor((month - 1) / length) + 1) * length;
+  return `${year + Math.floor(next / 12)}-${String((next % 12) + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+interface AddTypeDialogProps {
+  onAdded: (type: LeaveType) => Promise<void>;
+  /** Without a type it is ordinary leave. */
+  onRestored: (type?: LeaveType) => Promise<void>;
+  ordinaryRemoved: boolean;
+}
+
 /** A new kind of leave with its own balance. People choose it when they ask for leave. */
-function AddTypeDialog({ onAdded }: { onAdded: (type: LeaveType) => Promise<void> }) {
+function AddTypeDialog({ onAdded, onRestored, ordinaryRemoved }: AddTypeDialogProps) {
   const { busy, error, setError, submit } = useSubmit();
+  const { value: removed } = useLoaded("removed", loadRemoved);
   const [name, setName] = useState("");
   const [days, setDays] = useState("");
   const [every, setEvery] = useState<LeaveEvery>("year");
   const [day, setDay] = useState("1");
-  const [carry, setCarry] = useState("0");
-  const [starts, setStarts] = useState("now");
-  const { one, months } = SCHEDULES[every];
+  const [carry, setCarry] = useState("");
+  const [starts, setStarts] = useState<"now" | "next">("now");
+  const { one, months, times } = SCHEDULES[every];
+  // the day and the month stay on one line
+  const first = formatDay(nextCredit(every, Number(day))).replaceAll(" ", "\u00a0");
+  const amount = Number(days) > 0 ? plural(Number(days), "day") : "the days";
 
   const save = () => {
     const numbers = {
       leave_days: days === "" ? NaN : Number(days),
       leave_every: every,
       leave_credit_day: Number(day),
-      leave_carry_limit: carry === "" ? NaN : Number(carry),
+      leave_carry_limit: Number(carry),
     };
     if (!name.trim()) return setError("Give it a name.");
-    const problem = Object.values(problemsOf({ ...numbers, leave_now: null, leave_next_credit: "" })).find(Boolean);
+    const problem = Object.values(problemsOf({ ...numbers, leave_now: null, leave_next_credit: null })).find(Boolean);
     if (problem) return setError(problem);
     void submit(async () => {
-      await onAdded(await addType({ name: name.trim(), ...numbers, starts: starts === "now" ? "now" : "next" }));
+      await onAdded(await addType({ name: name.trim(), ...numbers, starts }));
     }, "Leave type added");
   };
+  const restorable = [...(ordinaryRemoved ? [{ id: ORDINARY, name: "Leave", type: undefined }] : []), ...(removed ?? []).map((type) => ({ id: type.id, name: type.name, type }))];
+  const restore = ({ id, name: title, type }: (typeof restorable)[number]) =>
+    void submit(async () => {
+      await restoreType(id);
+      await onRestored(type);
+    }, `${title} is back`);
+
   return (
     <Dialog title="Add leave type" note="It gets its own balance, and everyone can ask for it.">
       <DialogForm submitLabel="Add leave type" error={error} busy={busy} onSubmit={save}>
+        {restorable.length ? (
+          <div className="at-back">
+            <p>Bring back a removed type, with the numbers and balances it had</p>
+            {restorable.map((row) => {
+              const { icon: Icon, kind } = lookOf(row.id, row.type?.special);
+              return (
+                <Button key={row.id} disabled={busy} aria-label={`Bring back ${row.name}`} onClick={() => restore(row)}>
+                  <Icon className="size-4" data-kind={kind} aria-hidden="true" />
+                  {row.name}
+                  <RotateCcw className="size-3.5 opacity-50" aria-hidden="true" />
+                </Button>
+              );
+            })}
+          </div>
+        ) : null}
         <TextField label="Name" placeholder="For example: Sick leave" maxLength={60} value={name} onChange={setName} />
-        <div className="grid grid-cols-2 gap-3">
-          <TextField label="Number of days" type="number" min={0} step={0.5} value={days} onChange={setDays} />
+        <div className="at-numbers">
+          <TextField label="Number of days" type="number" min={0} step={0.5} placeholder="For example: 6" value={days} onChange={setDays} />
           <SelectField label="Given" value={every} options={SCHEDULE_OPTIONS} onChange={(value) => setEvery(value as LeaveEvery)} />
-          <SelectField label="Added on" value={day} options={DAY_OPTIONS} onChange={setDay} hint={months} />
-          <TextField label="Most carried over to the next year" type="number" min={0} value={carry} onChange={setCarry} />
+          <Field label="Added on">
+            {(id) => (
+              <div className="at-on">
+                <div>
+                  <Select id={id} label="Added on" value={day} options={DAY_OPTIONS} onChange={setDay} />
+                </div>
+                <span>{months}</span>
+              </div>
+            )}
+          </Field>
+          <TextField label="Most carried over to the next year" type="number" min={0} placeholder="0" value={carry} onChange={setCarry} />
+          {Number(days) > 0 ? (
+            <p>
+              <b>{plural(Number(days) * times, "day")} a year</b> for everyone
+            </p>
+          ) : null}
         </div>
-        <div>
-          <p className="mb-1.5 text-[13px] leading-5 font-medium">First days</p>
-          <PillGroup
-            label="First days"
-            value={starts}
-            options={[
-              { value: "now", label: "Give them now" },
-              { value: "next", label: `From the next ${one}` },
-            ]}
-            onChange={setStarts}
-          />
-        </div>
+        <fieldset className="at-start">
+          <legend>First credit</legend>
+          <StartCard title="Credit now" text={`Everyone gets ${amount} today, then again on ${first}.`} checked={starts === "now"} onPick={() => setStarts("now")} />
+          <StartCard title={`Credit from next ${one}`} text={`Everyone gets ${amount} on ${first}.`} checked={starts === "next"} onPick={() => setStarts("next")} />
+        </fieldset>
       </DialogForm>
     </Dialog>
+  );
+}
+
+interface StartCardProps {
+  title: string;
+  text: string;
+  checked: boolean;
+  onPick: () => void;
+}
+
+/** One of the two answers to when a new leave type starts. */
+function StartCard({ title, text, checked, onPick }: StartCardProps) {
+  const id = useId();
+  return (
+    <label>
+      <input type="radio" name="starts" checked={checked} aria-describedby={id} aria-label={title} onChange={onPick} />
+      <span>
+        <b>{title}</b>
+        <small id={id}>{text}</small>
+      </span>
+    </label>
   );
 }
 

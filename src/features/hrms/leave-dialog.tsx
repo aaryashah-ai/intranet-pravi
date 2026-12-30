@@ -6,13 +6,12 @@ import { Dialog, DialogForm } from "@/shared/ui/dialog";
 import { TextField } from "@/shared/ui/field";
 import { SelectField } from "@/shared/ui/select";
 import { PillGroup } from "@/shared/ui/pill-group";
-import { SearchField } from "@/shared/ui/search-field";
 import { DocumentPicker } from "./leave-documents";
 import { clashesOn, LeaveRange, type Range } from "./leave-range";
 import { PARTS } from "./leave-row";
 import { PeopleChecklist } from "@/features/recruitment/dialogs/people-checklist";
-import { loadApprover, loadBalance, loadMine, previewDays, requestLeave, type DayPart } from "@/shared/api/leave";
-import { addDays, formatDay, formatNumber, plural, today } from "@/shared/lib/format";
+import { loadApprover, loadBalance, loadMine, ORDINARY, previewDays, requestLeave, type DayPart } from "@/shared/api/leave";
+import { addDays, formatDay, formatNumber, plural, today, withInitials } from "@/shared/lib/format";
 import type { PersonId } from "@/shared/lib/types";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
@@ -24,10 +23,6 @@ const earliestStart = () => {
   const newYear = `${today().slice(0, 4)}-01-01`;
   return weekAgo > newYear ? weekAgo : newYear;
 };
-/** Fewer names than this need no search box. */
-const MANY_PEOPLE = 8;
-/** Stands for ordinary leave in the list of types. */
-const ORDINARY = "leave";
 const PART_OPTIONS = Object.entries(PARTS).map(([value, label]) => ({ value, label }));
 
 export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
@@ -38,8 +33,7 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
   const [files, setFiles] = useState<File[]>([]);
   const [reason, setReason] = useState("");
   const [cc, setCc] = useState<PersonId[]>([]);
-  const [query, setQuery] = useState("");
-  const [type, setType] = useState(ORDINARY);
+  const [picked, setPicked] = useState("");
 
   const { value: approver, error: noApprover } = useLoaded("approver", loadApprover);
   const { value: mine } = useLoaded("mine", async () => {
@@ -48,8 +42,13 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
   });
   // a super admin's leave counts at once, and nobody is told
   const atOnce = !!approver && !approver.employee_id;
-  const types = mine?.balance.types ?? [];
-  const chosen = types.find((t) => t.leave_type_id === type);
+  const types = [
+    ...(mine?.balance.leave_is_active ? [{ value: ORDINARY, label: "Leave" }] : []),
+    ...(mine?.balance.types.map((t) => ({ value: t.leave_type_id, label: t.name })) ?? []),
+  ];
+  const type = picked || (types[0]?.value ?? "");
+  const noTypes = mine && !types.length ? "There are no leave types to ask for at the moment." : "";
+  const chosen = mine?.balance.types.find((t) => t.leave_type_id === type);
   // a balance can be below zero after a correction
   const left = mine && Math.max(0, Number((chosen ?? mine.balance).remaining_after_pending));
   const from = range?.from ?? "";
@@ -57,7 +56,7 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
   // half a day only goes with a single day
   const part = from === to ? half : "full";
   const { value: preview } = useLoaded(`${from}-${to}-${part}-${type}`, async () =>
-    from ? previewDays(from, to, part, chosen?.leave_type_id ?? null) : null,
+    from && type ? previewDays(from, to, part, chosen?.leave_type_id ?? null) : null,
   );
   const days = preview ? Number(preview.working_days) : 0;
   const clash = !!from && !!mine && clashesOn(mine.leaves, from, to, part).length > 0;
@@ -65,7 +64,6 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
   const holidays = preview?.excluded_days.filter((d) => d.reason === "holiday").map((d) => `${d.name} (${formatDay(d.day)})`) ?? [];
 
   const people = atOnce ? [] : data.people.filter((p) => p.id !== me.id && p.id !== approver?.employee_id);
-  const shown = people.filter((p) => cc.includes(p.id) || p.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   const save = () => {
     if (!from) return setError("Pick the days in the calendar.");
@@ -92,59 +90,61 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
 
   const decides = atOnce ? "It needs no approval." : approver ? `${approver.name}${approver.with_hr ? " (HR)" : ""} approves it.` : "";
   return (
-    <Dialog title={atOnce ? "Add leave" : "Apply for leave"} note={`${left === undefined ? "" : `${plural(left, "day")} left. `}${decides}`}>
+    <Dialog title={atOnce ? "Add leave" : "Apply for leave"} note={noTypes || `${left === undefined ? "" : `${plural(left, "day")} left. `}${decides}`}>
       <DialogForm
         submitLabel={unpaid ? `${atOnce ? "Add" : "Send"} with ${plural(unpaid, "unpaid day")}` : atOnce ? "Add leave" : "Send for approval"}
         error={error || noApprover}
         busy={busy}
-        disabled={clash || !!noApprover}
+        disabled={clash || !!noTypes || !!noApprover}
         onSubmit={save}
       >
-        {types.length ? (
-          <SelectField
-            label="Leave type"
-            value={type}
-            options={[{ value: ORDINARY, label: "Leave" }, ...types.map((t) => ({ value: t.leave_type_id, label: t.name }))]}
-            onChange={setType}
-          />
-        ) : null}
+        {types.length > 1 || (types.length && chosen) ? <SelectField label="Leave type" value={type} options={types} onChange={setPicked} /> : null}
         <LeaveRange value={range} onChange={setRange} min={earliestStart()} leaves={mine?.leaves ?? []} part={part} />
         {from && from === to ? (
-          <div>
+          <div className="lc-part">
+            <p className="mb-2 text-[13px] font-medium">How much of the day</p>
             <PillGroup label="How much of the day" value={half} options={PART_OPTIONS} onChange={(value) => setHalf(value as DayPart)} />
           </div>
         ) : null}
-        <p aria-live="polite" className="min-h-5 text-[13px] text-foreground/55">
-          {preview
-            ? `${days === 0.5 ? "Half a working day" : `${formatNumber(days)} working ${days === 1 ? "day" : "days"}`}${holidays.length ? `, without ${holidays.join(" and ")}` : ""}`
-            : ""}
-        </p>
-        <div role="status">
-          {unpaid ? (
-            <p className="lc-warn unpaid">
-              <TriangleAlert className="size-4" aria-hidden="true" />
-              <span>
-                {left ? `You have ${plural(left, "day")} left, so ` : "You have no days left, so "}
-                <b>
-                  {unpaid === days ? (days === 1 ? "this day" : "all of it") : `${formatNumber(unpaid)} of these ${formatNumber(days)} days`} will
-                  be counted as unpaid leave
-                </b>
-                .
-              </span>
-            </p>
-          ) : null}
+        <div>
+          <p aria-live="polite" className="min-h-5 text-[13px] text-foreground/55">
+            {preview
+              ? `${days === 0.5 ? "Half a working day" : `${formatNumber(days)} working ${days === 1 ? "day" : "days"}`}${holidays.length ? `, without ${holidays.join(" and ")}` : ""}`
+              : ""}
+          </p>
+          <div role="status">
+            {unpaid ? (
+              <p className="lc-warn unpaid mt-2">
+                <TriangleAlert className="size-4" aria-hidden="true" />
+                <span>
+                  {left ? `You have ${plural(left, "day")} left, so ` : "You have no days left, so "}
+                  <b>
+                    {unpaid === days ? (days === 1 ? "this day" : "all of it") : `${formatNumber(unpaid)} of these ${formatNumber(days)} days`} will
+                    be counted as unpaid leave
+                  </b>
+                  .
+                </span>
+              </p>
+            ) : null}
+          </div>
         </div>
-        <TextField label={atOnce ? "Reason (only HR sees it)" : "Reason (only your manager and HR see it)"} value={reason} onChange={setReason} />
+        <TextField label="Reason" value={reason} onChange={setReason} />
         <DocumentPicker files={files} onChange={setFiles} onProblem={setError} atOnce={atOnce} />
+        {approver?.name ? (
+          <div>
+            <p className="mb-2 text-[13px] font-medium">Goes to</p>
+            <div className="flex min-h-[52px] items-center justify-between gap-3 rounded-[12px] border px-3.5 py-1.5 text-[14px]">
+              <span {...withInitials(approver.name)} className="font-medium">
+                {approver.name}
+              </span>
+              <span className="text-[13px] text-foreground/55">{approver.with_hr ? "Approves it for HR" : "Approves it"}</span>
+            </div>
+          </div>
+        ) : null}
         {people.length ? (
           <fieldset>
             <legend className="mb-2 text-[13px] font-medium">Also tell (optional)</legend>
-            {people.length > MANY_PEOPLE ? (
-              <div className="mb-2">
-                <SearchField value={query} onChange={setQuery} label="Search people" placeholder="Search by name" />
-              </div>
-            ) : null}
-            <PeopleChecklist people={shown.map((p) => p.id)} selected={cc} onChange={setCc} />
+            <PeopleChecklist people={people.map((p) => p.id)} selected={cc} onChange={setCc} />
           </fieldset>
         ) : null}
       </DialogForm>

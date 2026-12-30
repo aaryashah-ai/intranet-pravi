@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
@@ -8,20 +8,25 @@ import { DateField } from "@/shared/ui/date-field";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
 import { TextField } from "@/shared/ui/field";
 import { LoadState } from "@/shared/ui/load-state";
-import { Panel } from "@/shared/ui/panel";
 import { PillGroup } from "@/shared/ui/pill-group";
-import { MUTED } from "@/shared/ui/styles";
+import { FOCUS_RING, MUTED } from "@/shared/ui/styles";
 import { can } from "@/shared/lib/access";
 import { deleteHoliday, loadHolidays, saveHoliday, type Holiday } from "@/shared/api/leave";
 import { cn } from "@/shared/lib/cn";
 import { isDay } from "@/shared/lib/days";
-import { formatDay, today } from "@/shared/lib/format";
+import { today } from "@/shared/lib/format";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
+import { DateTile } from "./leave-row";
 
 const weekday = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
 const yearOf = (day: string) => day.slice(0, 4);
+/** "Tuesday, in 27 days" */
+const whenIs = (day: string) => {
+  const left = Math.round((Date.parse(day) - Date.parse(today())) / 86_400_000);
+  return `${weekday(day)}${left < 0 ? "" : left === 0 ? ", today" : left === 1 ? ", tomorrow" : `, in ${left} days`}`;
+};
 
 /** Company holidays this year or next. They do not count as leave. */
 export function HolidaysView() {
@@ -29,11 +34,14 @@ export function HolidaysView() {
   const manage = can(me, "holidays.manage");
   const thisYear = yearOf(today());
   const years = [thisYear, String(Number(thisYear) + 1)];
-  const [year, setYear] = useState(thisYear);
+  const [picked, setYear] = useState<string>();
   const { value, error, reload } = useLoaded("holidays", () => loadHolidays(`${years[0]}-01-01`, `${years[1]}-12-31`));
   if (!value) return <LoadState error={error} onRetry={reload} />;
 
   const of = (y: string) => value.filter((h) => yearOf(h.day) === y).sort((a, b) => a.day.localeCompare(b.day));
+  const next = value.filter((h) => h.day >= today()).sort((a, b) => a.day.localeCompare(b.day))[0];
+  // late in December this year has nothing left to show
+  const year = picked ?? (next ? yearOf(next.day) : thisYear);
   const edit = (holiday?: Holiday) =>
     openDialog(
       <HolidayDialog
@@ -62,8 +70,8 @@ export function HolidaysView() {
     );
 
   return (
-    <div className="max-w-[640px]">
-      <div className="mb-6">
+    <section aria-label={`Holidays ${year}`}>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <PillGroup
           as="tabs"
           label="Year"
@@ -71,43 +79,39 @@ export function HolidaysView() {
           options={years.map((y) => ({ value: y, label: y, count: of(y).length }))}
           onChange={setYear}
         />
+        {manage ? (
+          <Button variant="primary" onClick={() => edit()}>
+            <Plus className="size-4" />
+            Add a holiday
+          </Button>
+        ) : null}
       </div>
-      <Panel
-        title={`Holidays ${year}`}
-        action={
-          manage ? (
-            <Button onClick={() => edit()}>
-              <Plus className="size-4" />
-              Add a holiday
-            </Button>
-          ) : null
-        }
-      >
-        {of(year).length ? (
-          of(year).map((h) => (
-            <div key={h.id} className={cn("flex flex-wrap items-center gap-3 px-4 py-3 text-[14px]", h.day < today() && "opacity-55")}>
-              <span className="w-16 font-medium tabular-nums">{formatDay(h.day)}</span>
-              <span className="min-w-0 flex-1">
+      {of(year).length ? (
+        <ul className="hl">
+          {of(year).map((h) => (
+            <li key={h.id} data-tone={h.day < today() ? "off" : undefined} data-next={h === next || undefined}>
+              <DateTile from_day={h.day} to_day={h.day} />
+              <p>
                 {h.name}
-                <span className={cn("block text-[12.5px]", MUTED)}>{weekday(h.day)}</span>
-              </span>
+                <small>{whenIs(h.day)}</small>
+              </p>
               {manage ? (
-                <>
-                  <Button aria-label={`Edit ${h.name}`} onClick={() => edit(h)}>
-                    Edit
-                  </Button>
-                  <Button variant="danger" aria-label={`Remove ${h.name}`} onClick={() => remove(h)}>
-                    Remove
-                  </Button>
-                </>
+                <span className="flex">
+                  <button type="button" title="Edit" aria-label={`Edit ${h.name}`} className={FOCUS_RING} onClick={() => edit(h)}>
+                    <Pencil aria-hidden="true" />
+                  </button>
+                  <button type="button" title="Remove" aria-label={`Remove ${h.name}`} className={cn("gone", FOCUS_RING)} onClick={() => remove(h)}>
+                    <Trash2 aria-hidden="true" />
+                  </button>
+                </span>
               ) : null}
-            </div>
-          ))
-        ) : (
-          <p className={cn("px-4 py-3.5 text-[13.5px]", MUTED)}>No holidays added yet.</p>
-        )}
-      </Panel>
-    </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={cn("text-[14px]", MUTED)}>No holidays added for {year} yet.</p>
+      )}
+    </section>
   );
 }
 
