@@ -88,7 +88,7 @@ export function DocumentPicker({ files, onChange, onProblem, atOnce }: DocumentP
       <legend className="text-[13px] leading-5 font-medium">Documents (optional)</legend>
       <p id={id} className={cn("mb-2 text-[12.5px]", MUTED)}>
         For example a medical certificate. PDF, JPG or PNG, up to {MAX_MB} MB each.{" "}
-        {atOnce ? "Only HR can open them. You cannot add any later." : "Only your manager and HR can open them. You cannot add any after sending."}
+        {atOnce ? "Only HR can open them." : "Only your manager and HR can open them."}
       </p>
       {files.length ? (
         <ul className="mb-2 divide-y divide-foreground/[0.07] rounded-[12px] border">

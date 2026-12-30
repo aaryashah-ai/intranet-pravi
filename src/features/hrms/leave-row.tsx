@@ -1,15 +1,15 @@
 "use client";
 
+import { Check, Clock, Undo2, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
-import { MUTED } from "@/shared/ui/styles";
-import { Tag } from "@/shared/ui/tag";
+import { FOCUS_RING } from "@/shared/ui/styles";
 import { ReasonDialog } from "@/features/recruitment/dialogs/reason-dialogs";
 import { askToWithdraw, cancelLeave, type DayPart, type Leave, type LeaveDetail, type LeaveStatus, type SpecialDay, type Withdrawal } from "@/shared/api/leave";
 import { isSuperAdmin } from "@/shared/lib/access";
 import { cn } from "@/shared/lib/cn";
-import { formatDay, formatNumber, plural, today, withInitials } from "@/shared/lib/format";
+import { formatDay, formatNumber, plural, today } from "@/shared/lib/format";
+import { shortDay } from "@/shared/lib/month";
 import { useApp } from "@/shared/store/app-store";
 import { DecideButtons } from "./leave-decide";
 import { DocumentLinks } from "./leave-documents";
@@ -66,9 +66,36 @@ interface LeaveRowProps {
   onChanged: () => Promise<void>;
 }
 
+/** The colour in leave.css and the icon of each status. */
+const LOOKS: Record<LeaveStatus, [tone: string, icon: LucideIcon]> = {
+  pending: ["wait", Clock],
+  approved: ["ok", Check],
+  rejected: ["no", X],
+  cancelled: ["off", Undo2],
+};
+
+/** The dates as a page of a calendar, such as JAN 7–8, or DEC–JAN 30–2 across two months. */
+export function DateTile({ from_day, to_day }: Dates) {
+  const [[fromDay, fromMonth], [toDay, toMonth]] = [formatDay(from_day).split(" "), formatDay(to_day).split(" ")];
+  return (
+    <div className="lq-tile" aria-hidden="true">
+      <span>{fromMonth === toMonth ? fromMonth : `${fromMonth}–${toMonth}`}</span>
+      <b>{from_day === to_day ? fromDay : `${fromDay}–${toDay}`}</b>
+    </div>
+  );
+}
+
+/** "Thu to Fri", with the half of the day, and the year when it is not this one. */
+const weekdays = ({ from_day, to_day, day_part }: Dates) => {
+  const [first, last] = [from_day, to_day].map((day) => shortDay(day).split(" ")[0]);
+  const half = day_part && day_part !== "full" ? `, ${PARTS[day_part].toLowerCase()}` : "";
+  const year = to_day.slice(0, 4);
+  return `${from_day === to_day ? first : `${first} to ${last}`}${half}${year === today().slice(0, 4) ? "" : `, ${year}`}`;
+};
+
+/** One leave request, led by its dates. Whose it is stands above the list or in the heading of the page. */
 export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
   const { me, openDialog, run, checkNotifications } = useApp();
-  const name = leave.employee_name ?? "";
   const detail = "reason" in leave ? leave : null;
   const what = `${leaveDays(leave)}, ${leaveDates(leave)}`;
   const asked = askedFor(leave);
@@ -86,83 +113,92 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
   // someone else has to agree, and once it has started only HR takes it back
   const mayEnd = leave.status === "approved" && leave.leave_type === "leave" && !waiting && leave.from_day > today();
   const alone = isSuperAdmin(me); // needs no approval, also for ending it
+  const [tone, Icon] = LOOKS[waiting ? "pending" : leave.status];
+  const approver = (waiting ? withdrawal?.approver_name : leave.approver_name) ?? "";
 
   return (
-    <div className="px-4 py-3.5">
-      <div className="flex items-center justify-between gap-3">
-        <span {...withInitials(name)} className="text-[14px] font-medium">
-          {name}
-        </span>
-        <Tag>{statusOf(leave)}</Tag>
+    <article className="lq" data-tone={tone}>
+      <DateTile {...leave} />
+      <div className="lq-body">
+        <div className="lq-head">
+          <h3>
+            <span className="sr-only">{leaveDates(leave, true)}: </span>
+            {leaveDays(leave)}
+          </h3>
+          <span className="lq-status">
+            <Icon aria-hidden="true" />
+            {statusOf(leave)}
+          </span>
+        </div>
+        <div className="lq-line">
+          <p>
+            {[leave.leave_type_name, weekdays(leave), !waiting && !leave.approver_id ? "No approval needed" : detail ? `Approver: ${approver}` : approver].filter(Boolean).join(" · ")}
+          </p>
+          {!detail ? (
+            <Link href={`/leave/requests/${leave.id}`} className={cn("lq-more", FOCUS_RING)}>
+              Details
+            </Link>
+          ) : null}
+        </div>
+        {detail?.reason ? <p>Reason: {detail.reason}</p> : null}
+        {asked ? <p>Approved in part. Asked for {asked}.</p> : null}
+        {detail?.cc_employees.length ? <p>Also told: {detail.cc_employees.map((p) => p.name).join(", ")}</p> : null}
+        {detail?.applicant_available_balance !== undefined ? <p>Balance: {plural(Number(detail?.applicant_available_balance), "day")} left</p> : null}
+        {detail?.decision_note ? <p>Note: {detail.decision_note}</p> : null}
+        {waiting ? <p>Why cancel: {withdrawal?.reason}</p> : null}
+        {withdrawal?.status === "rejected" && leave.status === "approved" ? (
+          <p>Cancellation rejected: {withdrawal.decision_note}</p>
+        ) : null}
+        <DocumentLinks documents={leave.documents} />
+        <div className="lq-acts">
+          {actions === "decide" && (leave.status === "pending" || waiting) ? (
+            <DecideButtons leave={leave} onChanged={onChanged} />
+          ) : null}
+          {actions === "cancel" && (leave.status === "pending" || (mayEnd && alone)) ? (
+            <button
+              type="button"
+              className={cn("lq-end", FOCUS_RING)}
+              onClick={() =>
+                openDialog(
+                  <ConfirmDialog
+                    title={leave.status === "pending" ? "Withdraw your leave request?" : "Cancel this leave?"}
+                    note={`${what}. ${goesBack} back to your balance.`}
+                    confirmLabel={leave.status === "pending" ? "Withdraw request" : "Cancel leave"}
+                    cancelLabel="Keep it"
+                    onConfirm={() => void change(() => cancelLeave(leave.id), leave.status === "pending" ? "Request withdrawn" : "Leave cancelled")}
+                  />,
+                )
+              }
+            >
+              {leave.status === "pending" ? "Withdraw request" : "Cancel leave"}
+            </button>
+          ) : null}
+          {actions === "cancel" && mayEnd && !alone ? (
+            <button
+              type="button"
+              className={cn("lq-end", FOCUS_RING)}
+              onClick={() =>
+                openDialog(
+                  <ReasonDialog
+                    title="Ask to cancel this leave?"
+                    note={`${what}. It stays approved until your approver agrees. ${goesBack} back to your balance then.`}
+                    label="Reason"
+                    submitLabel="Send request"
+                    done="Request to cancel sent"
+                    onSave={async (reason) => {
+                      await askToWithdraw(leave.id, reason);
+                      await onChanged();
+                    }}
+                  />,
+                )
+              }
+            >
+              Ask to cancel this leave
+            </button>
+          ) : null}
+        </div>
       </div>
-      <p className={cn("mt-0.5 text-[13px]", MUTED)}>
-        {[leave.leave_type_name, leaveDays(leave), leaveDates(leave), detail?.reason].filter(Boolean).join(" · ")}
-      </p>
-      {asked ? <p className="mt-0.5 text-[13px]">Approved in part. Asked for {asked}.</p> : null}
-      <p className={cn("text-[12.5px]", MUTED)}>
-        {!waiting && !leave.approver_id ? "No approval needed" : `Approver: ${(waiting ? withdrawal?.approver_name : leave.approver_name) ?? ""}`}
-        {detail?.cc_employees.length ? ` · CC ${detail.cc_employees.map((p) => p.name).join(", ")}` : ""}
-        {detail?.applicant_available_balance === undefined
-          ? ""
-          : ` · ${plural(Number(detail.applicant_available_balance), "day")} left`}
-      </p>
-      {detail?.decision_note ? <p className="mt-1 text-[13px]">Note: {detail.decision_note}</p> : null}
-      {waiting ? <p className="mt-1 text-[13px]">Why cancel: {withdrawal?.reason}</p> : null}
-      {withdrawal?.status === "rejected" && leave.status === "approved" ? (
-        <p className="mt-1 text-[13px]">Cancellation rejected: {withdrawal.decision_note}</p>
-      ) : null}
-      <DocumentLinks documents={leave.documents} />
-      <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
-        {actions === "decide" && (leave.status === "pending" || waiting) ? (
-          <DecideButtons leave={leave} onChanged={onChanged} />
-        ) : null}
-        {actions === "cancel" && (leave.status === "pending" || (mayEnd && alone)) ? (
-          <Button
-            variant="danger"
-            onClick={() =>
-              openDialog(
-                <ConfirmDialog
-                  title={leave.status === "pending" ? "Withdraw your leave request?" : "Cancel this leave?"}
-                  note={`${what}. ${goesBack} back to your balance.`}
-                  confirmLabel={leave.status === "pending" ? "Withdraw request" : "Cancel leave"}
-                  cancelLabel="Keep it"
-                  onConfirm={() => void change(() => cancelLeave(leave.id), leave.status === "pending" ? "Request withdrawn" : "Leave cancelled")}
-                />,
-              )
-            }
-          >
-            {leave.status === "pending" ? "Withdraw request" : "Cancel leave"}
-          </Button>
-        ) : null}
-        {actions === "cancel" && mayEnd && !alone ? (
-          <Button
-            variant="danger"
-            onClick={() =>
-              openDialog(
-                <ReasonDialog
-                  title="Ask to cancel this leave?"
-                  note={`${what}. It stays approved until your approver agrees. ${goesBack} back to your balance then.`}
-                  label="Reason"
-                  submitLabel="Send request"
-                  done="Request to cancel sent"
-                  onSave={async (reason) => {
-                    await askToWithdraw(leave.id, reason);
-                    await onChanged();
-                  }}
-                />,
-              )
-            }
-          >
-            Ask to cancel this leave
-          </Button>
-        ) : null}
-        {!detail ? (
-          <Link href={`/leave/requests/${leave.id}`} className="pv-link self-center">
-            Details
-          </Link>
-        ) : null}
-      </div>
-    </div>
+    </article>
   );
 }
 

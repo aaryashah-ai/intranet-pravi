@@ -1,5 +1,6 @@
 "use client";
 
+import { Minus, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
@@ -12,14 +13,13 @@ import { SearchField } from "@/shared/ui/search-field";
 import { SelectField } from "@/shared/ui/select";
 import { MUTED } from "@/shared/ui/styles";
 import { can } from "@/shared/lib/access";
-import { correctBalance, creditSpecialDay, loadBalance, loadBalances, loadLedger, type LedgerEntry, type SpecialDay, type SpecialLeave, type TypeBalance } from "@/shared/api/leave";
+import { correctBalance, creditSpecialDay, loadBalance, loadBalances, loadLedger, ORDINARY, type LedgerEntry, type SpecialDay, type SpecialLeave, type TypeBalance } from "@/shared/api/leave";
 import { cn } from "@/shared/lib/cn";
-import { dayOf, formatDay, formatNumber } from "@/shared/lib/format";
+import { dayOf, formatDay, formatNumber, plural, withInitials } from "@/shared/lib/format";
 import { nameOf } from "@/shared/lib/people";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
-import { usePersonTone } from "./leave-calendar";
 import { Balance } from "./leave-page";
 import { SPECIAL_DAYS } from "./leave-row";
 
@@ -32,13 +32,13 @@ const KINDS: Record<LedgerEntry["kind"], string> = {
 /** The most the backend takes in one change. */
 const MOST_DAYS = 60;
 
-const COLUMNS = ["Days left", "Pending", "Taken", "Unpaid"];
-/** Stands for ordinary leave in the list of types. */
-const ORDINARY = "leave";
+/** The first three are ordinary leave. */
+const COLUMNS = ["Leaves left", "Pending", "Taken", "Unpaid"];
 
-/** Everyone's balance. A name opens every change behind it. */
+/** Everyone's balance. HR and super admins add and remove days here, and a name opens every change behind it. */
 export function BalancesView() {
-  const toneOf = usePersonTone();
+  const { me, openDialog } = useApp();
+  const mayChange = can(me, "leave.manage");
   const [query, setQuery] = useState("");
   const { value, error, reload } = useLoaded("balances", loadBalances);
   if (!value) return <LoadState error={error} onRetry={reload} />;
@@ -46,17 +46,22 @@ export function BalancesView() {
   const rows = value.filter((r) => `${r.employee_name} ${r.team_name ?? ""}`.toLowerCase().includes(words));
   // everyone has the same leave types
   const types = value[0]?.types ?? [];
+  const ordinary = value[0]?.leave_is_active ?? true;
+  const columns = ordinary ? COLUMNS : COLUMNS.slice(3);
+  const manage = mayChange && (ordinary || types.length > 0);
   return (
-    <div className={types.length ? undefined : "max-w-[860px]"}>
-      <SearchField label="Search people" placeholder="Search name or team" value={query} onChange={setQuery} className="mb-4 sm:max-w-[320px]" />
+    <div className={types.length || manage ? undefined : "max-w-[860px]"}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <SearchField label="Search people" placeholder="Search name or team" value={query} onChange={setQuery} className="w-[320px] max-w-full" />
+        <p className={cn("text-[13px]", MUTED)}>{plural(rows.length, "person", "people")}</p>
+      </div>
       <section className="lc" aria-label="Leave balances">
-        <div className="lt">
+        <div className="lt lb">
           <table className="fit">
             <thead>
               <tr>
                 <th scope="col">Name</th>
-                <th scope="col" className="wide">Team</th>
-                {COLUMNS.map((name) => (
+                {columns.map((name) => (
                   <th key={name} scope="col" className="num">
                     {name}
                   </th>
@@ -66,25 +71,27 @@ export function BalancesView() {
                     {type.name} left
                   </th>
                 ))}
+                {manage ? <th scope="col" className="lb-head">Change leaves</th> : null}
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.employee_id} data-person={toneOf(r.employee_id)}>
+                <tr key={r.employee_id}>
                   <th scope="row">
-                    <Link href={`/leave/config/balances/${r.employee_id}`} className="pv-link">
-                      {r.employee_name}
+                    <Link href={`/leave/config/balances/${r.employee_id}`} className="lb-who">
+                      <span aria-hidden="true" {...withInitials(r.employee_name)} />
+                      <span>
+                        {r.employee_name}
+                        <small>{r.team_name ?? "No team"}</small>
+                      </span>
                     </Link>
                   </th>
-                  <td className="wide">{r.team_name ?? "–"}</td>
                   {[
-                    r.remaining_after_pending,
-                    r.pending_days,
-                    r.total_taken,
+                    ...(ordinary ? [r.remaining_after_pending, r.pending_days, r.total_taken] : []),
                     [r, ...r.types].reduce((sum, { unpaid_days }) => sum + Number(unpaid_days), 0),
                   ].map((days, i) => (
-                    <td key={COLUMNS[i]} className={cn("num", i === 0 && "font-semibold")}>
-                      {formatNumber(days)}
+                    <td key={columns[i]} className="num" data-column={columns[i]} data-none={Number(days) === 0 || undefined}>
+                      <span>{formatNumber(days)}</span>
                     </td>
                   ))}
                   {r.types.map((type) => (
@@ -92,6 +99,26 @@ export function BalancesView() {
                       {formatNumber(type.remaining_after_pending)}
                     </td>
                   ))}
+                  {manage ? (
+                    <td className="lb-change">
+                      {r.employee_id === me.id ? (
+                        <small>Someone else changes yours</small>
+                      ) : (
+                        WAYS.map(({ value: way, short, icon: Icon }) => (
+                          <Button
+                            key={way}
+                            data-way={way}
+                            title={`${short} leaves`}
+                            aria-label={`${short} leaves of ${r.employee_name}`}
+                            onClick={() => openDialog(<CorrectionDialog id={r.employee_id} balance={r} startWith={way} onSaved={reload} />)}
+                          >
+                            <Icon className="size-3.5" aria-hidden="true" />
+                            <span className="word">{short}</span>
+                          </Button>
+                        ))
+                      )}
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>
@@ -107,13 +134,14 @@ export function BalancesView() {
 export function PersonBalance({ id }: { id: string }) {
   const { me, openDialog, run } = useApp();
   // nobody changes their own balance
-  const manage = can(me, "leave.manage") && id !== me.id;
+  const mayChange = can(me, "leave.manage") && id !== me.id;
   const { value, error, reload } = useLoaded(id, async () => {
     const [balance, entries] = await Promise.all([loadBalance(id), loadLedger(id)]);
     return { balance, entries };
   });
   if (!value) return <LoadState error={error} onRetry={reload} />;
   const { balance, entries } = value;
+  const manage = mayChange && (balance.leave_is_active || balance.types.length > 0);
   const special = ([["birthday", balance.birthday_leave], ["anniversary", balance.anniversary_leave]] as const).filter(
     (row): row is [SpecialDay, SpecialLeave] => !!row[1],
   );
@@ -133,7 +161,7 @@ export function PersonBalance({ id }: { id: string }) {
         title="Every change"
         description={id === me.id && can(me, "leave.manage") ? "Someone else in HR adds or removes your days." : undefined}
         action={
-          manage ? <Button onClick={() => openDialog(<CorrectionDialog id={id} types={balance.types} onSaved={reload} />)}>Credit or remove days</Button> : null
+          manage ? <Button onClick={() => openDialog(<CorrectionDialog id={id} balance={balance} onSaved={reload} />)}>Credit or remove days</Button> : null
         }
       >
         {entries.length ? (
@@ -163,7 +191,7 @@ export function PersonBalance({ id }: { id: string }) {
           <Panel title="Birthday and wedding anniversary" description="Credited by themselves when they are still to come. They do not use the balance.">
             {special.map(([kind, leave]) => (
               <PanelRow key={kind} label={SPECIAL_DAYS[kind]} description={aboutDay(leave)}>
-                {manage && leave.status === "not_credited" ? <Button onClick={() => credit(kind)}>Credit the day</Button> : null}
+                {mayChange && leave.status === "not_credited" ? <Button onClick={() => credit(kind)}>Credit the day</Button> : null}
               </PanelRow>
             ))}
           </Panel>
@@ -189,16 +217,27 @@ function aboutDay({ status, day }: SpecialLeave) {
 }
 
 const WAYS = [
-  { value: "add", label: "Credit days" },
-  { value: "remove", label: "Remove days" },
+  { value: "add", label: "Credit days", short: "Credit", icon: Plus },
+  { value: "remove", label: "Remove days", short: "Remove", icon: Minus },
 ];
 
-function CorrectionDialog({ id, types, onSaved }: { id: string; types: TypeBalance[]; onSaved: () => Promise<void> }) {
+interface CorrectionDialogProps {
+  id: string;
+  balance: { leave_is_active: boolean; remaining_after_pending: string; types: TypeBalance[] };
+  /** One of WAYS. */
+  startWith?: string;
+  onSaved: () => Promise<void>;
+}
+
+function CorrectionDialog({ id, balance, startWith = "add", onSaved }: CorrectionDialogProps) {
+  const { types } = balance;
   const { busy, error, setError, submit } = useSubmit();
-  const [way, setWay] = useState("add");
-  const [type, setType] = useState(ORDINARY);
+  const [way, setWay] = useState(startWith);
+  const [type, setType] = useState(balance.leave_is_active ? ORDINARY : (types[0]?.leave_type_id ?? ORDINARY));
   const [days, setDays] = useState("");
   const [note, setNote] = useState("");
+  const left = Number((types.find((t) => t.leave_type_id === type) ?? balance).remaining_after_pending);
+  const change = Number(days) * (way === "add" ? 1 : -1);
   const save = () => {
     const amount = Number(days);
     if (!(amount > 0 && amount <= MOST_DAYS)) return setError(`Write a number of days up to ${MOST_DAYS}.`);
@@ -218,11 +257,15 @@ function CorrectionDialog({ id, types, onSaved }: { id: string; types: TypeBalan
           <SelectField
             label="Leave type"
             value={type}
-            options={[{ value: ORDINARY, label: "Leave" }, ...types.map((t) => ({ value: t.leave_type_id, label: t.name }))]}
+            options={[...(balance.leave_is_active ? [{ value: ORDINARY, label: "Leave" }] : []), ...types.map((t) => ({ value: t.leave_type_id, label: t.name }))]}
             onChange={setType}
           />
         ) : null}
         <TextField label="How many days" type="number" step={0.5} value={days} onChange={setDays} />
+        <p aria-live="polite" className={cn("-mt-1 text-[13px]", MUTED)}>
+          Leaves left: {formatNumber(left)}
+          {change ? <b className="font-semibold text-foreground"> → {formatNumber(left + change)}</b> : null}
+        </p>
         <TextField label="Why?" placeholder="For example: opening balance" value={note} onChange={setNote} />
       </DialogForm>
     </Dialog>

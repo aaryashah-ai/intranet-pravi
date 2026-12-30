@@ -5,12 +5,14 @@ import type { CalendarPerson, Leave } from "@/shared/api/leave";
 import { cn } from "@/shared/lib/cn";
 import { initials, today } from "@/shared/lib/format";
 import { monthName, monthOf } from "@/shared/lib/month";
+import { hasTeam } from "@/shared/lib/navigation";
 import { useApp } from "@/shared/store/app-store";
 import { Panel } from "@/shared/ui/panel";
 import { PillGroup } from "@/shared/ui/pill-group";
 import { SearchField } from "@/shared/ui/search-field";
 import { Select } from "@/shared/ui/select";
 import { FOCUS_RING, MUTED, THIN_SCROLLBAR } from "@/shared/ui/styles";
+import { OwnTeams } from "@/features/people/own-teams";
 import { LeaveCalendar, usePersonTone, useMonthFeed, type LeaveCalendarProps } from "./leave-calendar";
 import { stampOf } from "./leave-panel";
 import { leaveDates } from "./leave-row";
@@ -20,13 +22,13 @@ const ALL_TEAMS = "all";
 /** With more people than this, the list of members gets a search field. */
 const MANY = 8;
 
-/** The leave of the people someone manages, as a table, a calendar or their history, with the people beside it. */
+/** The leave of the people someone manages, as a table, a calendar or their history, with the people beside it, and who reports to whom. */
 export function TeamLeave({ toApprove, reload }: { toApprove: Leave[]; reload: () => Promise<void> }) {
   const [view, setView] = useState("table");
   const [month, setMonth] = useState(() => monthOf(today()));
   const [chosen, setChosen] = useState<string[]>([]);
   const [team, setTeam] = useState(ALL_TEAMS);
-  const { me } = useApp();
+  const { data, me } = useApp();
   const { value: loaded, error } = useMonthFeed(month, stampOf(toApprove));
   // the people stay on the screen while another month loads
   const [last, setLast] = useState(loaded);
@@ -46,12 +48,13 @@ export function TeamLeave({ toApprove, reload }: { toApprove: Leave[]; reload: (
     { value: "table", label: "Table", count: toApprove.length || undefined },
     { value: "calendar", label: "Calendar" },
     { value: "history", label: "History" },
+    ...(hasTeam(me, data.people) ? [{ value: "structure", label: "Structure" }] : []),
   ];
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <PillGroup as="tabs" label="How to show the team's leave" value={view} options={views} onChange={setView} />
-        {teams.size > 1 ? (
+        {teams.size > 1 && view !== "structure" ? (
           <div className="w-[240px] max-w-full">
             <Select
               label="Team"
@@ -68,18 +71,22 @@ export function TeamLeave({ toApprove, reload }: { toApprove: Leave[]; reload: (
           </div>
         ) : null}
       </div>
-      <div className="leave-fill">
-        {view === "history" ? (
-          <HistoryTable names={names} chosen={chosen} toApprove={waiting} only={team === ALL_TEAMS ? undefined : inTeam} onChanged={reload} />
-        ) : view === "table" ? (
-          <LeaveTable {...shared} toApprove={waiting} onChanged={reload} />
-        ) : (
-          <LeaveCalendar team {...shared} />
-        )}
-        <div className="leave-side">
-          <Members month={month} people={people} feed={feed} failed={!!error} chosen={chosen} onChoose={setChosen} />
+      {view === "structure" ? (
+        <OwnTeams />
+      ) : (
+        <div className="leave-fill">
+          {view === "history" ? (
+            <HistoryTable names={names} chosen={chosen} toApprove={waiting} only={team === ALL_TEAMS ? undefined : inTeam} onChanged={reload} />
+          ) : view === "table" ? (
+            <LeaveTable {...shared} toApprove={waiting} onChanged={reload} />
+          ) : (
+            <LeaveCalendar team {...shared} />
+          )}
+          <div className="leave-side">
+            <Members month={month} people={people} feed={feed} failed={!!error} chosen={chosen} onChoose={setChosen} />
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 }

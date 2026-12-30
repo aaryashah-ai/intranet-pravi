@@ -35,6 +35,9 @@ export const leaveHref = (view: LeaveView) => `/leave/${view}`;
 export const seesTeamLeave = (me: Me, people: AppData["people"]) =>
   can(me, "leave.requests") || (!!me.id && people.some((p) => p.managerId === me.id || (p.id === me.id && p.leadsTeam)));
 
+/** Everyone in a team, and whoever manages one, sees its structure under My team. */
+export const hasTeam = (me: Me, people: AppData["people"]) => !!me.id && people.some((p) => p.id === me.id && (p.teamId || p.leadsTeam));
+
 const CONFIG = "/leave/config";
 /** The list of holidays, which is also the first section of the leave settings. */
 export const HOLIDAYS = CONFIG;
@@ -51,7 +54,7 @@ function leaveItems(me: Me, people: AppData["people"]): NavItem[] {
   return [
     { label: "Dashboard", href: "/leave/dashboard", icon: LayoutDashboard },
     { label: "My leave", href: leaveHref("overview"), icon: CalendarIcon, alsoOn: ["/leave/requests"] },
-    ...(seesTeamLeave(me, people) ? [{ label: "My team", href: leaveHref("approvals"), icon: Users }] : []),
+    ...(seesTeamLeave(me, people) || hasTeam(me, people) ? [{ label: "My team", href: leaveHref("approvals"), icon: Users }] : []),
     runsLeave(me)
       ? { label: "Leave settings", short: "Settings", href: CONFIG, icon: Settings2 }
       : { label: "Holidays and policy", short: "Holidays", href: CONFIG, icon: Sparkles },

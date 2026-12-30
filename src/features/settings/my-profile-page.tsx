@@ -209,7 +209,7 @@ function ProfileForm({ employee }: { employee: Employee }) {
             </Row>
             <Row title="Their number">{input("emergency_contact_phone", "Emergency contact number", { type: "tel" })}</Row>
           </Card>
-          <p className="text-[13px] text-foreground/55">Only you and the people who manage accounts can see your personal details. Your birthday and wedding anniversary are free days off when they fall on a working day. Only you, your manager and HR see them in the leave calendar, without the year.</p>
+          <p className="text-[13px] text-foreground/55">Only you and the people who manage accounts can see your personal details. The leave policy decides whether your birthday and wedding anniversary are days off. Only you, your manager and HR see those days in the leave calendar, without the year.</p>
         </div>
       </div>
       <SaveBar
