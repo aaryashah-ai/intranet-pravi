@@ -1,8 +1,8 @@
 import { Fragment } from "react";
-import type { CalendarLeave, Leave, LeaveDocument, LeaveStatus, SpecialDay, Withdrawal } from "@/shared/api/leave";
+import type { CalendarLeave, Leave, LeaveDetail, LeaveDocument, LeaveStatus, SpecialDay, Withdrawal } from "@/shared/api/leave";
 import { loadTeamHistory } from "@/shared/api/leave";
 import { cn } from "@/shared/lib/cn";
-import { dayOf, formatDay, formatNumber, today } from "@/shared/lib/format";
+import { dayOf, formatDay, formatNumber, plural, today } from "@/shared/lib/format";
 import { monthName, monthOf } from "@/shared/lib/month";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
@@ -83,6 +83,8 @@ function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = fa
             const withdrawing = asksToWithdraw(r);
             const wanted = askedFor({ asked_from_day: null, asked_to_day: null, asked_days: null, ...r });
             const unpaid = Number(r.unpaid_days ?? 0);
+            // what they still have, for whoever decides
+            const left = mine && "applicant_available_balance" in mine ? (mine as LeaveDetail).applicant_available_balance : undefined;
             const reason = withdrawing ? (r.withdrawal?.reason ?? "") : mine && "reason" in mine ? String(mine.reason ?? "") : "";
             return (
               <Fragment key={r.id}>
@@ -93,7 +95,7 @@ function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = fa
                 >
                   {unnamed ? null : <th scope="row">{r.employee_name}</th>}
                   <td>
-                    {r.special ? SPECIAL_DAYS[r.special] : withdrawing ? `Withdraw ${r.leave_type_name ?? "leave"}` : leaveName(r)}
+                    {r.special ? SPECIAL_DAYS[r.special] : withdrawing ? `Cancel ${r.leave_type_name ?? "leave"}` : leaveName(r)}
                     {reason ? <small title={reason}>{reason}</small> : null}
                   </td>
                   <td>
@@ -105,6 +107,7 @@ function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = fa
                     {r.special ? "None" : leaveDays({ days: r.days ?? "0" })}
                     {r.day_part && r.day_part !== "full" ? <small>{PARTS[r.day_part]}</small> : null}
                     {unpaid ? <small className="unpaid">{unpaid === Number(r.days) ? "Unpaid" : `${formatNumber(unpaid)} unpaid`}</small> : null}
+                    {left === undefined ? null : <small>{plural(Number(left), "day")} left</small>}
                     {wanted ? <small title={`Asked for ${wanted}`}>Of {leaveDays({ days: r.asked_days ?? "0" })}</small> : null}
                   </td>
                   <td>{r.documents?.length ? <DocumentLinks documents={r.documents} /> : "–"}</td>

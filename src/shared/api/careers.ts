@@ -7,7 +7,10 @@ export interface PublicJob {
   slug: string;
   title: string;
   location: string;
+  /** Without formatting, for places that cannot show it. */
   description: string;
+  /** With formatting. The backend builds it from our own text, and escapes everything else. */
+  description_html: string;
   department_name: string;
 }
 export interface Consent {

@@ -169,6 +169,8 @@ export interface Candidate {
   jobId: string;
   jobTitle: string;
   source: string;
+  /** The employee who referred them. */
+  referredBy: PersonId | null;
   step: Step;
   stepSince: string;
   /** Interview round they are in, or reached. */
@@ -201,6 +203,8 @@ export interface Candidate {
   offerEmail: "queued" | "sent" | "failed" | null;
   joiningOn: string | null;
   joinedAt: string | null;
+  /** An employee account was made for them after they joined. */
+  hasEmployee: boolean;
   /** From the last screening call. Only for those who may see pay. */
   expectedPay: number | null;
   rounds: Round[];

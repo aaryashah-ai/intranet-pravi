@@ -14,19 +14,22 @@ import { useApp } from "@/shared/store/app-store";
 import { DecideButtons } from "./leave-decide";
 import { DocumentLinks } from "./leave-documents";
 
-export const STATUS = { pending: "Waiting", approved: "Approved", rejected: "Rejected", cancelled: "Withdrawn" };
+export const STATUS = { pending: "Pending", approved: "Approved", rejected: "Rejected", cancelled: "Withdrawn" };
 
 /** Approved leave the person asked to withdraw, which nobody has decided yet. */
 export const asksToWithdraw = (leave: { withdrawal?: Withdrawal | null }) => leave.withdrawal?.status === "pending";
 /** Where leave stands, in a few words. */
-export const statusOf = (leave: { status: LeaveStatus; escalated_at?: string | null; withdrawal?: Withdrawal | null }) =>
+export const statusOf = (leave: { status: LeaveStatus; escalated_at?: string | null; decided_at?: string | null; withdrawal?: Withdrawal | null }) =>
   asksToWithdraw(leave)
     ? leave.withdrawal?.escalated_at
-      ? "Withdrawal with HR"
-      : "Withdrawal waiting"
+      ? "Cancellation with HR"
+      : "Cancellation pending"
     : leave.status === "pending" && leave.escalated_at
       ? "With HR"
-      : STATUS[leave.status];
+      : // a request is withdrawn before anyone decides, and approved leave is cancelled
+        leave.status === "cancelled" && leave.decided_at
+        ? "Cancelled"
+        : STATUS[leave.status];
 
 /** For example "5 days (2 unpaid)". */
 export const leaveDays = (leave: { days: string; unpaid_days?: string | null }) => {
@@ -104,9 +107,9 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
           : ` · ${plural(Number(detail.applicant_available_balance), "day")} left`}
       </p>
       {detail?.decision_note ? <p className="mt-1 text-[13px]">Note: {detail.decision_note}</p> : null}
-      {waiting ? <p className="mt-1 text-[13px]">Why withdraw: {withdrawal?.reason}</p> : null}
+      {waiting ? <p className="mt-1 text-[13px]">Why cancel: {withdrawal?.reason}</p> : null}
       {withdrawal?.status === "rejected" && leave.status === "approved" ? (
-        <p className="mt-1 text-[13px]">Withdrawal rejected: {withdrawal.decision_note}</p>
+        <p className="mt-1 text-[13px]">Cancellation rejected: {withdrawal.decision_note}</p>
       ) : null}
       <DocumentLinks documents={leave.documents} />
       <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
@@ -119,16 +122,16 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
             onClick={() =>
               openDialog(
                 <ConfirmDialog
-                  title={leave.status === "pending" ? "Withdraw your leave request?" : "Withdraw this leave?"}
+                  title={leave.status === "pending" ? "Withdraw your leave request?" : "Cancel this leave?"}
                   note={`${what}. ${goesBack} back to your balance.`}
-                  confirmLabel="Withdraw leave"
+                  confirmLabel={leave.status === "pending" ? "Withdraw request" : "Cancel leave"}
                   cancelLabel="Keep it"
-                  onConfirm={() => void change(() => cancelLeave(leave.id), "Leave withdrawn")}
+                  onConfirm={() => void change(() => cancelLeave(leave.id), leave.status === "pending" ? "Request withdrawn" : "Leave cancelled")}
                 />,
               )
             }
           >
-            {leave.status === "pending" ? "Withdraw request" : "Withdraw leave"}
+            {leave.status === "pending" ? "Withdraw request" : "Cancel leave"}
           </Button>
         ) : null}
         {actions === "cancel" && mayEnd && !alone ? (
@@ -137,11 +140,11 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
             onClick={() =>
               openDialog(
                 <ReasonDialog
-                  title="Ask to withdraw this leave?"
+                  title="Ask to cancel this leave?"
                   note={`${what}. It stays approved until your approver agrees. ${goesBack} back to your balance then.`}
                   label="Reason"
                   submitLabel="Send request"
-                  done="Withdrawal request sent"
+                  done="Request to cancel sent"
                   onSave={async (reason) => {
                     await askToWithdraw(leave.id, reason);
                     await onChanged();
@@ -150,7 +153,7 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
               )
             }
           >
-            Ask to withdraw
+            Ask to cancel this leave
           </Button>
         ) : null}
         {!detail ? (

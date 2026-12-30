@@ -12,7 +12,7 @@ import { errorText, useApp } from "@/shared/store/app-store";
 import { personOptions } from "./dialogs/shared";
 import { SettingsTabs } from "./settings-tabs";
 
-/** Super admin settings for hiring. The leave numbers are under Config & holidays. */
+/** Super admin settings for hiring. The leave numbers are under Leave settings. */
 export function SettingsView() {
   return (
     <>

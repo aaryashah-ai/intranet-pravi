@@ -56,7 +56,7 @@ export function NotApprovedDialog({ candidate }: { candidate: Candidate }) {
   const refresh = useRefresh();
   return (
     <ReasonDialog
-      title={`Not approve ${candidate.name}?`}
+      title={`Do not approve ${candidate.name}?`}
       note="They go back to HR, who sees your reason."
       submitLabel="Do not approve"
       destructive

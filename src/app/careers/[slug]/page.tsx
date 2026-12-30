@@ -36,7 +36,7 @@ export default async function Page(props: Props) {
       <p className="lead">
         {job.department_name} · {job.location}
       </p>
-      <div className="about">{job.description}</div>
+      <div className="about pv-md" dangerouslySetInnerHTML={{ __html: job.description_html }} />
       {consent && siteKey ? (
         <ApplyForm slug={job.slug} jobTitle={job.title} consent={consent} siteKey={siteKey} trackingCode={trackingCode} />
       ) : (

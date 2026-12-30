@@ -1,15 +1,17 @@
 "use client";
 
 import { Phone } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
-import { TextAreaField, TextField } from "@/shared/ui/field";
+import { TextField } from "@/shared/ui/field";
 import { LoadState } from "@/shared/ui/load-state";
+import { FormattedField } from "@/shared/ui/markdown-field";
+import { SubjectField } from "@/shared/ui/subject-field";
 import { SelectField } from "@/shared/ui/select";
 import { STARTER_OFFER } from "@/shared/config/options";
 import {
-  filled,
   isKind,
   loadTemplates,
   logOfferCall,
@@ -20,10 +22,14 @@ import {
   type Template,
 } from "@/shared/api/recruitment";
 import { formatDay, today } from "@/shared/lib/format";
+import { can } from "@/shared/lib/access";
+import { newEmployeeHref } from "@/shared/lib/stages";
 import type { Candidate } from "@/shared/lib/types";
+import { filled, filledBody, knownValues, type Values } from "@/shared/lib/variables";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
+import { AskedValues, askedValues } from "./asked-values";
 import { ReasonDialog } from "./reason-dialogs";
 
 interface OfferDialogProps {
@@ -54,7 +60,7 @@ export function OfferCallDialog({ candidate }: OfferDialogProps) {
           {error}
         </p>
         <div className="acts">
-          <Button variant="primary" busy={busy} onClick={() => save("communicated", "Communication done")}>
+          <Button variant="primary" busy={busy} onClick={() => save("communicated", "Offer call done")}>
             Picked up, told them
           </Button>
           <Button disabled={busy} onClick={() => save("no_answer", "Still pending. Call again later.")}>
@@ -103,22 +109,26 @@ export function OfferEmailDialog({ candidate }: OfferDialogProps) {
 }
 
 function OfferEmailForm({ candidate, templates }: { candidate: Candidate; templates: Template[] }) {
-  const { reloadCandidate } = useApp();
+  const { data, me, reloadCandidate } = useApp();
+  const known = knownValues(candidate, data.jobs, me);
+  const [typed, setTyped] = useState<Values>({});
   const { busy, error, setError, submit, requestId } = useSubmit();
   const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
   const start = templates[0] ?? STARTER_OFFER;
-  const [subject, setSubject] = useState(filled(start.subject, candidate));
-  const [body, setBody] = useState(filled(start.body, candidate));
+  const [subject, setSubject] = useState(filled(start.subject, known));
+  const [body, setBody] = useState(filledBody(start.body, known));
 
   const choose = (id: string) => {
     const template = templates.find((t) => t.id === id)!;
     setTemplateId(id);
-    setSubject(filled(template.subject, candidate));
-    setBody(filled(template.body, candidate));
+    setSubject(filled(template.subject, known));
+    setBody(filledBody(template.body, known));
   };
   const save = () => {
     if (!subject.trim() || !body.trim()) return setError("Write a subject and a message.");
-    const email = { template_id: templateId || null, subject: subject.trim(), body: body.trim() };
+    const asked = askedValues(subject, body, typed);
+    if (asked.problem) return setError(asked.problem);
+    const email = { template_id: templateId || null, subject: subject.trim(), body: body.trim(), values: asked.values };
     void submit(async () => {
       await sendOfferEmail(requestId(email), candidate.id, email);
       await reloadCandidate(candidate.id);
@@ -135,8 +145,10 @@ function OfferEmailForm({ candidate, templates }: { candidate: Candidate; templa
           options={templates.map((t) => ({ value: t.id, label: t.name }))}
         />
       ) : null}
-      <TextField label="Subject" value={subject} onChange={setSubject} maxLength={200} />
-      <TextAreaField label="Message" rows={11} value={body} onChange={setBody} />
+      {/* another template starts a new text */}
+      <SubjectField key={`subject ${templateId}`} label="Subject" value={subject} onChange={setSubject} />
+      <FormattedField key={templateId} variables="show" label="Message" value={body} onChange={setBody} />
+      <AskedValues subject={subject} body={body} values={typed} onChange={setTyped} />
     </DialogForm>
   );
 }
@@ -196,7 +208,8 @@ export function JoiningDateDialog({ candidate }: OfferDialogProps) {
 }
 
 export function JoinedDialog({ candidate }: OfferDialogProps) {
-  const { reloadCandidate } = useApp();
+  const { me, reloadCandidate, openDialog } = useApp();
+  const router = useRouter();
   const planned = candidate.joiningOn;
   return (
     <DateDialog
@@ -210,6 +223,29 @@ export function JoinedDialog({ candidate }: OfferDialogProps) {
       onSave={async (day, id) => {
         await saveJoining(id, candidate.id, { result: "joined", joining_on: day });
         await reloadCandidate(candidate.id);
+      }}
+      // after this dialog has closed
+      onDone={() => {
+        if (!can(me, "people.manage")) return;
+        openDialog(
+          <Dialog
+            title={`Create an employee account for ${candidate.name}?`}
+            note="Their name, job title, joining date and contact details are filled in. You add the company email and the team."
+          >
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button onClick={() => openDialog(null)}>Later</Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  openDialog(null);
+                  router.push(newEmployeeHref(candidate.id));
+                }}
+              >
+                Create account
+              </Button>
+            </div>
+          </Dialog>,
+        );
       }}
     />
   );
@@ -243,17 +279,19 @@ interface DateDialogProps {
   submitLabel: string;
   done: (day: string) => string;
   onSave: (day: string, requestId: string) => Promise<unknown>;
+  /** Runs after it was saved and this pop-up has closed. */
+  onDone?: () => void;
 }
 
 /** Pop-up that asks for one day. */
-function DateDialog({ title, label, start = "", min, max, needed = false, submitLabel, done, onSave }: DateDialogProps) {
+function DateDialog({ title, label, start = "", min, max, needed = false, submitLabel, done, onSave, onDone }: DateDialogProps) {
   const { busy, error, setError, submit, requestId } = useSubmit();
   const [day, setDay] = useState(start);
   const save = () => {
     if (needed && !day) return setError("Choose a date.");
     if (day && ((min && day < min) || (max && day > max)))
       return setError(max ? "Choose today or an earlier day." : "Choose today or a later day.");
-    void submit(() => onSave(day, requestId(day)), done(day));
+    void submit(() => onSave(day, requestId(day)), done(day)).then((saved) => saved && onDone?.());
   };
   return (
     <Dialog title={title}>

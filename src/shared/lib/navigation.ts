@@ -1,4 +1,4 @@
-import { LayoutDashboard, ListChecks, Settings2, Users } from "lucide-react";
+import { LayoutDashboard, ListChecks, Settings2, Sparkles, UserSearch, Users } from "lucide-react";
 import type { ComponentType } from "react";
 import { BriefcaseIcon, CalendarIcon, HomeIcon, TreeIcon } from "@/shared/ui/icons";
 import { can, isSuperAdmin, seesBalances, usesPeople, usesRecruitment } from "./access";
@@ -22,7 +22,7 @@ export function areaOf(pathname: string): Area {
   return AREAS.find((area) => area === first) ?? "home";
 }
 
-export const HOME_ITEM: NavItem = { label: "Main menu", href: "/", icon: HomeIcon };
+export const HOME_ITEM: NavItem = { label: "Main Menu", href: "/", icon: HomeIcon };
 
 /** What each portal is called. */
 export const PORTAL_NAMES = { recruitment: "ATS", leave: "HRMS", people: "IAM Permissions" } as const;
@@ -36,15 +36,15 @@ export const seesTeamLeave = (me: Me, people: AppData["people"]) =>
   can(me, "leave.requests") || (!!me.id && people.some((p) => p.managerId === me.id || (p.id === me.id && p.leadsTeam)));
 
 const CONFIG = "/leave/config";
-/** The sections of Config & holidays this person may open, the first one at the address of the page itself. */
+/** The list of holidays, which is also the first section of the leave settings. */
+export const HOLIDAYS = CONFIG;
+/** Who changes something in the leave settings. Everyone else only reads the holidays and the leave policy. */
+export const runsLeave = (me: Me) => can(me, "holidays.manage") || seesBalances(me);
+/** The sections of the leave settings this person may open, the first one at the address of the page itself. */
 export const configSections = (me: Me) => [
-  ...(can(me, "holidays.manage") || seesBalances(me) ? [{ id: "holidays", label: "Holidays", href: CONFIG }] : []),
-  ...(seesBalances(me)
-    ? [
-        { id: "policy", label: "Leave policy", href: `${CONFIG}/policy` },
-        { id: "balances", label: "Balances", href: `${CONFIG}/balances` },
-      ]
-    : []),
+  { id: "holidays", label: "Holidays", href: CONFIG },
+  { id: "policy", label: "Leave policy", href: `${CONFIG}/policy` },
+  ...(seesBalances(me) ? [{ id: "balances", label: "Balances", href: `${CONFIG}/balances` }] : []),
 ];
 
 function leaveItems(me: Me, people: AppData["people"]): NavItem[] {
@@ -52,7 +52,9 @@ function leaveItems(me: Me, people: AppData["people"]): NavItem[] {
     { label: "Dashboard", href: "/leave/dashboard", icon: LayoutDashboard },
     { label: "My leave", href: leaveHref("overview"), icon: CalendarIcon, alsoOn: ["/leave/requests"] },
     ...(seesTeamLeave(me, people) ? [{ label: "My team", href: leaveHref("approvals"), icon: Users }] : []),
-    ...(configSections(me).length ? [{ label: "Config & holidays", short: "Config", href: CONFIG, icon: Settings2 }] : []),
+    runsLeave(me)
+      ? { label: "Leave settings", short: "Settings", href: CONFIG, icon: Settings2 }
+      : { label: "Holidays and policy", short: "Holidays", href: CONFIG, icon: Sparkles },
   ];
 }
 
@@ -68,11 +70,12 @@ export const recruitmentSettings = (me: Me) => [
   ...(can(me, "templates.edit") ? [{ label: "Email templates", href: "/recruitment/templates" }] : []),
 ];
 
-/** Only what does not belong to one job. Candidates, calls, interviews and requests are inside each job. */
+/** Only what does not belong to one job. Calls, interviews and requests are inside each job, and Candidates finds someone in any of them. */
 function recruitmentItems(me: Me): NavItem[] {
   const items: NavItem[] = [
     { label: "Overview", href: ATS_HOME, icon: ListChecks },
     { label: "Jobs", href: "/recruitment/jobs", icon: BriefcaseIcon, alsoOn: ["/recruitment/applications", "/recruitment/interviews"] },
+    { label: "Candidates", href: "/recruitment/candidates", icon: UserSearch },
   ];
   const settings = recruitmentSettings(me).map((page) => page.href);
   if (settings.length) items.push({ label: "Settings", href: settings[0], icon: Settings2, alsoOn: settings });

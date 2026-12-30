@@ -219,7 +219,7 @@ export const loadTeamHistory = async () => {
 };
 export const loadApprovals = (status: LeaveStatus) => all<Leave>(`${BASE}/leave/approvals`, { status });
 export const loadRequest = (id: string) => api.get<LeaveDetail>(`${BASE}/leave/requests/${id}`);
-/** The Accept button of an email. The key in its link proves that the email was sent to this approver. */
+/** The Approve button of an email. The key in its link proves that the email was sent to this approver. */
 export const acceptFromEmail = (id: string, key: string) => api.post(`${BASE}/leave/approvals/${id}/accept-from-email`, { key });
 export const loadApproval = (id: string) => api.get<LeaveDetail>(`${BASE}/leave/approvals/${id}`);
 

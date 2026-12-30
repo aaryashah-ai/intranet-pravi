@@ -173,12 +173,16 @@
   opacity: 0.3;
   cursor: default;
 }
-.pv-write .tools .enlarge {
+.pv-write .tools > .ends {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+}
+.pv-write .tools .named {
   display: flex;
   gap: 6px;
   align-items: center;
   width: auto;
-  margin-left: auto;
   padding: 0 10px;
   font-size: 13px;
   font-weight: 600;
@@ -195,6 +199,118 @@
   font-size: 14.5px;
   line-height: 1.55;
   outline: none !important;
+}
+/* a variable in an email */
+.pv-var {
+  display: inline-block;
+  padding: 0 7px;
+  font-size: 0.93em;
+  line-height: 1.5;
+  color: var(--blue-deep);
+  background: var(--blue-pale);
+  border: 1px solid color-mix(in oklab, var(--blue) 24%, transparent);
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.pv-var.own {
+  color: #8a3d08;
+  background: color-mix(in oklab, var(--orange-pale) 60%, #fff);
+  border-color: color-mix(in oklab, var(--orange) 40%, transparent);
+}
+.pv-var.ProseMirror-selectednode {
+  outline: 2px solid var(--blue);
+}
+.pv-vars {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  gap: 12px;
+  width: 320px;
+  max-width: calc(100vw - 16px);
+  padding: 12px;
+  font: 400 13px/1.45 var(--sans);
+  color: var(--soft);
+  background: #fff;
+  border-radius: 14px;
+}
+.pv-vars input {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  outline: none;
+}
+.pv-vars input:focus {
+  border-color: var(--blue);
+}
+.pv-vars section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.pv-vars h4 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  font: 600 12.5px/1.4 var(--sans);
+}
+.pv-vars h4 svg {
+  width: 13px;
+  height: 13px;
+}
+.pv-vars .pv-var {
+  padding: 4px 11px;
+  font-size: 13.5px;
+  font-weight: 500;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.pv-vars .pv-var:is(:hover, :focus-visible, [data-at]) {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+/* one line, for the subject of an email */
+.pv-line {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  background: #fff;
+  border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent);
+  border-radius: 10px;
+}
+.pv-line:focus-within {
+  border-color: color-mix(in oklab, var(--ink) 40%, transparent);
+}
+.pv-line > div {
+  flex: 1;
+  min-width: 0;
+}
+.pv-line [contenteditable="true"] {
+  padding: 6px 12px;
+  font-size: 14px;
+  line-height: 24px;
+  outline: none !important;
+}
+.pv-line > button {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  width: 38px;
+  color: var(--blue);
+  border-left: 1px solid var(--rule);
+  border-radius: 0 9px 9px 0;
+  cursor: pointer;
+}
+.pv-line > button:is(:hover, :focus-visible) {
+  background: var(--paper);
+}
+.pv-write.short .page,
+.pv-write.short .page > [contenteditable] {
+  min-height: 72px;
 }
 /* the same box in the middle of the screen */
 .pv-large {

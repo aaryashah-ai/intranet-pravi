@@ -1,5 +1,6 @@
 import { Download } from "lucide-react";
 import type { ReactNode } from "react";
+import { Markdown } from "@/shared/ui/markdown";
 import { Panel } from "@/shared/ui/panel";
 import { CALL_RESULTS } from "@/shared/config/options";
 import { resumeUrl, type CallOut, type CandidateFile, type ResumeFile } from "@/shared/api/recruitment";
@@ -51,7 +52,7 @@ export function Calls({ calls }: { calls: CallOut[] }) {
               ["Relocation", call.willing_to_relocate === null ? null : call.willing_to_relocate ? "Willing to relocate" : "Not willing"],
               ["Reason to move", call.reason_for_moving],
               ["Other offers", call.other_offers],
-              ["Notes", call.notes && <span className="whitespace-pre-wrap">{call.notes}</span>],
+              ["Notes", call.notes && <Markdown text={call.notes} />],
             ]}
           />
         </Entry>
