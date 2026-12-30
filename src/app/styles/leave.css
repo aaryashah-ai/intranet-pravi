@@ -535,6 +535,23 @@
 .lt .chosen {
   background: color-mix(in srgb, var(--bar) 45%, #fff);
 }
+.lt .opens {
+  cursor: pointer;
+}
+.lt .opens:hover {
+  background: #fffaf0;
+}
+.lt th button {
+  font: inherit;
+  color: inherit;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.lt .opens:hover th button {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .lt .faded {
   opacity: 0.35;
 }

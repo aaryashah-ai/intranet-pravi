@@ -76,14 +76,14 @@ export function TeamLeave({ toApprove, reload }: { toApprove: Leave[]; reload: (
       ) : (
         <div className="leave-fill">
           {view === "history" ? (
-            <HistoryTable names={names} chosen={chosen} toApprove={waiting} only={team === ALL_TEAMS ? undefined : inTeam} onChanged={reload} />
+            <HistoryTable names={names} chosen={chosen} onChoose={setChosen} toApprove={waiting} only={team === ALL_TEAMS ? undefined : inTeam} onChanged={reload} />
           ) : view === "table" ? (
             <LeaveTable {...shared} toApprove={waiting} onChanged={reload} />
           ) : (
             <LeaveCalendar team {...shared} />
           )}
           <div className="leave-side">
-            <Members month={month} people={people} feed={feed} failed={!!error} chosen={chosen} onChoose={setChosen} />
+            <Members month={month} people={people} feed={feed} failed={!!error} chosen={chosen} onChoose={setChosen} single={view === "history"} />
           </div>
         </div>
       )}
@@ -98,16 +98,21 @@ interface MembersProps {
   failed: boolean;
   chosen: string[];
   onChoose: (ids: string[]) => void;
+  /** Choosing someone replaces who was chosen before. */
+  single: boolean;
 }
 
-/** Everyone in the team. Choosing people highlights their leave, choosing someone again takes them out. */
-function Members({ month, people, feed, failed, chosen, onChoose }: MembersProps) {
+/** Everyone in the team. Choosing people highlights their leave, or opens the history of one. Choosing someone again takes them out. */
+function Members({ month, people, feed, failed, chosen, onChoose, single }: MembersProps) {
   const toneOf = usePersonTone();
   const [query, setQuery] = useState("");
   const words = query.trim().toLowerCase();
   const found = people?.filter((p) => p.employee_name.toLowerCase().includes(words));
 
-  const toggle = (id: string) => onChoose(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]);
+  const toggle = (id: string) => {
+    if (single) onChoose(chosen.length === 1 && chosen[0] === id ? [] : [id]);
+    else onChoose(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]);
+  };
   /** What the person has in this month, in a few words. */
   const away = (id: string) => {
     if (!feed) return "";
