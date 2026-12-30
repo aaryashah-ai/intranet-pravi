@@ -120,6 +120,18 @@ export interface Access {
   status: "pending" | "granted" | "declined" | "withdrawn";
 }
 
+/** An email about an interview. Only people who see every interview get these. */
+export interface InterviewEmail {
+  id: string;
+  kind: "scheduled" | "rescheduled" | "cancelled";
+  /** A name, or "Candidate". */
+  recipient: string;
+  status: "queued" | "sent" | "failed";
+  error: string | null;
+  sent_at: string | null;
+  can_resend: boolean;
+}
+
 /** One booked interview. Cancelled ones are left out. */
 export interface Round {
   id: string;
@@ -134,6 +146,7 @@ export interface Round {
   /** The backend refuses a change made against an older revision. */
   revision: number;
   invite: "pending" | "synced" | "failed";
+  emails: InterviewEmail[];
   /** The form as it was when the interview was booked. */
   questions: Question[];
   /** null until the interviewer says whether it happened. */

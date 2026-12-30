@@ -15,6 +15,7 @@ import type { Candidate, Round } from "@/shared/lib/types";
 import { useApp } from "@/shared/store/app-store";
 import { RoundBadge } from "./badges";
 import { Facts } from "./facts";
+import { InterviewEmails } from "./interview-emails";
 import { RoundActions } from "./round-actions";
 
 /** Every interview round of one candidate with its feedback. The round they wait for comes last. */
@@ -81,6 +82,7 @@ function RoundDetails({ candidate, round }: { candidate: Candidate; round: Round
             ),
           ],
           ["Invitation", round.invite === "failed" && staff && <span className="text-(--st-danger)">Did not go out</span>],
+          ["Emails", round.emails.length > 0 && <InterviewEmails candidate={candidate} round={round} />],
           ["Not needed", skip?.status === "excused" && skip.reason],
           ["Also open to", shared.length > 0 && namesOf(shared)],
         ]}

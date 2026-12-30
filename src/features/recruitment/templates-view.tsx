@@ -15,6 +15,7 @@ import { createTemplate, isKind, loadTemplates, updateTemplate, type Template, t
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
+import { AutomaticEmails } from "./automatic-emails";
 import { SettingsTabs } from "./settings-tabs";
 
 const KINDS: { value: TemplateKind; label: string }[] = [
@@ -30,13 +31,16 @@ export function TemplatesView() {
   const edit = (template?: Template) => openDialog(<TemplateDialog template={template} onSaved={reload} />);
   return (
     <>
-      <PageHeader title="Email templates" note="Wording HR starts from when they write to a candidate.">
+      <PageHeader title="Email templates" note="Emails that go out by themselves, and wording HR starts from when they write to a candidate.">
         <Button variant="primary" onClick={() => edit()}>
           <Plus className="size-4" />
           New template
         </Button>
       </PageHeader>
       <SettingsTabs />
+      <div className="mb-7">
+        <AutomaticEmails />
+      </div>
       {!templates ? (
         <LoadState error={error} onRetry={reload} />
       ) : templates.length ? (

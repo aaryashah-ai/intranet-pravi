@@ -107,7 +107,7 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
           <p className="text-[13px] text-foreground/55">
             {provider === "in_person" ? "In person" : `On ${MEETING_NAMES[provider]}`}
             {moving ? "" : `, as ${nameOf(panel[0] ?? "")} prefers`}. The
-            candidate and the interviewers get a calendar invitation.
+            candidate, the interviewers and HR get an email, and it is put in their calendars.
           </p>
         ) : null}
         {moving ? <TextAreaField label="Why does it change?" rows={2} value={reason} onChange={setReason} /> : null}
