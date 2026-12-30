@@ -21,7 +21,7 @@ export function useDecide(leave: Leave, onChanged: () => Promise<void>) {
   const name = leave.employee_name ?? "";
   const dates = leaveDates(leave);
   const withdrawal = asksToWithdraw(leave) ? leave.withdrawal : null;
-  const what = withdrawal ? `the withdrawal of ${name}'s leave` : `the leave of ${name}`;
+  const what = withdrawal ? `the cancellation of ${name}'s leave` : `the leave of ${name}`;
 
   const approve = () =>
     void run(
@@ -30,7 +30,7 @@ export function useDecide(leave: Leave, onChanged: () => Promise<void>) {
         await onChanged();
         void checkNotifications();
       },
-      withdrawal ? "Leave withdrawn" : "Leave approved",
+      withdrawal ? "Leave cancelled" : "Leave approved",
     );
   // the days all come back, so the approver has to know whether they were worked
   const askFirst = () =>
@@ -38,22 +38,22 @@ export function useDecide(leave: Leave, onChanged: () => Promise<void>) {
       <ConfirmDialog
         title={`Did ${name} work on these days?`}
         note={`This leave, ${dates}, has already started. Approving takes back all of it: ${leaveDays(leave).toLowerCase()}.`}
-        confirmLabel="Yes, withdraw it"
+        confirmLabel="Yes, cancel it"
         onConfirm={approve}
       />,
     );
   const reject = () =>
     openDialog(
       <ReasonDialog
-        title={withdrawal ? "Reject this withdrawal?" : "Reject this leave?"}
+        title={withdrawal ? "Reject this cancellation?" : "Reject this leave?"}
         note={
           withdrawal
             ? `${name} keeps the leave, ${dates}. They can read your reason.`
             : `${name} asked for ${leaveDays(leave).toLowerCase()}, ${dates}. They can read your reason.`
         }
         label="Reason"
-        submitLabel={withdrawal ? "Reject withdrawal" : "Reject leave"}
-        done={withdrawal ? "Withdrawal rejected" : "Leave rejected"}
+        submitLabel={withdrawal ? "Reject cancellation" : "Reject leave"}
+        done={withdrawal ? "Cancellation rejected" : "Leave rejected"}
         onSave={async (reason) => {
           await (withdrawal ? rejectWithdrawal(withdrawal.id, reason) : rejectLeave(leave.id, reason));
           await onChanged();

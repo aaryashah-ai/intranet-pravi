@@ -140,7 +140,7 @@ export interface TreePerson {
 export interface AccountDetail extends Account {
   permissions: string[];
 }
-export interface WorkDetails extends Partial<Pick<PersonalDetails, "date_of_birth" | "wedding_date" | "blood_group" | "emergency_contact_name" | "emergency_contact_phone">> {
+export interface WorkDetails extends Partial<Pick<PersonalDetails, "date_of_birth" | "wedding_date" | "blood_group" | "emergency_contact_name" | "emergency_contact_phone" | "phone" | "personal_email">> {
   job_title: string;
   joined_on: string;
   left_on?: string | null;
@@ -180,6 +180,8 @@ export const createAccount = (values: {
   custom_role_id: string | null;
   permissions: Record<string, boolean>;
   employee: WorkDetails;
+  /** The application of the candidate who joined. */
+  application_id: string | null;
 }) => api.post<AccountDetail>(`${BASE}/users/`, values);
 export const updateAccount = (id: string, values: { name?: string; role?: AccountRole; custom_role_id?: string | null; permissions?: Record<string, boolean> }) =>
   api.patch<AccountDetail>(`${BASE}/users/${id}/`, values);

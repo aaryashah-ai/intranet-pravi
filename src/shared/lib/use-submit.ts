@@ -18,17 +18,20 @@ export function useSubmit() {
     return last.current.id;
   };
 
+  /** true when it worked. */
   const submit = async (work: () => Promise<unknown>, done?: string) => {
-    if (busy) return;
+    if (busy) return false;
     setBusy(true);
     setError("");
     try {
       await work();
       openDialog(null);
       if (done) toast(done);
+      return true;
     } catch (problem) {
       setError(errorText(problem));
       setBusy(false);
+      return false;
     }
   };
   return { busy, error, setError, submit, requestId };
