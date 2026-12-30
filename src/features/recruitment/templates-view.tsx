@@ -8,6 +8,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { TextField } from "@/shared/ui/field";
 import { LoadState } from "@/shared/ui/load-state";
 import { FormattedField } from "@/shared/ui/markdown-field";
+import { SubjectField } from "@/shared/ui/subject-field";
 import { PageHeader } from "@/shared/ui/page-header";
 import { Panel } from "@/shared/ui/panel";
 import { SelectField } from "@/shared/ui/select";
@@ -115,13 +116,13 @@ function TemplateDialog({ template, onSaved }: { template?: Template; onSaved: (
   return (
     <Dialog
       title={template ? "Edit template" : "New template"}
-      note="{{candidate_name}} and {{job_title}} are filled in for each candidate."
+      note={'Coloured tags are filled in for each email. Type "/" to add one.'}
     >
       <DialogForm submitLabel="Save template" error={error} busy={busy} onSubmit={save}>
         {template ? null : <SelectField label="For" value={kind} onChange={(value) => setKind(value as TemplateKind)} options={KINDS} />}
         <TextField label="Name (only your team sees it)" value={name} onChange={setName} />
-        <TextField label="Subject" value={subject} onChange={setSubject} />
-        <FormattedField label="Message" value={body} onChange={setBody} />
+        <SubjectField canInsert label="Subject" value={subject} onChange={setSubject} />
+        <FormattedField variables="insert" label="Message" value={body} onChange={setBody} />
       </DialogForm>
     </Dialog>
   );

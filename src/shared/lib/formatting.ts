@@ -16,8 +16,9 @@ function withTags(nodes: Node[]): Node[] {
   for (const node of nodes) {
     const [, end, name = ""] = (node.type === "html" && TAG.exec(node.value ?? "")) || [];
     const tag = name.toLowerCase();
-    if (!tag) now.push(node.children ? { ...node, children: withTags(node.children) } : node);
-    else if (tag === "br") now.push({ type: "break" });
+    // our own, because markdown adds a second new line after its break
+    if (tag === "br" || node.type === "break") now.push({ type: "br", data: { hName: "br" } });
+    else if (!tag) now.push(node.children ? { ...node, children: withTags(node.children) } : node);
     else if (!end) {
       open.push({ name: tag, before: now });
       now = [];
