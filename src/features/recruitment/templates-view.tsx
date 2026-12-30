@@ -5,8 +5,9 @@ import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
 import { EmptyState } from "@/shared/ui/empty-state";
-import { TextAreaField, TextField } from "@/shared/ui/field";
+import { TextField } from "@/shared/ui/field";
 import { LoadState } from "@/shared/ui/load-state";
+import { FormattedField } from "@/shared/ui/markdown-field";
 import { PageHeader } from "@/shared/ui/page-header";
 import { Panel } from "@/shared/ui/panel";
 import { SelectField } from "@/shared/ui/select";
@@ -120,7 +121,7 @@ function TemplateDialog({ template, onSaved }: { template?: Template; onSaved: (
         {template ? null : <SelectField label="For" value={kind} onChange={(value) => setKind(value as TemplateKind)} options={KINDS} />}
         <TextField label="Name (only your team sees it)" value={name} onChange={setName} />
         <TextField label="Subject" value={subject} onChange={setSubject} />
-        <TextAreaField label="Message" rows={10} value={body} onChange={setBody} />
+        <FormattedField label="Message" value={body} onChange={setBody} />
       </DialogForm>
     </Dialog>
   );

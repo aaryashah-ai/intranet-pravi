@@ -20,6 +20,7 @@ import type {
   Todo,
   TodoKind,
 } from "../lib/types";
+import { asPlain } from "../lib/formatting";
 import { api, ApiError, eachOf, everyPage, newRequestId, orElse } from "./client";
 
 const BASE = "/api/v1/recruitment";
@@ -671,11 +672,13 @@ export type TemplateKind = "offer" | "candidate_rejection" | "candidate_on_hold"
 export const isKind = (template: Template, kind: TemplateKind) => template.key.startsWith(kind);
 export const createTemplate = (kind: TemplateKind, t: Pick<Template, "name" | "subject" | "body">) =>
   api.post(`${BASE}/email-templates/`, { ...t, key: `${kind}_${newRequestId().slice(0, 8)}` });
-/** Puts a candidate's details into a template. The backend does the same when it sends one. */
-export function filled(text: string, candidate: Candidate) {
+/** Puts a candidate's details into the subject of a template. The backend does the same when it sends one. */
+export function filled(text: string, candidate: Candidate, write = (value: string) => value) {
   const values: Record<string, string> = { candidate_name: candidate.name, job_title: candidate.jobTitle };
-  return text.replace(/{{\s*([a-z_]+)\s*}}/g, (all, key: string) => values[key] ?? all);
+  return text.replace(/{{\s*([a-z_]+)\s*}}/g, (all, key: string) => (key in values ? write(values[key]) : all));
 }
+/** The same for the message, which has formatting. */
+export const filledBody = (text: string, candidate: Candidate) => filled(text, candidate, asPlain);
 export const updateTemplate = (id: string, t: Partial<Pick<Template, "name" | "subject" | "body" | "is_active">>) =>
   api.patch(`${BASE}/email-templates/${id}/`, t);
 /** Emails about where someone stands. The offer email is written in its own window. */

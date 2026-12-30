@@ -784,6 +784,9 @@
 .pv-md ul ul {
   list-style: circle;
 }
+.pv-md ul ul ul {
+  list-style: square;
+}
 .pv-md :is(h1, h2, h3, h4, strong) {
   font-size: inherit;
   font-weight: 700;

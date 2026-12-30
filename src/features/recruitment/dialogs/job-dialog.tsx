@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Checkbox } from "@/shared/ui/controls";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
-import { TextAreaField, TextField } from "@/shared/ui/field";
+import { TextField } from "@/shared/ui/field";
+import { FormattedField } from "@/shared/ui/markdown-field";
 import { SelectField } from "@/shared/ui/select";
 import { JOB_STATUSES } from "@/shared/config/options";
 import { createJob, PLATFORM_NAMES, updateJob } from "@/shared/api/recruitment";
@@ -103,7 +104,7 @@ export function JobDialog({ job, again }: JobDialogProps) {
             />
           ) : null}
         </div>
-        <TextAreaField label="Job description" rows={7} value={description} onChange={setDescription} />
+        <FormattedField label="Job description" value={description} onChange={setDescription} />
         {job ? null : (
           <fieldset>
             <legend className="mb-2 text-[13px] font-medium">Where will it be posted?</legend>

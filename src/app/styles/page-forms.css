@@ -196,6 +196,10 @@
   line-height: 1.55;
   outline: none !important;
 }
+.pv-write.short .page,
+.pv-write.short .page > [contenteditable] {
+  min-height: 72px;
+}
 /* the same box in the middle of the screen */
 .pv-large {
   position: fixed;

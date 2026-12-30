@@ -1,10 +1,12 @@
 import ReactMarkdown from "react-markdown";
+import { keepEmptyLines, readTags } from "@/shared/lib/formatting";
 
-/** Text written with markdown. Raw HTML is ignored, and pictures are left out because they load from other sites. */
+/** Text written with MarkdownField. Other HTML is ignored, and pictures are left out because they load from other sites. */
 export function Markdown({ text }: { text: string }) {
   return (
     <div className="pv-md">
       <ReactMarkdown
+        remarkPlugins={[readTags]}
         disallowedElements={["img"]}
         components={{
           a: ({ href, children }) => (
@@ -14,7 +16,7 @@ export function Markdown({ text }: { text: string }) {
           ),
         }}
       >
-        {text}
+        {keepEmptyLines(text)}
       </ReactMarkdown>
     </div>
   );

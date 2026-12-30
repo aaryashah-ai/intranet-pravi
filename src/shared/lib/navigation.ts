@@ -22,7 +22,7 @@ export function areaOf(pathname: string): Area {
   return AREAS.find((area) => area === first) ?? "home";
 }
 
-export const HOME_ITEM: NavItem = { label: "Main menu", href: "/", icon: HomeIcon };
+export const HOME_ITEM: NavItem = { label: "Main Menu", href: "/", icon: HomeIcon };
 
 /** What each portal is called. */
 export const PORTAL_NAMES = { recruitment: "ATS", leave: "HRMS", people: "IAM Permissions" } as const;
