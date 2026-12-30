@@ -59,7 +59,7 @@ export function LeavePage({ view }: { view: string }) {
   const later = `Without an answer in ${value?.policy.escalate_after_days ?? 2} working days it moves to HR.`;
   const approver = value?.approver;
   const note = isTeam
-    ? decides ? `Approve or reject. ${later}` : ""
+    ? ""
     : approver && !approver.employee_id
       ? "Your leave needs no approval. It comes off your balance as soon as you add it."
       : approver?.with_hr

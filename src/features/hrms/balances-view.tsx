@@ -12,7 +12,7 @@ import { PillGroup } from "@/shared/ui/pill-group";
 import { SearchField } from "@/shared/ui/search-field";
 import { SelectField } from "@/shared/ui/select";
 import { MUTED } from "@/shared/ui/styles";
-import { can } from "@/shared/lib/access";
+import { can, isSuperAdmin } from "@/shared/lib/access";
 import { correctBalance, creditSpecialDay, loadBalance, loadBalances, loadLedger, ORDINARY, type LedgerEntry, type SpecialDay, type SpecialLeave, type TypeBalance } from "@/shared/api/leave";
 import { cn } from "@/shared/lib/cn";
 import { dayOf, formatDay, formatNumber, plural, withInitials } from "@/shared/lib/format";
@@ -101,7 +101,7 @@ export function BalancesView() {
                   ))}
                   {manage ? (
                     <td className="lb-change">
-                      {r.employee_id === me.id ? (
+                      {r.employee_id === me.id && !isSuperAdmin(me) ? (
                         <small>Someone else changes yours</small>
                       ) : (
                         WAYS.map(({ value: way, short, icon: Icon }) => (
@@ -133,8 +133,9 @@ export function BalancesView() {
 /** One person's balance, with every entry behind it. HR adds and removes days here. */
 export function PersonBalance({ id }: { id: string }) {
   const { me, openDialog, run } = useApp();
-  // nobody changes their own balance
-  const mayChange = can(me, "leave.manage") && id !== me.id;
+  // only super admins change their own balance, and nobody credits their own birthday
+  const mayCreditDay = can(me, "leave.manage") && id !== me.id;
+  const mayChange = mayCreditDay || (id === me.id && isSuperAdmin(me));
   const { value, error, reload } = useLoaded(id, async () => {
     const [balance, entries] = await Promise.all([loadBalance(id), loadLedger(id)]);
     return { balance, entries };
@@ -159,7 +160,7 @@ export function PersonBalance({ id }: { id: string }) {
       <Balance balance={balance} />
       <Panel
         title="Every change"
-        description={id === me.id && can(me, "leave.manage") ? "Someone else in HR adds or removes your days." : undefined}
+        description={id === me.id && can(me, "leave.manage") && !mayChange ? "Someone else in HR adds or removes your days." : undefined}
         action={
           manage ? <Button onClick={() => openDialog(<CorrectionDialog id={id} balance={balance} onSaved={reload} />)}>Credit or remove days</Button> : null
         }
@@ -191,7 +192,7 @@ export function PersonBalance({ id }: { id: string }) {
           <Panel title="Birthday and wedding anniversary" description="Credited by themselves when they are still to come. They do not use the balance.">
             {special.map(([kind, leave]) => (
               <PanelRow key={kind} label={SPECIAL_DAYS[kind]} description={aboutDay(leave)}>
-                {mayChange && leave.status === "not_credited" ? <Button onClick={() => credit(kind)}>Credit the day</Button> : null}
+                {mayCreditDay && leave.status === "not_credited" ? <Button onClick={() => credit(kind)}>Credit the day</Button> : null}
               </PanelRow>
             ))}
           </Panel>

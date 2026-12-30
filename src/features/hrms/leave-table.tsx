@@ -6,6 +6,7 @@ import { dayOf, formatDay, formatNumber, plural, today } from "@/shared/lib/form
 import { monthName, monthOf } from "@/shared/lib/month";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
+import { FOCUS_RING } from "@/shared/ui/styles";
 import { Tag } from "@/shared/ui/tag";
 import { usePersonTone, type LeaveCalendarProps } from "./leave-calendar";
 import { DecideButtons } from "./leave-decide";
@@ -46,12 +47,14 @@ interface RowsProps {
   past?: boolean;
   /** All rows are about one person, who is named above the table. */
   unnamed?: boolean;
+  /** Opens one person, from their name or anywhere else on the row. */
+  onOpen?: (employeeId: string) => void;
   /** Said above the rows that follow the waiting ones, when there are any. */
   rest?: string;
 }
 
 /** One line for each leave, birthday and anniversary. What waits for this person has Approve and Reject on its line. */
-function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = false, unnamed = false, rest }: RowsProps) {
+function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = false, unnamed = false, onOpen, rest }: RowsProps) {
   const toneOf = usePersonTone();
   const dayName = (day: string) => formatDay(day) + (past ? ` ${day.slice(0, 4)}` : "");
   const waiting = new Map(toApprove.map((l) => [l.id, l]));
@@ -91,9 +94,26 @@ function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = fa
                 {rest && asked && i === asked ? heading(rest) : null}
                 <tr
                   data-person={toneOf(r.employee_id)}
-                  className={cn(chosen.length && (chosen.includes(r.employee_id) ? "chosen" : "faded"))}
+                  className={cn(chosen.length && (chosen.includes(r.employee_id) ? "chosen" : "faded"), onOpen && "opens")}
+                  onClick={
+                    onOpen &&
+                    ((event) => {
+                      // the documents and the answers on a row have their own buttons
+                      if (!(event.target as Element).closest("a, button")) onOpen(r.employee_id);
+                    })
+                  }
                 >
-                  {unnamed ? null : <th scope="row">{r.employee_name}</th>}
+                  {unnamed ? null : (
+                    <th scope="row">
+                      {onOpen ? (
+                        <button type="button" className={FOCUS_RING} title={`Leave history of ${r.employee_name}`} onClick={() => onOpen(r.employee_id)}>
+                          {r.employee_name}
+                        </button>
+                      ) : (
+                        r.employee_name
+                      )}
+                    </th>
+                  )}
                   <td>
                     {r.special ? SPECIAL_DAYS[r.special] : withdrawing ? `Cancel ${r.leave_type_name ?? "leave"}` : leaveName(r)}
                     {reason ? <small title={reason}>{reason}</small> : null}
@@ -176,12 +196,13 @@ export function LeaveTable({ month, onMonth, feed, error, chosen, ...rest }: Lea
 interface HistoryProps extends TableProps {
   names: string[];
   chosen: string[];
+  onChoose: (ids: string[]) => void;
   /** The people of the team that is shown. Without it everyone is. */
   only?: Set<string>;
 }
 
-/** All leave the chosen people ever asked for, whatever became of it. With no one chosen it is the whole team's. */
-export function HistoryTable({ names, chosen, only, toApprove, onChanged }: HistoryProps) {
+/** All leave the chosen people ever asked for, whatever became of it. With no one chosen it is the whole team's, and a row opens its person. */
+export function HistoryTable({ names, chosen, onChoose, only, toApprove, onChanged }: HistoryProps) {
   const { value, error } = useLoaded(`history ${stampOf(toApprove)}`, loadTeamHistory);
   // some people decide for others than their own team
   const others = toApprove.filter((l) => !value?.some((v) => v.id === l.id));
@@ -192,12 +213,29 @@ export function HistoryTable({ names, chosen, only, toApprove, onChanged }: Hist
     // these days are credited ahead, and those are not history yet
     .filter((l) => !l.special || l.from_day <= today())
     .sort((a, b) => b.from_day.localeCompare(a.from_day));
+  // someone outside the team is only known from their request
+  const shown = names.length || !chosen.length ? names : [...new Set(rows?.map((r) => r.employee_name))];
   return (
     <section className="lc lc-rows" aria-label="Leave history">
       <div className="lc-head">
-        <h2 aria-live="polite">{names.length ? `Leave history of ${names.join(", ")}` : "Leave history of the team"}</h2>
+        <h2 aria-live="polite">{shown.length ? `Leave history of ${shown.join(", ")}` : "Leave history of the team"}</h2>
+        {chosen.length ? (
+          <button type="button" className="pv-link text-[13.5px]" onClick={() => onChoose([])}>
+            ← Whole team
+          </button>
+        ) : null}
       </div>
-      <Rows past unnamed={chosen.length === 1} rows={rows} error={error} empty="No leave yet." toApprove={toApprove} onChanged={onChanged} />
+      <Rows
+        key={chosen.join()} // starts at the top again
+        past
+        unnamed={chosen.length === 1}
+        onOpen={chosen.length === 1 ? undefined : (id) => onChoose([id])}
+        rows={rows}
+        error={error}
+        empty="No leave yet."
+        toApprove={toApprove}
+        onChanged={onChanged}
+      />
     </section>
   );
 }
