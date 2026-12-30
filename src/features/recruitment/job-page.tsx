@@ -1,124 +1,252 @@
 "use client";
 
+import { ChevronDown, Ellipsis } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
+import { MenuButton } from "@/shared/ui/menu-button";
 import { JOB_STATUSES } from "@/shared/config/options";
 import { can, isStaff } from "@/shared/lib/access";
 import { useOpenCandidate } from "@/shared/lib/candidate-panel";
 import { nameOf } from "@/shared/lib/people";
 import { candidatesForJob } from "@/shared/lib/selectors";
 import {
-  ALL_STAGES,
+  APPLICANTS,
+  applicantsOf,
   candidatesAt,
+  candidatesIn,
+  candidatesInRound,
+  firstPlace,
+  isLookBack,
+  jobDates,
   jobHref,
-  ROUNDS,
-  stageSummaries,
-  type JobStage,
+  NOT_SELECTED,
+  placeFrom,
+  placesIn,
+  roundsOf,
+  samePlace,
+  STAGES,
+  stageOf,
+  tabLabel,
+  todoAt,
+  versionsOf,
+  type Place,
 } from "@/shared/lib/stages";
+import type { Candidate, Job } from "@/shared/lib/types";
 import { useApp } from "@/shared/store/app-store";
 import { CandidateList } from "./candidate-list";
 import { CandidatePanel } from "./candidate-panel";
 import { ImportDialog } from "./dialogs/import-dialog";
 import { JobDialog } from "./dialogs/job-dialog";
+import { Facts } from "./facts";
 import { PostingChips } from "./posting-chips";
 
-function emptyText(stageId: string, stages: JobStage[]) {
-  if (stageId === ALL_STAGES) return "Nobody has applied yet.";
-  if (stageId === ROUNDS) return "Nobody is in an interview round right now.";
-  return `Nobody is at ${stages.find((s) => s.id === stageId)!.label} right now.`;
-}
+const [APPLICATION] = STAGES;
+const byWaiting = (a: Candidate, b: Candidate) => a.stepSince.localeCompare(b.stepSince);
 
-/** One job: its stages across the top, then the candidates at the chosen stage. */
-export function JobPage({ jobId, stage }: { jobId: string; stage: string }) {
-  const { data, me, openDialog } = useApp();
+/** One version of a job: six stages on top, the steps of the open stage under them, then the people. */
+export function JobPage({ jobId, place: placeId }: { jobId: string; place?: string }) {
+  const { data } = useApp();
   const router = useRouter();
   const openId = useOpenCandidate();
-  const mayEdit = can(me, "jobs.manage");
   const job = data.jobs.find((j) => j.id === jobId);
-  const stages = job ? stageSummaries(data, me, job) : [];
-  const isKnown = stage === ALL_STAGES || stages.some((s) => s.id === stage);
+  const people = candidatesForJob(data, jobId);
+  const everyone = placeId === APPLICANTS;
+  // chosen when the page opens, so that finishing the last person on a tab does not lead to another one
+  const address = jobHref(jobId) + (placeId ?? "");
+  const choose = () => {
+    const asked = placeId && !everyone ? placeFrom(placeId) : null;
+    return {
+      address,
+      place: everyone ? null : (asked ?? firstPlace(data, jobId)),
+      // an old link, or a round nobody has reached
+      isUnknown: !!placeId && !everyone && (!asked || (asked.round ?? 1) > roundsOf(people).length),
+    };
+  };
+  const [tab, setTab] = useState(choose);
+  if (tab.address !== address) setTab(choose());
+  const { place, isUnknown } = tab;
 
   useEffect(() => {
     if (!job) router.replace("/recruitment/jobs");
-    else if (!isKnown) router.replace(jobHref(job.id));
-  }, [job, isKnown, router]);
-  if (!job || !isKnown) return null;
+    else if (isUnknown) router.replace(jobHref(jobId));
+  }, [job, jobId, isUnknown, router]);
+  if (!job || isUnknown) return null;
 
-  const everyone = candidatesForJob(data, job.id);
-  const open = everyone.find((c) => c.id === openId);
-  const facts = [
-    [job.department, job.location].filter(Boolean).join(", "),
-    job.managerId ? `Hiring manager: ${nameOf(job.managerId)}` : "",
-    job.status === "open" ? "" : (JOB_STATUSES.find((s) => s.value === job.status)?.label ?? ""),
-  ];
-
+  const shown = place ? candidatesAt(people, place).sort(byWaiting) : applicantsOf(people);
+  // they are still in screening, but whoever schedules round 1 wants to know who is on the way
+  const onTheWay =
+    place?.step === "schedule_pending" && place.round === 1 ? candidatesAt(people, { step: "approval_pending", round: null }) : [];
+  const open = people.find((c) => c.id === openId);
   return (
     <>
-      <div className="pv-jobtop">
-        <Link href="/recruitment/jobs" className="pv-back">
-          ← All jobs
-        </Link>
-        <div>
-          <div>
-            <h1>{job.title}</h1>
-            <p>{facts.filter(Boolean).join(" · ")}</p>
-          </div>
-          {mayEdit ? (
-            <div className="acts">
-              <PostingChips job={job} />
-              <Button onClick={() => openDialog(<JobDialog job={job} />)}>Edit job</Button>
-              {isStaff(me) ? <Button onClick={() => openDialog(<ImportDialog job={job} />)}>Import candidates</Button> : null}
-            </div>
-          ) : null}
-        </div>
-      </div>
-      <StageTabs
-        jobId={job.id}
-        current={stage}
-        stages={[{ id: ALL_STAGES, label: "Everyone", count: everyone.length, todo: null }, ...stages]}
-      />
+      <JobHeader job={job} people={people} />
+      <StageTiles jobId={jobId} people={people} place={place} />
+      <StepTabs jobId={jobId} people={people} place={place} />
       <CandidateList
-        key={stage}
-        stage={stage}
-        candidates={stage === ALL_STAGES ? everyone : candidatesAt(everyone, stage)}
-        empty={emptyText(stage, stages)}
+        key={place ? jobHref(jobId, place) : APPLICANTS}
+        candidates={shown}
+        at={place?.step}
+        sameStep={!!place && !isLookBack(place)}
+        // shortlisted people are looked up there and worked on in the tabs after it
+        withActions={!!place && place.step !== "shortlisted"}
+        empty={place ? "Nobody is here right now." : "Nobody has applied yet."}
       />
+      {place?.step === "schedule_pending" && place.round === 1 ? (
+        // only hidden when empty, because the list closes the panel after its last person
+        <section className="mt-7" hidden={!onTheWay.length}>
+          <h2 className="pv-listhead">
+            Waiting for approval <em>{onTheWay.length}</em>
+          </h2>
+          <CandidateList candidates={onTheWay.sort(byWaiting)} at="approval_pending" sameStep empty="" />
+        </section>
+      ) : null}
       <AnimatePresence>{open ? <CandidatePanel candidate={open} /> : null}</AnimatePresence>
     </>
   );
 }
 
-interface StageTabsProps {
-  jobId: string;
-  current: string;
-  stages: (JobStage & { count: number; todo: string | null })[];
+function JobHeader({ job, people }: { job: Job; people: Candidate[] }) {
+  const { data, me, openDialog } = useApp();
+  const router = useRouter();
+  const versions = versionsOf(data.jobs, job).sort((a, b) => b.versionNo - a.versionNo);
+  const lost = candidatesIn(people, NOT_SELECTED).length;
+  const statusOf = ({ status }: Job) => JOB_STATUSES.find((s) => s.value === status)!.label;
+  return (
+    <div className="pv-jobtop">
+      <Link href="/recruitment/jobs" className="pv-back">
+        ← All jobs
+      </Link>
+      <div>
+        <div>
+          <h1>{job.title}</h1>
+          <Facts
+            className="strip"
+            rows={[
+              ["Department", job.department],
+              ["Location", job.location],
+              ["Manager", job.managerId && nameOf(job.managerId)],
+              ["HR", job.hrOwnerId && nameOf(job.hrOwnerId)],
+              [statusOf(job), jobDates(job)],
+            ]}
+          />
+          {lost ? (
+            <p className="lists">
+              <Link href={jobHref(job.id, firstPlace(data, job.id, [NOT_SELECTED]))}>Not selected ({lost})</Link>
+            </p>
+          ) : null}
+        </div>
+        <div className="acts">
+          {versions.length > 1 ? (
+            <MenuButton
+              label={`Version ${job.versionNo}. Open another version`}
+              items={versions.map((v) => ({
+                label: `Version ${v.versionNo}, ${statusOf(v).toLowerCase()}, ${jobDates(v).replace("From", "from")}`,
+                onClick: () => router.push(jobHref(v.id)),
+              }))}
+            >
+              Version {job.versionNo}
+              <ChevronDown className="size-4" />
+            </MenuButton>
+          ) : null}
+          {can(me, "jobs.manage") ? (
+            <>
+              <PostingChips job={job} />
+              <Button onClick={() => openDialog(<JobDialog job={job} />)}>Edit job</Button>
+              <MenuButton
+                label="More for this job"
+                items={[
+                  ...(isStaff(me) ? [{ label: "Import candidates", onClick: () => openDialog(<ImportDialog job={job} />) }] : []),
+                  { label: "Open a new version", onClick: () => openDialog(<JobDialog again={versions[0]} />) },
+                ]}
+              >
+                <Ellipsis className="size-4" />
+              </MenuButton>
+            </>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
 }
 
-function StageTabs({ jobId, current, stages }: StageTabsProps) {
-  const strip = useRef<HTMLElement>(null);
-  // on small screens the strip scrolls sideways, so bring the open stage into view
-  useEffect(() => {
-    const tab = strip.current?.querySelector<HTMLElement>("[aria-current]");
-    if (tab && strip.current) strip.current.scrollLeft = tab.offsetLeft - strip.current.clientWidth / 2 + tab.offsetWidth / 2;
-  }, [current]);
+interface StepsProps {
+  jobId: string;
+  people: Candidate[];
+  /** null on the tab with everyone who applied. */
+  place: Place | null;
+}
+
+/** The six stages. An orange dot marks the ones with work for the signed-in person. */
+function StageTiles({ jobId, people, place }: StepsProps) {
+  const { data } = useApp();
   return (
-    <nav ref={strip} aria-label="Stages" className="pv-strip">
-      {stages.map((stage) => (
-        <Link
-          key={stage.id}
-          href={jobHref(jobId, stage.id)}
-          scroll={false}
-          aria-current={stage.id === current ? "page" : undefined}
-          data-empty={stage.count ? undefined : ""}
-        >
-          <strong>{stage.count}</strong>
-          <span>{stage.label}</span>
-          {stage.todo ? <em>{stage.todo}</em> : null}
-        </Link>
-      ))}
+    <nav aria-label="Stages" className="pv-tiles">
+      {STAGES.map((stage) => {
+        const todo = roundsOf(people)
+          .flatMap((round) => (round === 1 || stage.id === "interviews" ? placesIn(stage, round) : []))
+          .reduce((sum, p) => sum + todoAt(data.todo, jobId, p), 0);
+        const first = firstPlace(data, jobId, [stage]);
+        const isOpen = place ? stageOf(place.step) === stage : stage === APPLICATION;
+        return (
+          <Link
+            key={stage.id}
+            href={jobHref(jobId, stage === APPLICATION && !candidatesAt(people, first).length ? APPLICANTS : first)}
+            scroll={false}
+            aria-current={isOpen ? "page" : undefined}
+          >
+            <span>{stage.label}</span>
+            {todo ? (
+              <i title={`${todo} waiting for you`}>
+                <span className="sr-only">{todo} waiting for you</span>
+              </i>
+            ) : null}
+          </Link>
+        );
+      })}
     </nav>
+  );
+}
+
+/** The steps of the open stage. An orange number means it waits for the signed-in person. */
+function StepTabs({ jobId, people, place }: StepsProps) {
+  const { data } = useApp();
+  const stage = place ? stageOf(place.step) : APPLICATION;
+  const rounds = roundsOf(people);
+  return (
+    <div className="pv-places">
+      {place?.round && rounds.length > 1 ? (
+        <nav aria-label="Rounds" className="rounds">
+          {rounds.map((round) => {
+            const steps = placesIn(stage, round);
+            const here = steps.filter((p) => candidatesAt(people, p).length);
+            // the same step in the other round, unless nobody is there
+            const same = { step: place.step, round };
+            const target = here.some((p) => samePlace(p, same)) ? same : (here[0] ?? same);
+            return (
+              <Link key={round} href={jobHref(jobId, target)} scroll={false} aria-current={round === place.round ? "page" : undefined}>
+                Round {round}
+                <em>{candidatesInRound(people, round).length}</em>
+              </Link>
+            );
+          })}
+        </nav>
+      ) : null}
+      <nav aria-label="Steps" className="pv-sub">
+        {stage === APPLICATION ? (
+          <Link href={jobHref(jobId, APPLICANTS)} scroll={false} aria-current={place ? undefined : "page"}>
+            Applied<em>{applicantsOf(people).length}</em>
+          </Link>
+        ) : null}
+        {placesIn(stage, place?.round ?? 1).map((p) => (
+          <Link key={p.step} href={jobHref(jobId, p)} scroll={false} aria-current={place && samePlace(p, place) ? "page" : undefined}>
+            {tabLabel(p)}
+            <em data-todo={todoAt(data.todo, jobId, p) ? "" : undefined}>{candidatesAt(people, p).length}</em>
+          </Link>
+        ))}
+      </nav>
+    </div>
   );
 }

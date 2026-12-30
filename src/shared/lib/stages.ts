@@ -1,164 +1,176 @@
 import { inPanel } from "./candidate-panel";
-import { can, isStaff } from "./access";
-import { candidatesForJob, isMyRound, isOver, needsFeedback } from "./selectors";
-import type { AppData, Candidate, Job, Me } from "./types";
+import { dayOf, formatDate, formatDay, today } from "./format";
+import { candidatesForJob } from "./selectors";
+import type { AppData, Candidate, Job, Step, Todo } from "./types";
 
 /**
- * The steps a candidate goes through on a job, left to right on the job card.
- * Every job has the same steps.
+ * The six stages of a job and the steps inside them, in the order a candidate goes through them.
+ * This is the only place that names and orders them. What may follow what is decided by the backend.
  */
-export interface JobStage {
-  /** Used in the URL, e.g. "applied". */
+export interface Stage {
   id: string;
   label: string;
+  steps: Step[];
 }
 
-/** Everyone who is in any interview round. */
-export const ROUNDS = "rounds";
-/** Opens the full list of a job instead of one stage. */
-export const ALL_STAGES = "all";
-
-export const jobHref = (jobId: string, stageId = ALL_STAGES) => `/recruitment/jobs/${jobId}/${stageId}`;
-
-/** Address of one candidate: their job, at their stage, with their panel open. */
-export const candidateHref = (candidate: Candidate) => inPanel(jobHref(candidate.jobId, stageIdOf(candidate)), candidate.id);
-
-const LABELS: Record<string, string> = {
-  applied: "Applied",
-  review: "Resume review",
-  shortlisted: "Shortlisted",
-  screened: "Screened",
-  rounds: "Interview rounds",
-  offer: "Offer",
-  hired: "Hired",
-  hold: "On hold",
-  closed: "Not selected",
-};
-
-const STAGE_ID: Record<Candidate["stage"], string> = {
-  Applied: "applied",
-  "In review": "review",
-  Shortlisted: "shortlisted",
-  Screened: "screened",
-  Interviewing: ROUNDS,
-  Offer: "offer",
-  Hired: "hired",
-  "On hold": "hold",
-  Rejected: "closed",
-  Withdrawn: "closed",
-};
-
-/* ---------- interview rounds ---------- */
-
-/** 1, 2, 3. Someone booked before the number of rounds was lowered keeps their extra round. */
-export const roundNumbers = (data: AppData, candidates = data.candidates) => {
-  const booked = candidates.flatMap((c) => c.rounds.map((r) => r.number));
-  return Array.from({ length: Math.max(data.config.rounds.length, 0, ...booked) }, (_, i) => i + 1);
-};
-
-/** Where a candidate is in the interview rounds, and what may happen next. */
-export function roundProgress(data: AppData, { rounds }: Candidate) {
-  const last = rounds.at(-1);
-  const next = (last?.number ?? 0) + 1;
-  const total = Math.max(data.config.rounds.length, last?.number ?? 0);
-  return {
-    last,
-    /** The last round still needs its feedback, or a decision that it is not needed. */
-    waiting: !!last && !last.complete,
-    /** Number of the next round to schedule, or undefined when all are booked. */
-    next: next <= data.config.rounds.length ? next : undefined,
-    /** An offer waits for every round. */
-    allDone: total > 0 && rounds.length === total && rounds.every((r) => r.complete && isOver(r)),
-  };
-}
-
-/* ---------- stages ---------- */
-
-export const stageIdOf = (candidate: Candidate) => STAGE_ID[candidate.stage];
-
-/** Name of the stage a candidate is at, e.g. "Round 2". */
-export function stageLabelOf(candidate: Candidate) {
-  if (candidate.stage === "Interviewing") return `Round ${candidate.rounds.at(-1)?.number ?? 1}`;
-  const id = stageIdOf(candidate);
-  return id === "closed" ? candidate.stage : LABELS[id];
-}
-
-/** Still in the running for the job. */
-export const isActive = (c: Candidate) => !["Rejected", "Withdrawn", "Hired"].includes(c.stage);
-
-export const candidatesAt = (candidates: Candidate[], stageId: string) => candidates.filter((c) => stageIdOf(c) === stageId);
-
-/* ---------- what is left to do ---------- */
-
-/** Ways to filter a list by where people are. One person can match more than one. */
-export const PROGRESS: { value: string; label: string; test: (data: AppData, c: Candidate) => boolean }[] = [
-  { value: "review", label: "Left to review", test: (_, c) => c.stage === "Applied" || c.stage === "In review" },
+export const STAGES: Stage[] = [
+  { id: "application", label: "Application", steps: ["applied"] },
+  { id: "shortlisting", label: "Shortlisting", steps: ["shortlist_pending", "shortlisted"] },
+  { id: "screening", label: "Screening", steps: ["screening_pending", "screened", "approval_pending"] },
   {
-    value: "interview",
-    label: "Left to interview",
-    test: (data, c) => {
-      if (c.stage === "Shortlisted" || c.stage === "Screened") return true;
-      if (c.stage !== "Interviewing") return false;
-      const { waiting, next } = roundProgress(data, c);
-      return !waiting && next !== undefined;
-    },
+    id: "interviews",
+    label: "Interviews and feedback",
+    steps: ["schedule_pending", "scheduled", "conducted", "feedback_pending", "feedback_submitted"],
   },
-  {
-    value: "booked",
-    label: "Interview booked",
-    test: (_, c) => c.stage === "Interviewing" && c.rounds.some((r) => !isOver(r) && !r.complete),
-  },
-  { value: "feedback", label: "Feedback due", test: (_, c) => isActive(c) && c.rounds.some(needsFeedback) },
-  // rounds are not listed for hired people, who have been through them
-  { value: "interviewed", label: "Interviewed", test: (_, c) => c.stage === "Offer" || c.stage === "Hired" || c.rounds.some(isOver) },
-  { value: "decide", label: "Ready to decide", test: (data, c) => c.stage === "Interviewing" && roundProgress(data, c).allDone },
+  { id: "offer", label: "Offer status", steps: ["call_pending", "called", "offer_sent", "on_hold"] },
+  { id: "response", label: "Candidate response", steps: ["accepted", "offer_rejected", "did_not_join"] },
 ];
+/** People who left the six stages. */
+export const NOT_SELECTED: Stage = { id: "not-selected", label: "Not selected", steps: ["rejected", "withdrawn"] };
+const GROUPS = [...STAGES, NOT_SELECTED];
 
-export interface StageSummary extends JobStage {
-  count: number;
-  /** What this person has to do here, e.g. "To assign". */
-  todo: string | null;
+const LABELS: Record<Step, string> = {
+  applied: "Applied",
+  shortlist_pending: "Pending shortlisting",
+  shortlisted: "Shortlisted",
+  screening_pending: "Pending screening",
+  screened: "Screened",
+  approval_pending: "Pending approval",
+  schedule_pending: "Pending scheduling",
+  scheduled: "Scheduled",
+  conducted: "Conducted",
+  feedback_pending: "Feedback pending",
+  feedback_submitted: "Feedback submitted",
+  call_pending: "Communication pending",
+  called: "Communication done",
+  offer_sent: "Offer rolled out",
+  on_hold: "On hold",
+  accepted: "Offer accepted",
+  offer_rejected: "Offer rejected",
+  did_not_join: "Did not join after acceptance",
+  rejected: "Rejected",
+  withdrawn: "Withdrawn",
+};
+/** Names from before the steps, still used in older history. */
+const OLD_LABELS: Record<string, string> = { in_review: "In review", interviewing: "Interviewing", offer: "Offer", hired: "Hired" };
+
+const isRoundStep = (step: Step) => STAGES[3].steps.includes(step);
+
+/** "R2 scheduled", "Pending R2 scheduling". Without a round it is the plain name. */
+export function stepLabel(step: string, round?: number | null) {
+  const label = LABELS[step as Step] ?? OLD_LABELS[step] ?? step;
+  if (!round || !isRoundStep(step as Step)) return label;
+  return step === "schedule_pending" ? `Pending R${round} scheduling` : `R${round} ${label.toLowerCase()}`;
+}
+/** Everyone who applied is one tab, so this one says what they wait for. */
+export const tabLabel = (place: Place) => (place.step === "applied" ? "Pending for shortlisting" : stepLabel(place.step, place.round));
+
+/* ---------- places: a step, and the round when it is an interview ---------- */
+export interface Place {
+  step: Step;
+  round: number | null;
+}
+/** The first tab under Application: everyone on the job, at any step, who was not turned down. */
+export const APPLICANTS = "applicants";
+
+export const placeOf = ({ step, round }: Pick<Candidate, "step" | "round">): Place => ({ step, round: isRoundStep(step) ? round : null });
+export const samePlace = (a: Place, b: Place) => a.step === b.step && a.round === b.round;
+
+/** Last part of the address: "screening-pending", or "r2-scheduled". */
+const placeId = ({ step, round }: Place) => (round ? `r${round}-` : "") + step.replaceAll("_", "-");
+export function placeFrom(id: string): Place | null {
+  const [, round, name] = /^(?:r([1-6])-)?([a-z-]+)$/.exec(id) ?? [];
+  const step = name?.replaceAll("-", "_") as Step;
+  if (!(step in LABELS) || isRoundStep(step) !== !!round) return null;
+  return { step, round: round ? Number(round) : null };
 }
 
-/** Stages of a job with the number of candidates this person can see in each. */
-export function stageSummaries(data: AppData, me: Me, job: Job): StageSummary[] {
-  const candidates = candidatesForJob(data, job.id);
-  const summary = (id: string): StageSummary => {
-    const here = candidatesAt(candidates, id);
-    return { id, label: LABELS[id], count: here.length, todo: todoText(data, me, id, here) };
-  };
-  const hasPeople = (stage: StageSummary) => stage.count > 0;
-  // someone with a few assigned candidates only needs the stages those are at
-  if (!isStaff(me)) return Object.keys(LABELS).map(summary).filter(hasPeople);
+/** A job. Without a place it opens where there is something to do. */
+export const jobHref = (jobId: string, place?: Place | typeof APPLICANTS) =>
+  `/recruitment/jobs/${jobId}${place ? `/${place === APPLICANTS ? APPLICANTS : placeId(place)}` : ""}`;
+/** Address of one candidate: their job, at their step, with their panel open. */
+export const candidateHref = (candidate: Candidate) => inPanel(jobHref(candidate.jobId, placeOf(candidate)), candidate.id);
+export const feedbackHref = (interviewId: string) => `/recruitment/interviews/${interviewId}/feedback`;
 
-  return [
-    summary("applied"),
-    summary("review"),
-    summary("shortlisted"),
-    // without a screening call nobody stops here
-    ...[summary("screened")].filter((s) => data.config.screeningCall || hasPeople(s)),
-    summary(ROUNDS),
-    summary("offer"),
-    summary("hired"),
-    // side tracks, shown only when used
-    ...[summary("hold"), summary("closed")].filter(hasPeople),
-  ];
+/* ---------- who is where. Every number on the screen is the length of one of these lists ---------- */
+const TOOK_PLACE: Step[] = ["conducted", "feedback_pending", "feedback_submitted"];
+const NOT_SHORTLISTED: Step[] = ["applied", "shortlist_pending", ...NOT_SELECTED.steps];
+/** Tabs that also list people who are further on by now, so everyone in them can be at another step. */
+export const isLookBack = ({ step }: Place) => step === "conducted" || step === "shortlisted";
+/**
+ * An interview stays conducted while its feedback is given, so that tab also lists people whose feedback is pending or in.
+ * Shortlisted people go straight to screening, so that tab lists everyone who got through shortlisting.
+ */
+export function candidatesAt(candidates: Candidate[], place: Place) {
+  if (place.step === "conducted") return candidates.filter((c) => c.round === place.round && TOOK_PLACE.includes(c.step));
+  if (place.step === "shortlisted") return candidates.filter((c) => !NOT_SHORTLISTED.includes(c.step));
+  return candidates.filter((c) => samePlace(placeOf(c), place));
+}
+export const applicantsOf = (candidates: Candidate[]) => candidates.filter((c) => !NOT_SELECTED.steps.includes(c.step));
+/** People in one interview round now. */
+export const candidatesInRound = (candidates: Candidate[], round: number) =>
+  candidates.filter((c) => isRoundStep(c.step) && c.round === round);
+export const candidatesIn = (candidates: Candidate[], stage: Stage) => candidates.filter((c) => stage.steps.includes(c.step));
+export const stageOf = (step: Step) => GROUPS.find((stage) => stage.steps.includes(step))!;
+
+/** Rounds somebody has reached. The next one appears when the first person moves on to it. */
+export const roundsOf = (candidates: Candidate[]) =>
+  Array.from({ length: Math.max(1, ...candidates.map((c) => c.round ?? 0)) }, (_, i) => i + 1);
+
+export const placesIn = (stage: Stage, round: number): Place[] =>
+  stage.steps.map((step) => ({ step, round: isRoundStep(step) ? round : null }));
+
+/** Still in the running, or on the way to joining. */
+export const isActive = (c: Candidate) =>
+  !NOT_SELECTED.steps.includes(c.step) && c.step !== "offer_rejected" && c.step !== "did_not_join" && !c.joinedAt;
+
+/* ---------- where to go first ---------- */
+
+/** An interview that is still to come is not work yet, and posting is about the job. */
+const isWaiting = (todo: Todo) => todo.kind !== "interview" && !!todo.step;
+/** How many people at a place wait for the signed-in person. */
+export const todoAt = (todo: Todo[], jobId: string, place: Place) =>
+  todo
+    .filter((t) => t.jobId === jobId && isWaiting(t) && samePlace(placeOf({ step: t.step!, round: t.round }), place))
+    .reduce((sum, t) => sum + t.count, 0);
+
+/** The first place in these stages with work for this person, otherwise with people, otherwise the very first. */
+export function firstPlace(data: AppData, jobId: string, stages = STAGES): Place {
+  const candidates = candidatesForJob(data, jobId);
+  const places = stages.flatMap((stage) =>
+    stage.id === "interviews" ? roundsOf(candidates).flatMap((round) => placesIn(stage, round)) : placesIn(stage, 1),
+  );
+  return (
+    places.find((place) => todoAt(data.todo, jobId, place)) ??
+    places.find((place) => candidates.some((c) => samePlace(placeOf(c), place))) ??
+    places.find((place) => candidatesAt(candidates, place).length) ??
+    places[0]
+  );
 }
 
-function todoText(data: AppData, me: Me, stageId: string, here: Candidate[]) {
-  const staff = isStaff(me);
-  const tag = (count: number, text: string) =>
-    !count ? null : count === here.length ? text[0].toUpperCase() + text.slice(1) : `${count} ${text}`;
+/* ---------- versions of a job ---------- */
 
-  if (stageId === ROUNDS) {
-    const due = here.filter((c) => c.rounds.some((r) => needsFeedback(r) && (staff || isMyRound(r, me)))).length;
-    if (due) return tag(due, "feedback due");
-    if (!staff) return null;
-    return tag(here.filter((c) => roundProgress(data, c).allDone).length, "to decide");
+/** The same job opened again. Newest version first. */
+export interface JobFamily {
+  id: string;
+  versions: Job[];
+}
+export function jobFamilies(jobs: Job[]): JobFamily[] {
+  const families = new Map<string, Job[]>();
+  for (const job of jobs) {
+    const id = job.versionOf ?? job.id;
+    families.set(id, [...(families.get(id) ?? []), job]);
   }
-  if (stageId === "review") return tag(here.filter((c) => c.myReviewId).length, "to review");
-  if (stageId === "applied") return can(me, "reviews.assign") ? tag(here.length, "to assign") : null;
-  if (stageId === "shortlisted" && staff) return tag(here.length, data.config.screeningCall ? "to call" : "waiting");
-  if (stageId === "screened" && can(me, "interviews.schedule")) return tag(here.length, "to schedule");
-  return null;
+  return [...families].map(([id, versions]) => ({ id, versions: versions.sort((a, b) => b.versionNo - a.versionNo) }));
 }
+/** "3 Nov to 12 Dec", or "From 3 Dec" while it is not closed. The year is named when it is not this one. */
+export function jobDates({ openedAt, closedAt }: Job) {
+  if (!openedAt) return "Not opened yet";
+  const from = dayOf(openedAt);
+  const to = closedAt && dayOf(closedAt);
+  const year = today().slice(0, 4);
+  const shown = from.startsWith(year) && (!to || to.startsWith(year)) ? formatDay : formatDate;
+  return to ? `${shown(from)} to ${shown(to)}` : `From ${shown(from)}`;
+}
+/** Versions matter only once there is more than one. */
+export const versionsOf = (jobs: Job[], job: Job) => jobs.filter((j) => (j.versionOf ?? j.id) === (job.versionOf ?? job.id));

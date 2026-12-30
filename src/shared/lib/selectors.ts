@@ -1,4 +1,3 @@
-import { can, isSuperAdmin } from "./access";
 import type { AppData, Candidate, Me, PersonId, Round } from "./types";
 
 /* ---------- look-ups ---------- */
@@ -9,8 +8,12 @@ export const candidatesForJob = (data: AppData, jobId: string) => data.candidate
 /* ---------- interviews and feedback ---------- */
 export const isOver = (round: Round) => new Date(round.endsAt).getTime() <= Date.now();
 export const isMyRound = (round: Round, me: Me) => round.interviewerIds.includes(me.id);
-/** Feedback can be given once the interview has ended. */
-export const needsFeedback = (round: Round) => isOver(round) && !round.complete;
+/** The interview has ended, and nobody has said yet whether it took place. */
+export const needsConfirmation = (round: Round) => isOver(round) && round.tookPlace === null && !round.feedback;
+/** Feedback can be given once the interview took place. */
+export const needsFeedback = (round: Round) => !!round.tookPlace && !round.complete;
+/** The booking of the interview round someone is at. */
+export const currentRound = (candidate: Candidate) => candidate.rounds.find((r) => r.number === candidate.round);
 /** Feedback is in, but this person may not read it. */
 export const isPrivate = (round: Round) =>
   isOver(round) && round.complete && !round.feedback && !["approved", "excused"].includes(round.skip?.status ?? "");
@@ -41,11 +44,6 @@ export const accessRequests = (data: AppData, jobId: string) =>
   roundsOf(data, jobId).flatMap((x) =>
     x.round.access.filter((a) => a.status === "pending").map((a) => ({ ...x, who: a.managerId })),
   );
-/** How many requests on a job this person can decide. */
-export const requestsToDecide = (data: AppData, me: Me, jobId: string) =>
-  (can(me, "feedback.confidential") ? accessRequests(data, jobId).length : 0) +
-  (isSuperAdmin(me) ? skipRequests(data, jobId).length : 0);
-
 /** Next resume on the same job for this person to review, once this one is decided. */
 export const nextReviewId = (data: AppData, { id, jobId }: Candidate) =>
   data.candidates.find((c) => c.myReviewId && c.id !== id && c.jobId === jobId)?.id ?? null;

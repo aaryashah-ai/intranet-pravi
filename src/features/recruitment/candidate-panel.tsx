@@ -1,27 +1,29 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { LoadState } from "@/shared/ui/load-state";
 import { Panel } from "@/shared/ui/panel";
-import { EASE, MUTED } from "@/shared/ui/styles";
+import { EASE } from "@/shared/ui/styles";
 import { isStaff } from "@/shared/lib/access";
 import { loadFile } from "@/shared/api/recruitment";
 import { showCandidate } from "@/shared/lib/candidate-panel";
 import { dayOf, formatDay, initials, plural, toneOf } from "@/shared/lib/format";
 import { nameOf } from "@/shared/lib/people";
-import { isMyRound, needsFeedback, nextReviewId } from "@/shared/lib/selectors";
+import { currentRound, isMyRound, needsFeedback, nextReviewId } from "@/shared/lib/selectors";
 import type { Candidate } from "@/shared/lib/types";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
-import { StageBadge } from "./badges";
-import { CandidateActions } from "./candidate-actions";
+import { ActionButtons } from "./action-buttons";
+import { StepBadge } from "./badges";
 import { Calls, Documents, Emails, History } from "./candidate-file";
-import { noteOf } from "./candidate-note";
+import { factsFor, Holder } from "./candidate-facts";
 import { CandidateRequests } from "./candidate-requests";
+import { Facts } from "./facts";
 import { FeedbackForm } from "./feedback-page";
 import { RoundsOverview } from "./rounds-overview";
 import { SidePanel } from "./side-panel";
+import { hasActions, useActions } from "./use-actions";
 
 type Tab = "resume" | "interviews" | "details";
 const close = () => showCandidate(null);
@@ -82,16 +84,29 @@ export function CandidatePanel({ candidate }: { candidate: Candidate }) {
 }
 
 function Loaded({ candidate, onGiveFeedback }: { candidate: Candidate; onGiveFeedback: (roundId: string) => void }) {
-  const { data, me } = useApp();
-  const [tab, setTab] = useState<Tab>("resume");
+  const { me } = useApp();
+  const actionsFor = useActions({ onGiveFeedback });
+  // HR decides by the feedback, everyone else starts at the resume
+  const decides = isStaff(me) && (candidate.step === "feedback_submitted" || candidate.step === "on_hold") && !!currentRound(candidate);
+  const [tab, setTab] = useState<Tab>(decides ? "interviews" : "resume");
   // read again whenever something about the candidate changes
-  const version = [candidate.id, candidate.stage, candidate.reviewerId, ...candidate.rounds.map((r) => `${r.id}.${r.revision}.${r.complete}`)].join();
+  const version = [
+    candidate.id,
+    candidate.stepSince,
+    candidate.reviewerId,
+    candidate.approverId,
+    candidate.offerCalledAt,
+    candidate.offerEmail,
+    ...candidate.rounds.map((r) => `${r.id}.${r.revision}.${r.complete}`),
+  ].join();
   const { value, error, reload } = useLoaded(version, () => loadFile(me, candidate));
   // keep showing the file while it is read again, so the resume does not blink after every step
   const [file, setFile] = useState(value);
   if (value && value !== file) setFile(value);
-  // the list leaves out the rounds of people who are hired or rejected
+  // the list leaves out the rounds of people who are past the interviews
   const rounds = candidate.rounds.length ? candidate.rounds : (file?.rounds ?? []);
+  const facts = factsFor(candidate.step, [candidate], me);
+  const actions = actionsFor([candidate], false, file, reload);
   const tabs: [id: Tab, label: string][] = [
     ["resume", "Resume"],
     ...(rounds.length ? ([["interviews", "Interviews"]] as [Tab, string][]) : []),
@@ -107,12 +122,17 @@ function Loaded({ candidate, onGiveFeedback }: { candidate: Candidate; onGiveFee
         <div className="min-w-0">
           <h2>{candidate.name}</h2>
           <p>
-            <StageBadge candidate={candidate} />
-            {noteOf(data, me, candidate)}
+            <StepBadge candidate={candidate} />
+            <Holder candidate={candidate} />
           </p>
         </div>
-        <CandidateActions candidate={candidate} file={file} onChanged={reload} onGiveFeedback={onGiveFeedback} />
+        {hasActions(actions) ? (
+          <div className="acts">
+            <ActionButtons actions={actions} />
+          </div>
+        ) : null}
       </header>
+      {facts.length ? <Facts className="strip" rows={facts.map(({ label, value }) => [label, value(candidate, me)])} /> : null}
       <CandidateRequests candidate={candidate} />
       <div role="tablist" aria-label={candidate.name} className="pv-sub">
         {tabs.map(([id, label]) => (
@@ -141,33 +161,30 @@ function Loaded({ candidate, onGiveFeedback }: { candidate: Candidate; onGiveFee
   );
 }
 
+const APPROVAL = { pending: "Waiting", approved: "Approved", declined: "Not approved" };
+
 /** What the candidate filled in when they applied. */
 function Details({ candidate: c }: { candidate: Candidate }) {
-  const rows: [label: string, value: ReactNode][] = [
-    ["Reviewer", c.reviewerId ? nameOf(c.reviewerId) : null],
-    ["Email", c.email],
-    ["Phone", c.phone],
-    ["City", c.city],
-    ["Experience", c.experience === null ? null : plural(c.experience, "year")],
-    ["Notice", c.noticeDays === null ? null : plural(c.noticeDays, "day")],
-    ["Degree", c.degree],
-    ["Masters", c.masters],
-    ["Class 12", c.class12],
-    ["Class 10", c.class10],
-    ["Applied", `${formatDay(dayOf(c.appliedAt))}, ${c.source}`],
-  ];
   return (
     <Panel title="Contact and background">
-      <dl className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-4 text-[13.5px]">
-        {rows
-          .filter(([, value]) => value)
-          .map(([label, value]) => (
-            <div key={label} className="contents">
-              <dt className={MUTED}>{label}</dt>
-              <dd className="break-words">{value}</dd>
-            </div>
-          ))}
-      </dl>
+      <Facts
+        rows={[
+          ["Reviewer", c.reviewerId && nameOf(c.reviewerId)],
+          ["Approver", c.approverId && c.approval && nameOf(c.approverId)],
+          ["Approval", c.approval && APPROVAL[c.approval]],
+          ["Email", c.email],
+          ["Phone", c.phone],
+          ["City", c.city],
+          ["Experience", c.experience === null ? null : plural(c.experience, "year")],
+          ["Notice", c.noticeDays === null ? null : plural(c.noticeDays, "day")],
+          ["Degree", c.degree],
+          ["Masters", c.masters],
+          ["Class 12", c.class12],
+          ["Class 10", c.class10],
+          ["Applied on", formatDay(dayOf(c.appliedAt))],
+          ["Applied through", c.source],
+        ]}
+      />
     </Panel>
   );
 }

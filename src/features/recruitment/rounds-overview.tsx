@@ -10,27 +10,22 @@ import { cn } from "@/shared/lib/cn";
 import { formatMoment } from "@/shared/lib/format";
 import { namesOf, personOf } from "@/shared/lib/people";
 import { isMyRound, isPrivate, sharedWith } from "@/shared/lib/selectors";
-import { roundNumbers, roundProgress } from "@/shared/lib/stages";
+import { stepLabel } from "@/shared/lib/stages";
 import type { Candidate, Round } from "@/shared/lib/types";
 import { useApp } from "@/shared/store/app-store";
 import { RoundBadge } from "./badges";
-import { RoundActions } from "./candidate-actions";
+import { Facts } from "./facts";
+import { RoundActions } from "./round-actions";
 
-/** Every interview round of one candidate with its feedback, including those still to come. */
+/** Every interview round of one candidate with its feedback. The round they wait for comes last. */
 export function RoundsOverview({ candidate }: { candidate: Candidate }) {
-  const { data } = useApp();
-  const { waiting, next } = roundProgress(data, candidate);
-  const interviewing = candidate.stage === "Interviewing";
-
+  const { step, round, rounds } = candidate;
   return (
     <ol className="pv-rounds">
-      {roundNumbers(data, [candidate]).map((number) => {
-        const round = candidate.rounds.find((r) => r.number === number);
-        if (round) return <RoundDetails key={number} candidate={candidate} round={round} />;
-        let text = interviewing ? "Not scheduled" : "Not held";
-        if (interviewing && number === next) text = waiting ? `Opens after round ${number - 1} feedback` : "Ready to schedule";
-        return <RoundBox key={number} number={number} off text={text} />;
-      })}
+      {rounds.map((r) => (
+        <RoundDetails key={r.id} candidate={candidate} round={r} />
+      ))}
+      {step === "schedule_pending" && round ? <RoundBox number={round} off text={stepLabel(step)} /> : null}
     </ol>
   );
 }
@@ -39,7 +34,7 @@ interface RoundBoxProps {
   number: number;
   /** Faded, for a round with nothing to show yet. */
   off?: boolean;
-  text: string;
+  text?: string;
   badges?: ReactNode;
   children?: ReactNode;
 }
@@ -51,7 +46,7 @@ function RoundBox({ number, off = false, text, badges, children }: RoundBoxProps
         <b>Round {number}</b>
         {badges}
       </div>
-      <span>{text}</span>
+      {text ? <span>{text}</span> : null}
       {children}
     </li>
   );
@@ -65,7 +60,6 @@ function RoundDetails({ candidate, round }: { candidate: Candidate; round: Round
   return (
     <RoundBox
       number={round.number}
-      text={namesOf(round.interviewerIds)}
       badges={
         <span className="flex flex-wrap gap-1.5">
           {feedback?.confidential || isPrivate(round) ? <Tag>Confidential</Tag> : null}
@@ -73,16 +67,24 @@ function RoundDetails({ candidate, round }: { candidate: Candidate; round: Round
         </span>
       }
     >
-      <span>
-        {formatMoment(round.startsAt)} · {MEETING_NAMES[round.provider]}
-      </span>
-      {round.link && !feedback ? (
-        <a href={round.link} target="_blank" rel="noreferrer" className="break-all underline underline-offset-2">
-          Join the meeting
-        </a>
-      ) : null}
-      {round.invite === "failed" && staff ? <span className="text-(--st-danger)">The calendar invitation did not go out.</span> : null}
-      {skip?.status === "excused" ? <span>Not needed: {skip.reason}</span> : null}
+      <Facts
+        rows={[
+          ["With", namesOf(round.interviewerIds)],
+          ["When", formatMoment(round.startsAt)],
+          ["Where", MEETING_NAMES[round.provider]],
+          [
+            "Meeting",
+            round.link && !feedback && (
+              <a href={round.link} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                Join the meeting
+              </a>
+            ),
+          ],
+          ["Invitation", round.invite === "failed" && staff && <span className="text-(--st-danger)">Did not go out</span>],
+          ["Not needed", skip?.status === "excused" && skip.reason],
+          ["Also open to", shared.length > 0 && namesOf(shared)],
+        ]}
+      />
       {feedback ? (
         <div className="fb">
           {feedback.average === null ? null : <strong>{feedback.average}/5</strong>}
@@ -110,7 +112,6 @@ function RoundDetails({ candidate, round }: { candidate: Candidate; round: Round
       ) : isPrivate(round) ? (
         <AskForAccess candidate={candidate} round={round} />
       ) : null}
-      {shared.length ? <span>Also open to {namesOf(shared)}</span> : null}
       {staff || isMyRound(round, me) ? (
         <div className="btns">
           <RoundActions candidate={candidate} round={round} />

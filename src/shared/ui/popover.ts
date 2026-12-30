@@ -18,6 +18,8 @@ interface AnchorOptions {
   minWidth: number;
   /** Match the width of the button it opens from. */
   matchAnchor?: boolean;
+  /** Line up with the right edge of the button instead of the left. */
+  alignEnd?: boolean;
 }
 
 /** Keeps a fixed pop-up next to the button that opened it and inside the window. */
@@ -25,7 +27,7 @@ export function useAnchoredPosition(
   open: boolean,
   anchor: Ref,
   panel: Ref,
-  { minWidth, matchAnchor = false }: AnchorOptions,
+  { minWidth, matchAnchor = false, alignEnd = false }: AnchorOptions,
   /** Position again when this changes, e.g. the number of rows. */
   size?: number,
 ) {
@@ -40,7 +42,8 @@ export function useAnchoredPosition(
       const height = el.offsetHeight;
       const below = window.innerHeight - box.bottom - 8;
       const top = below >= height || below >= box.top ? box.bottom + 6 : box.top - 6 - height;
-      el.style.setProperty("left", `${Math.round(Math.min(Math.max(8, box.left), window.innerWidth - el.offsetWidth - 8))}px`);
+      const left = alignEnd ? box.right - el.offsetWidth : box.left;
+      el.style.setProperty("left", `${Math.round(Math.min(Math.max(8, left), window.innerWidth - el.offsetWidth - 8))}px`);
       el.style.setProperty("top", `${Math.round(Math.max(8, top))}px`);
     };
     place();
@@ -50,7 +53,7 @@ export function useAnchoredPosition(
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
-  }, [open, anchor, panel, minWidth, matchAnchor, size]);
+  }, [open, anchor, panel, minWidth, matchAnchor, alignEnd, size]);
 }
 
 /** Calls onOutside when the user presses anywhere outside the given elements. */

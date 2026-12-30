@@ -36,8 +36,9 @@ Other commands: `npm run build`, `npm start`, `npm run lint`, `npm run typecheck
 | Dropdown choices, names of the rounds, first questions | `src/shared/config/options.ts` |
 | Login page text and error messages | `src/features/login/login-page.tsx` |
 | Links in the top bar | `src/shared/lib/navigation.ts` |
-| Stages of a job, and the orange "to do" tags | `src/shared/lib/stages.ts` |
-| Buttons in a candidate's panel | `src/features/recruitment/candidate-actions.tsx` |
+| Stages and steps of a job | `src/shared/lib/stages.ts` |
+| Buttons for a candidate at each step | `src/features/recruitment/use-actions.tsx` |
+| Wording and links of the to-do list | `src/features/recruitment/todo-text.ts` |
 | Cards on the landing page | `PORTALS` in `src/features/home/home-page.tsx` |
 | Public careers pages | `src/app/careers`, `src/features/careers`, `src/app/styles/careers.css` |
 

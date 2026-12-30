@@ -1,5 +1,6 @@
 /** Jobs, candidates, interviews and feedback. */
-import { can, isSuperAdmin, usesRecruitment } from "../lib/access";
+import { can, isStaff, isSuperAdmin, usesRecruitment } from "../lib/access";
+import { placeOf, stepLabel } from "../lib/stages";
 import type {
   Access,
   Candidate,
@@ -15,9 +16,11 @@ import type {
   QuestionType,
   Round,
   Skip,
-  Stage,
+  Step,
+  Todo,
+  TodoKind,
 } from "../lib/types";
-import { api, ApiError, eachOf, everyPage, newRequestId, orElse, query } from "./client";
+import { api, ApiError, eachOf, everyPage, newRequestId, orElse } from "./client";
 
 const BASE = "/api/v1/recruitment";
 
@@ -28,9 +31,14 @@ interface JobOut {
   department_id: string;
   department_name: string;
   hiring_manager_id: string | null;
+  hr_owner_id: string | null;
+  version_of: string | null;
+  version_no: number;
   location: string;
   description: string;
   status: JobStatus;
+  opened_at: string | null;
+  closed_at: string | null;
 }
 interface ChannelOut {
   platform: Platform;
@@ -50,7 +58,28 @@ interface ApplicationOut {
   department_id: string;
   department_name: string;
   channel: string;
-  stage: keyof typeof STAGES;
+  job_status: JobStatus;
+  job_location: string;
+  job_opened_at: string | null;
+  job_closed_at: string | null;
+  version_of: string | null;
+  version_no: number;
+  hr_owner_id: string | null;
+  hiring_manager_id: string | null;
+  step: Step;
+  step_since: string;
+  round: number | null;
+  left_step: Step | null;
+  holder_ids: string[];
+  reviewer_id: string | null;
+  approver_id: string | null;
+  approval: Candidate["approval"];
+  approval_reason: string | null;
+  offer_call: Candidate["offerCall"];
+  offer_called_at: string | null;
+  offer_email: Candidate["offerEmail"];
+  joining_on: string | null;
+  joined_at: string | null;
   applied_at: string;
   full_name: string;
   email: string;
@@ -63,6 +92,20 @@ interface ApplicationOut {
   degree: string | null;
   masters: string | null;
   resumes?: ResumeFile[];
+}
+interface TodoOut {
+  kind: TodoKind;
+  job_id: string;
+  job_title: string;
+  version_no: number;
+  versions: number;
+  step: Step | null;
+  round: number | null;
+  count: number;
+  since: string;
+  application_id: string | null;
+  candidate_name: string | null;
+  interview_id: string | null;
 }
 interface QuestionOut {
   id: string;
@@ -81,6 +124,7 @@ interface InterviewOut {
   revision: number;
   integration_status: Round["invite"];
   panel_ids: string[];
+  took_place: boolean | null;
   feedback_complete: boolean;
 }
 interface FeedbackOut {
@@ -99,7 +143,10 @@ export interface CallOut {
   outcome: "connected" | "no_answer" | "call_back" | "not_interested";
   callback_at: string | null;
   current_pay: number | null;
+  /** The variable part of current_pay. null when the split was not noted. */
+  current_pay_variable: number | null;
   expected_pay: number | null;
+  expected_pay_variable: number | null;
   notice_period_days: number | null;
   can_join_from: string | null;
   willing_to_relocate: boolean | null;
@@ -111,20 +158,6 @@ export interface CallOut {
 }
 
 /* ---------- names on the screen ---------- */
-const STAGES = {
-  applied: "Applied",
-  in_review: "In review",
-  shortlisted: "Shortlisted",
-  screened: "Screened",
-  interviewing: "Interviewing",
-  offer: "Offer",
-  hired: "Hired",
-  rejected: "Rejected",
-  on_hold: "On hold",
-  withdrawn: "Withdrawn",
-} as const satisfies Record<string, Stage>;
-export const stageName = (stage: string): string => STAGES[stage as keyof typeof STAGES] ?? stage;
-
 export const PLATFORM_NAMES: Record<Platform, string> = {
   career_page: "Career page",
   linkedin: "LinkedIn",
@@ -136,8 +169,6 @@ const SOURCE_NAMES: Record<string, string> = {
   email: "Email",
   import: "Imported",
 };
-/** Choices in the candidate list's Platform filter. */
-export const CANDIDATE_SOURCES = Object.values(SOURCE_NAMES);
 
 export const MEETING_NAMES: Record<MeetingProvider, string> = {
   google_meet: "Google Meet",
@@ -155,9 +186,14 @@ const toJob = (job: JobOut, channels: Channel[]): Job => ({
   department: job.department_name,
   departmentId: job.department_id,
   managerId: job.hiring_manager_id,
+  hrOwnerId: job.hr_owner_id,
+  versionOf: job.version_of,
+  versionNo: job.version_no,
   location: job.location,
   description: job.description,
   status: job.status,
+  openedAt: job.opened_at,
+  closedAt: job.closed_at,
   channels,
 });
 
@@ -169,7 +205,10 @@ const toCandidate = (a: ApplicationOut): Candidate => ({
   jobId: a.job_id,
   jobTitle: a.job_title,
   source: SOURCE_NAMES[a.channel] ?? a.channel,
-  stage: STAGES[a.stage],
+  step: a.step,
+  stepSince: a.step_since,
+  round: a.round,
+  leftStep: a.left_step,
   appliedAt: a.applied_at,
   experience: a.experience_years === null ? null : Number(a.experience_years),
   city: a.city,
@@ -178,9 +217,18 @@ const toCandidate = (a: ApplicationOut): Candidate => ({
   masters: a.masters,
   class10: a.class_10,
   class12: a.class_12,
-  reviewerId: null,
+  holderIds: a.holder_ids,
+  reviewerId: a.reviewer_id,
+  approverId: a.approver_id,
+  approval: a.approval,
+  approvalReason: a.approval_reason,
   myReviewId: null,
   callbackAt: null,
+  offerCall: a.offer_call,
+  offerCalledAt: a.offer_called_at,
+  offerEmail: a.offer_email,
+  joiningOn: a.joining_on,
+  joinedAt: a.joined_at,
   expectedPay: null,
   rounds: [],
 });
@@ -211,7 +259,9 @@ function toFeedback(f: FeedbackOut): Feedback {
 }
 
 /* ---------- interviews of one candidate ---------- */
-const STAGES_WITH_ROUNDS: Stage[] = ["Interviewing", "Offer", "On hold"];
+/** The list says something about the rounds of people at these steps. Others are read when their panel opens. */
+const STEPS_WITH_ROUNDS: Step[] = ["schedule_pending", "scheduled", "conducted", "feedback_pending", "feedback_submitted", "on_hold"];
+const mayReadRounds = (me: Me) => (["interviews.schedule", "interviews.take", "candidates.manage"] as const).some((p) => can(me, p));
 
 async function toRound(me: Me, i: InterviewOut): Promise<Round> {
   const path = `${BASE}/interviews/${i.id}`;
@@ -219,7 +269,7 @@ async function toRound(me: Me, i: InterviewOut): Promise<Round> {
   const isMine = i.panel_ids.includes(me.id);
   const feedback = isOver && i.feedback_complete ? await orElse(api.get<FeedbackOut>(`${path}/feedback/`), null) : null;
   const [skips, access] = await Promise.all([
-    !feedback && (isMine || can(me, "interviews.schedule")) ? orElse(api.get<Skip[]>(`${path}/skips/`), []) : [],
+    !feedback && (isMine || isStaff(me) || can(me, "interviews.schedule")) ? orElse(api.get<Skip[]>(`${path}/skips/`), []) : [],
     feedback?.confidential && can(me, "feedback.confidential")
       ? orElse(api.get<{ manager_id: string; status: Access["status"] }[]>(`${path}/feedback/access/`), [])
       : [],
@@ -235,6 +285,7 @@ async function toRound(me: Me, i: InterviewOut): Promise<Round> {
     revision: i.revision,
     invite: i.integration_status,
     questions: i.form_snapshot.map(toQuestion),
+    tookPlace: i.took_place,
     complete: i.feedback_complete,
     feedback: feedback && toFeedback(feedback),
     skip: skips.at(-1) ?? null,
@@ -243,7 +294,7 @@ async function toRound(me: Me, i: InterviewOut): Promise<Round> {
 }
 
 export async function loadRounds(me: Me, applicationId: string): Promise<Round[]> {
-  if (!can(me, "interviews.schedule") && !can(me, "interviews.take")) return [];
+  if (!mayReadRounds(me)) return [];
   const interviews = await orElse(api.get<InterviewOut[]>(`${BASE}/applications/${applicationId}/interviews/`), []);
   const booked = interviews.filter((i) => i.status === "scheduled").sort((a, b) => a.round - b.round);
   return Promise.all(booked.map((i) => toRound(me, i)));
@@ -253,41 +304,31 @@ export async function loadRounds(me: Me, applicationId: string): Promise<Round[]
 const latestCall = async (id: string) =>
   (await api.get<{ items: CallOut[] }>(`${BASE}/applications/${id}/calls/?limit=1`)).items[0] as CallOut | undefined;
 
-/** Adds what the list of applications does not say: rounds, reviewer, pay and calls to make. */
+/** Adds what the list of applications does not say: rounds, reviews to do, pay and calls to make. */
 async function complete(me: Me, candidates: Candidate[]) {
   const byId = new Map(candidates.map((c) => [c.id, c]));
-  const inReview = candidates.filter((c) => c.stage === "In review");
-  const jobIds = [...new Set(inReview.map((c) => c.jobId))];
+  const at = (...steps: Step[]) => candidates.filter((c) => steps.includes(c.step));
   await Promise.all([
-    eachOf(candidates.filter((c) => STAGES_WITH_ROUNDS.includes(c.stage)), async (c) => {
+    eachOf(at(...STEPS_WITH_ROUNDS), async (c) => {
       c.rounds = await loadRounds(me, c.id);
     }),
-    can(me, "reviews.assign")
-      ? eachOf(jobIds, async (jobId) => {
-          const pool = await api.get<{ id: string; reviewer_id: string | null }[]>(`${BASE}/reviews/pool/${query({ job_id: jobId })}`);
-          for (const { id, reviewer_id } of pool) {
-            const candidate = byId.get(id);
-            if (candidate) candidate.reviewerId = reviewer_id;
-          }
-        })
-      : null,
-    can(me, "reviews.do") && inReview.length
+    can(me, "reviews.do") && at("shortlist_pending").some((c) => c.reviewerId === me.id)
       ? everyPage<{ id: string; application_id: string }>(`${BASE}/reviews/mine/`, { status: "pending" }).then((reviews) => {
           for (const review of reviews) {
             const candidate = byId.get(review.application_id);
-            if (candidate) Object.assign(candidate, { myReviewId: review.id, reviewerId: me.id });
+            if (candidate) candidate.myReviewId = review.id;
           }
         })
       : null,
     can(me, "pay.view")
-      ? eachOf(candidates.filter((c) => c.stage === "Screened" || c.stage === "Offer"), async (c) => {
+      ? eachOf(at("screened", "approval_pending", "call_pending", "called", "offer_sent"), async (c) => {
           const call = await latestCall(c.id);
           c.expectedPay = call?.expected_pay ?? null;
           // what they said on the phone is newer than what they wrote when they applied
           c.noticeDays = call?.notice_period_days ?? c.noticeDays;
         })
       : null,
-    can(me, "pay.view") && candidates.some((c) => c.stage === "Shortlisted")
+    can(me, "pay.view") && at("screening_pending").length
       ? everyPage<CallOut>(`${BASE}/screening-callbacks/`, { through: "2100-01-01T00:00:00Z" }).then((calls) => {
           for (const call of calls) {
             const candidate = byId.get(call.application_id);
@@ -305,14 +346,21 @@ async function loadJobs(me: Me, applications: ApplicationOut[]): Promise<Job[]> 
     return eachOf(jobs, async (job) => toJob(job, await loadChannels(job.id)));
   }
   // reviewers and interviewers may not list jobs, but their candidates say which jobs they are for
-  const seen = new Map<string, Job>();
-  for (const a of applications) {
-    if (!seen.has(a.job_id)) {
-      const known = { id: a.job_id, title: a.job_title, department_id: a.department_id, department_name: a.department_name };
-      seen.set(a.job_id, toJob({ ...known, hiring_manager_id: null, location: "", description: "", status: "open" }, []));
-    }
-  }
-  return [...seen.values()];
+  return [...new Map(applications.map((a) => [a.job_id, a])).values()].map((a) =>
+    toJob(
+      {
+        ...a,
+        id: a.job_id,
+        title: a.job_title,
+        location: a.job_location,
+        status: a.job_status,
+        opened_at: a.job_opened_at,
+        closed_at: a.job_closed_at,
+        description: "",
+      },
+      [],
+    ),
+  );
 }
 
 const loadChannels = async (jobId: string): Promise<Channel[]> => {
@@ -323,11 +371,28 @@ const loadChannels = async (jobId: string): Promise<Channel[]> => {
     .sort((a, b) => order.indexOf(a.platform) - order.indexOf(b.platform));
 };
 
-export async function loadHiring(me: Me): Promise<{ jobs: Job[]; candidates: Candidate[] }> {
-  if (!usesRecruitment(me)) return { jobs: [], candidates: [] };
+/** What waits for the signed-in person, most urgent first. */
+export const loadTodo = async (): Promise<Todo[]> =>
+  (await orElse(api.get<TodoOut[]>(`${BASE}/todo/`), [])).map((t) => ({
+    kind: t.kind,
+    jobId: t.job_id,
+    jobTitle: t.job_title,
+    versionNo: t.version_no,
+    versions: t.versions,
+    step: t.step,
+    round: t.round,
+    count: t.count,
+    since: t.since,
+    candidateId: t.application_id,
+    candidateName: t.candidate_name,
+    interviewId: t.interview_id,
+  }));
+
+export async function loadHiring(me: Me): Promise<{ jobs: Job[]; candidates: Candidate[]; todo: Todo[] }> {
+  if (!usesRecruitment(me)) return { jobs: [], candidates: [], todo: [] };
   const applications = await orElse(everyPage<ApplicationOut>(`${BASE}/applications/`), []);
-  const [jobs, candidates] = await Promise.all([loadJobs(me, applications), complete(me, applications.map(toCandidate))]);
-  return { jobs, candidates };
+  const [jobs, candidates, todo] = await Promise.all([loadJobs(me, applications), complete(me, applications.map(toCandidate)), loadTodo()]);
+  return { jobs, candidates, todo };
 }
 
 /** One candidate again after a change, or null when this person can no longer see them. */
@@ -337,19 +402,13 @@ export async function loadCandidate(me: Me, id: string): Promise<Candidate | nul
 }
 
 export const DEFAULT_CONFIG: Config = {
-  screeningCall: true,
   reviewHours: 24,
-  mainReviewerId: null,
-  helperReviewerId: null,
   rounds: [],
   reminderTime: "09:00",
 };
 
 interface ReviewSettingsOut {
-  main_reviewer_id: string | null;
-  helper_reviewer_id: string | null;
   review_hours: number;
-  screening_call: boolean;
 }
 interface InterviewSettingsOut {
   rounds: { name: string; questions: QuestionOut[] }[];
@@ -357,19 +416,13 @@ interface InterviewSettingsOut {
 }
 
 export async function loadConfig(me: Me): Promise<Config> {
-  const mayReadRounds = isSuperAdmin(me) || (["interviews.schedule", "forms.edit", "interviews.take"] as const).some((p) => can(me, p));
   const [reviews, interviews] = await Promise.all([
     isSuperAdmin(me) || can(me, "reviews.assign") ? api.get<ReviewSettingsOut>(`${BASE}/settings/recruitment/`) : null,
-    mayReadRounds ? api.get<InterviewSettingsOut>(`${BASE}/settings/interviews/`) : null,
+    mayReadRounds(me) || can(me, "forms.edit") || isSuperAdmin(me) ? api.get<InterviewSettingsOut>(`${BASE}/settings/interviews/`) : null,
   ]);
   return {
     ...DEFAULT_CONFIG,
-    ...(reviews && {
-      screeningCall: reviews.screening_call,
-      reviewHours: reviews.review_hours,
-      mainReviewerId: reviews.main_reviewer_id,
-      helperReviewerId: reviews.helper_reviewer_id,
-    }),
+    ...(reviews && { reviewHours: reviews.review_hours }),
     ...(interviews && {
       rounds: interviews.rounds.map((r) => ({ name: r.name, questions: r.questions.map(toQuestion) })),
       reminderTime: interviews.reminder_time.slice(0, 5),
@@ -378,13 +431,7 @@ export async function loadConfig(me: Me): Promise<Config> {
 }
 
 /* ---------- settings ---------- */
-export const saveReviewSettings = (config: Config) =>
-  api.patch(`${BASE}/settings/recruitment/`, {
-    main_reviewer_id: config.mainReviewerId,
-    helper_reviewer_id: config.helperReviewerId,
-    review_hours: config.reviewHours,
-    screening_call: config.screeningCall,
-  });
+export const saveReviewHours = (hours: number) => api.patch(`${BASE}/settings/recruitment/`, { review_hours: hours });
 
 /** Replaces every round, so send them all. */
 export const saveInterviewSettings = ({ rounds, reminderTime }: Pick<Config, "rounds" | "reminderTime">) =>
@@ -401,6 +448,7 @@ export interface JobDraft {
   title: string;
   departmentId: string;
   managerId: string | null;
+  hrOwnerId: string | null;
   location: string;
   description: string;
   status: JobStatus;
@@ -409,6 +457,7 @@ const fromJobDraft = (d: JobDraft) => ({
   title: d.title.trim(),
   department_id: d.departmentId,
   hiring_manager_id: d.managerId,
+  hr_owner_id: d.hrOwnerId,
   location: d.location.trim(),
   description: d.description.trim(),
   status: d.status,
@@ -416,41 +465,86 @@ const fromJobDraft = (d: JobDraft) => ({
 
 /** Last part of the job's public address, unique even for two jobs with the same title. */
 const slugOf = (title: string) =>
-  `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90) || "job"}-${newRequestId().slice(0, 6)}`;
+  `${
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 90) || "job"
+  }-${newRequestId().slice(0, 6)}`;
 
-/** Opens a job. It goes live on the career page, and the other platforms wait to be posted by hand. */
-export async function createJob(draft: JobDraft, platforms: Platform[]) {
-  const job = await api.post<JobOut>(`${BASE}/jobs/`, { ...fromJobDraft(draft), slug: slugOf(draft.title) });
+/**
+ * Opens a job, or the next version of an earlier one. It goes live on the career page,
+ * and the other platforms wait to be posted by hand.
+ */
+export async function createJob(draft: JobDraft, platforms: Platform[], versionOf?: string) {
+  const job = await api.post<JobOut>(versionOf ? `${BASE}/jobs/${versionOf}/versions/` : `${BASE}/jobs/`, {
+    ...fromJobDraft(draft),
+    slug: slugOf(draft.title),
+  });
   await setChannel(job.id, "career_page", "live");
   for (const platform of ["linkedin", "indeed"] as const) {
     if (!platforms.includes(platform)) await setChannel(job.id, platform, "closed");
   }
+  return job.id;
 }
 export const updateJob = (id: string, draft: JobDraft) => api.patch(`${BASE}/jobs/${id}/`, fromJobDraft(draft));
 export const setChannel = (jobId: string, platform: Platform, status: Channel["status"]) =>
   api.patch(`${BASE}/jobs/${jobId}/channels/${platform}/`, { status });
 
 /* ---------- reviews ---------- */
-/** Gives chosen resumes to reviewers. Someone who already had one of them no longer has to review it. */
+/** Sends chosen resumes to managers to shortlist. Someone who already had one of them no longer has to. */
 export const assignReviews = (requestId: string, shares: { reviewer_id: string; application_ids: string[] }[]) =>
   api.post(`${BASE}/reviews/assign-selected/`, { request_id: requestId, shares });
 export const decideReview = (reviewId: string, decision: "shortlist" | "not_shortlist" | "other_role", jobId?: string) =>
   api.post(`${BASE}/reviews/${reviewId}/decision/`, { request_id: newRequestId(), decision, suggested_job_id: jobId });
 export const loadOpenJobs = () => everyPage<{ id: string; title: string; location: string }>(`${BASE}/review-jobs/`);
 
-/* ---------- stages ---------- */
-/** Before the interviews. After they start, use decideHiring. */
-export const setStage = (id: string, stage: "applied" | "on_hold" | "rejected" | "withdrawn", reason: string) =>
-  api.post(`${BASE}/applications/${id}/stage/`, { request_id: newRequestId(), stage, reason });
-export const decideHiring = (
+/* ---------- steps ---------- */
+/** What HR picks by hand. "back" returns someone who was rejected or withdrew to the step they left. */
+export type Move = "schedule_pending" | "call_pending" | "on_hold" | "rejected" | "withdrawn" | "back";
+/** Moves people who are all at the same step: everyone or nobody. Refused when someone else was faster. */
+export const moveCandidates = (requestId: string, [first, ...others]: Candidate[], to: Move, reason?: string) =>
+  api.post(`${BASE}/moves/`, {
+    request_id: requestId,
+    application_ids: [first, ...others].map((c) => c.id),
+    from_step: first.step,
+    round: placeOf(first).round,
+    to,
+    reason: reason || null,
+  });
+
+/** Asks one person to approve these people for an interview. Whoever was asked before no longer has to. */
+export const askApproval = (requestId: string, ids: string[], approverId: string) =>
+  api.post(`${BASE}/approvals/request/`, { request_id: requestId, application_ids: ids, approver_id: approverId });
+export const answerApproval = (requestId: string, id: string, decision: "approved" | "declined", reason?: string) =>
+  api.post(`${BASE}/applications/${id}/approval/`, { request_id: requestId, decision, reason: reason || null });
+
+/* ---------- offer ---------- */
+export type OfferCallResult = "communicated" | "no_answer" | "declined";
+const offer = (path: string) => (requestId: string, id: string, values: object) =>
+  api.post(`${BASE}/applications/${id}/${path}/`, { ...values, request_id: requestId });
+export const logOfferCall = (requestId: string, id: string, outcome: OfferCallResult, reason?: string) =>
+  offer("offer-calls")(requestId, id, { outcome, reason: reason || null });
+export const sendOfferEmail: (
+  requestId: string,
   id: string,
-  stage: "interviewing" | "offer" | "hired" | "on_hold" | "rejected" | "withdrawn",
-  reason: string,
-) => api.post(`${BASE}/applications/${id}/hiring-decision/`, { request_id: newRequestId(), stage, reason });
+  email: { template_id: string | null; subject: string; body: string },
+) => Promise<unknown> = offer("offer-email");
+export const saveOfferAnswer: (
+  requestId: string,
+  id: string,
+  answer: { answer: "accepted" | "rejected"; joining_on?: string | null; reason?: string | null },
+) => Promise<unknown> = offer("offer-answer");
+export const saveJoining: (
+  requestId: string,
+  id: string,
+  joining: { result: "joined" | "did_not_join" | "date"; joining_on?: string | null; reason?: string | null },
+) => Promise<unknown> = offer("joining");
 
 /* ---------- calls ---------- */
 export type CallDraft = Partial<Omit<CallOut, "id" | "application_id" | "called_by" | "called_at">> &
-  Pick<CallOut, "outcome"> & { city?: string | null; experience_years?: number | null };
+  Pick<CallOut, "outcome"> & { city?: string | null; experience_years?: number | null; approver_id?: string | null };
 export const logCall = (requestId: string, id: string, call: CallDraft) =>
   api.post(`${BASE}/applications/${id}/calls/`, { ...call, request_id: requestId });
 
@@ -471,6 +565,9 @@ export const moveInterview = (requestId: string, round: Round, panel: string[], 
   });
 export const cancelInterview = (requestId: string, round: Round, reason: string) =>
   api.post(`${BASE}/interviews/${round.id}/cancel/`, { request_id: requestId, expected_revision: round.revision, reason });
+/** The interviewer says whether the interview happened. If not, it has to be booked again. */
+export const confirmInterview = (requestId: string, round: Round, tookPlace: boolean, reason?: string) =>
+  api.post(`${BASE}/interviews/${round.id}/confirm/`, { request_id: requestId, took_place: tookPlace, reason: reason || null });
 export const retryInvite = (round: Round) => api.post(`${BASE}/interviews/${round.id}/retry-sync/`);
 export const applicationOfInterview = async (id: string) =>
   (await api.get<{ application_id: string }>(`${BASE}/interviews/${id}/`)).application_id;
@@ -508,23 +605,43 @@ export interface CandidateFile {
   history: HistoryItem[];
   calls: CallOut[];
   rounds: Round[];
-  emails: { id: string; subject: string; status: string; created_at: string }[];
+  emails: { id: string; kind: EmailKind | "offer"; subject: string; status: string; created_at: string }[];
 }
 interface HistoryOut {
-  stages: { from_stage: string | null; to_stage: string; changed_by: string | null; reason: string | null; changed_at: string }[];
+  stages: {
+    from_stage: string | null;
+    to_stage: string;
+    round: number | null;
+    changed_by: string | null;
+    reason: string | null;
+    changed_at: string;
+  }[];
   job_moves: { from_job_id: string; to_job_id: string; moved_by: string; moved_at: string }[];
 }
 
+interface OfferCallOut {
+  called_by: string;
+  called_at: string;
+  outcome: OfferCallResult;
+}
+const OFFER_CALLS: Record<OfferCallResult, string> = {
+  communicated: "Offer call: told them",
+  no_answer: "Offer call: no answer",
+  declined: "Offer call: they said no",
+};
+/** Steps at which emails or offer calls may exist. */
+const STEPS_WITH_OFFER: Step[] = ["call_pending", "called", "offer_sent", "on_hold", "accepted", "offer_rejected", "did_not_join"];
+
 export async function loadFile(me: Me, candidate: Candidate): Promise<CandidateFile> {
   const path = `${BASE}/applications/${candidate.id}`;
-  const [application, history, calls, rounds, emails] = await Promise.all([
+  const inOffer = isStaff(me) && STEPS_WITH_OFFER.includes(candidate.step);
+  const [application, history, calls, rounds, emails, offerCalls] = await Promise.all([
     api.get<ApplicationOut>(`${path}/`),
     api.get<HistoryOut>(`${path}/history/`),
     can(me, "pay.view") ? orElse(everyPage<CallOut>(`${path}/calls/`), []) : [],
     candidate.rounds.length ? candidate.rounds : loadRounds(me, candidate.id),
-    can(me, "candidates.manage") && candidate.stage === "Rejected"
-      ? everyPage<CandidateFile["emails"][number]>(`${path}/emails/`)
-      : [],
+    inOffer || (isStaff(me) && candidate.step === "rejected") ? everyPage<CandidateFile["emails"][number]>(`${path}/emails/`) : [],
+    inOffer ? api.get<OfferCallOut[]>(`${path}/offer-calls/`) : [],
   ]);
   return {
     resumes: application.resumes ?? [],
@@ -532,7 +649,8 @@ export async function loadFile(me: Me, candidate: Candidate): Promise<CandidateF
     rounds,
     emails,
     history: [
-      ...history.stages.map((s) => ({ title: stageName(s.to_stage), note: s.reason, by: s.changed_by, at: s.changed_at })),
+      ...history.stages.map((s) => ({ title: stepLabel(s.to_stage, s.round), note: s.reason, by: s.changed_by, at: s.changed_at })),
+      ...offerCalls.map((c) => ({ title: OFFER_CALLS[c.outcome], note: null, by: c.called_by, at: c.called_at })),
       ...history.job_moves.map((m) => ({ title: "Moved to another job", note: null, by: m.moved_by, at: m.moved_at })),
     ].sort((a, b) => a.at.localeCompare(b.at)),
   };
@@ -549,12 +667,22 @@ export interface Template {
   is_active: boolean;
 }
 export const loadTemplates = () => api.get<Template[]>(`${BASE}/email-templates/`);
-export const createTemplate = (t: Pick<Template, "name" | "subject" | "body">) =>
-  api.post(`${BASE}/email-templates/`, { ...t, key: `candidate_rejection_${newRequestId().slice(0, 8)}` });
+export type TemplateKind = "offer" | "candidate_rejection" | "candidate_on_hold";
+export const isKind = (template: Template, kind: TemplateKind) => template.key.startsWith(kind);
+export const createTemplate = (kind: TemplateKind, t: Pick<Template, "name" | "subject" | "body">) =>
+  api.post(`${BASE}/email-templates/`, { ...t, key: `${kind}_${newRequestId().slice(0, 8)}` });
+/** Puts a candidate's details into a template. The backend does the same when it sends one. */
+export function filled(text: string, candidate: Candidate) {
+  const values: Record<string, string> = { candidate_name: candidate.name, job_title: candidate.jobTitle };
+  return text.replace(/{{\s*([a-z_]+)\s*}}/g, (all, key: string) => values[key] ?? all);
+}
 export const updateTemplate = (id: string, t: Partial<Pick<Template, "name" | "subject" | "body" | "is_active">>) =>
   api.patch(`${BASE}/email-templates/${id}/`, t);
-export const sendRejection = (requestId: string, id: string, templateId: string) =>
-  api.post(`${BASE}/applications/${id}/rejection-email/`, { request_id: requestId, template_id: templateId });
+/** Emails about where someone stands. The offer email is written in its own window. */
+export type EmailKind = "rejection" | "on_hold";
+const EMAIL_PATHS: Record<EmailKind, string> = { rejection: "rejection-email", on_hold: "on-hold-email" };
+export const sendCandidateEmail = (kind: EmailKind, requestId: string, id: string, templateId: string) =>
+  api.post(`${BASE}/applications/${id}/${EMAIL_PATHS[kind]}/`, { request_id: requestId, template_id: templateId });
 
 /* ---------- imports ---------- */
 export interface ImportResult {

@@ -39,10 +39,10 @@ export function ImportDialog({ job }: { job: Job }) {
     void submit(async () => {
       await importCandidates(requestId([file!.name, file!.size, file!.lastModified, "save"]), job.id, file!, false);
       await reload();
-    }, `${plural(ready, "candidate")} imported. They are under On hold.`);
+    }, `${plural(ready, "candidate")} imported`);
 
   return (
-    <Dialog title="Import candidates" note={`${job.title}. Imported people start On hold.`}>
+    <Dialog title="Import candidates" note={`${job.title}. Imported people start in Application.`}>
       <DialogForm submitLabel={ready ? `Import ${ready}` : "Import"} error={error} busy={busy || checking} disabled={!ready} onSubmit={save}>
         <Field label="Spreadsheet (CSV or Excel, up to 500 rows)" hint={`Columns: ${COLUMNS}. Only the name and email are needed.`}>
           {(id) => (

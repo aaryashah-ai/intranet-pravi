@@ -6,7 +6,7 @@ import { Logo } from "@/shared/ui/logo";
 import { CARD, FOCUS_RING, MUTED } from "@/shared/ui/styles";
 import { usesPeople, usesRecruitment } from "@/shared/lib/access";
 import { cn } from "@/shared/lib/cn";
-import { PORTAL_NAMES } from "@/shared/lib/navigation";
+import { ATS_HOME, PORTAL_NAMES } from "@/shared/lib/navigation";
 import type { Me } from "@/shared/lib/types";
 import { useApp } from "@/shared/store/app-store";
 import { Greeting } from "./greeting";
@@ -17,7 +17,7 @@ const PORTALS = [
     name: PORTAL_NAMES.recruitment,
     description: "Jobs, candidates, interviews and feedback",
     icon: Briefcase,
-    href: "/recruitment/jobs",
+    href: ATS_HOME,
     allow: usesRecruitment,
   },
   {
