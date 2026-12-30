@@ -53,7 +53,7 @@ export function SubjectField({ label, value, onChange, canInsert = false }: Subj
     immediatelyRender: false,
     editorProps: {
       attributes: { role: "textbox", "aria-label": label },
-      handleKeyDown: (view, event) => event.key === "Enter" || (canInsert && onKey.current(view, event)),
+      handleKeyDown: (_view, event) => onKey.current(event) || event.key === "Enter",
       handlePaste: (view, event) => {
         view.dispatch(view.state.tr.insertText((event.clipboardData?.getData("text/plain") ?? "").replace(/\s+/g, " ")));
         return true;
@@ -61,7 +61,7 @@ export function SubjectField({ label, value, onChange, canInsert = false }: Subj
     },
     onUpdate: ({ editor: changed }) => onChange(write(changed.getJSON() as Piece)),
   });
-  const variables = useVariables(editor);
+  const variables = useVariables(editor, canInsert);
   // eslint-disable-next-line react-hooks/refs -- the editor keeps the first function it gets
   onKey.current = variables.onKey;
 

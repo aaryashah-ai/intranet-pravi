@@ -39,68 +39,161 @@ export const Variable = Node.create({
   },
 });
 
-/** Where the panel opens: at a button, or at the cursor after "/". */
+/** Where the panel opens: at a button, or at a "/" in the text. */
 interface Place {
   anchor: HTMLElement;
-  slash: boolean;
+  /** Position of the "/". What follows it is the search, so people simply go on typing. */
+  slash?: number;
+  /** The "/" follows a word, as in "and/or". Then only known variables are offered. */
+  inWord?: boolean;
 }
 
-/** Opens the panel for one editor. */
-export function useVariables(editor: Editor | null) {
+/** After these, "/" belongs to a date or an address. */
+const NOT_AFTER = /[0-9:/]/;
+/** These end the search: someone is writing a sentence. */
+const ENDS = /^\s|[.,;:!?()/]|\s{2}/;
+
+const matches = (label: string, search: string) =>
+  label.toLowerCase().startsWith(search) || label.toLowerCase().split(" ").some((word) => word.startsWith(search));
+
+/** The variables for a search, and a new one with that name. */
+function optionsFor(search: string, inWord = false) {
+  const key = keyOf(search);
+  const found = Object.keys(KNOWN).filter((known) => matches(KNOWN[known], search.trim().toLowerCase()));
+  return { found, own: key && !(key in KNOWN) && !inWord ? key : null };
+}
+
+/** Adds variables to one editor: with a button, or with "/" anywhere in the text. */
+export function useVariables(editor: Editor | null, enabled: boolean) {
   const [place, setPlace] = useState<Place | null>(null);
-  const close = (typed: boolean) => {
-    setPlace(null);
-    // "/" was meant as a sign after all
-    if (editor && place?.slash && typed) editor.chain().focus().insertContent({ type: "text", text: "/" }).run();
-    else editor?.commands.focus();
+  const [search, setSearch] = useState("");
+  const [at, setAt] = useState(0);
+  const { found, own } = optionsFor(search, place?.inWord);
+  const keys = own ? [...found, own] : found;
+  const open = (next: Place | null) => {
+    setPlace(next);
+    setSearch("");
+    setAt(0);
   };
-  return {
-    openAt: (anchor: HTMLElement) => setPlace({ anchor, slash: false }),
-    /** For handleKeyDown of the editor. "/" opens the panel at the start of a word, so dates such as 1/2 stay. */
-    onKey: (view: Editor["view"], event: KeyboardEvent) => {
-      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return false;
-      const { from } = view.state.selection;
-      const before = view.state.doc.textBetween(Math.max(0, from - 1), from, "\n", "x");
-      if (before.trim()) return false;
-      const box = view.coordsAtPos(from);
+  const find = (text: string) => {
+    setSearch(text);
+    setAt(0);
+  };
+
+  useEffect(() => {
+    if (!editor || !enabled) return;
+    let slash: number | null = place?.slash ?? null;
+    const onTransaction = ({ transaction }: { transaction: Editor["state"]["tr"] }) => {
+      const { selection, doc } = editor.state;
+      const { $from, from, empty } = selection;
+      const line = $from.parent.textBetween(0, $from.parentOffset, "\n", "\n");
+      if (slash !== null) {
+        slash = transaction.mapping.map(slash, -1);
+        const text = slash < from && slash >= $from.start() ? doc.textBetween(slash, from, "\n", "\n") : "";
+        if (empty && text.startsWith("/") && !text.includes("\n") && text.length <= 41 && !ENDS.test(text.slice(1))) return find(text.slice(1));
+        slash = null;
+        return open(null);
+      }
+      const typed = transaction.docChanged && doc.content.size > transaction.before.content.size && editor.isFocused && empty;
+      if (!typed || !line.endsWith("/") || NOT_AFTER.test(line.at(-2) ?? "")) return;
+      slash = from - 1;
+      const box = editor.view.coordsAtPos(slash);
       const anchor = {
         getBoundingClientRect: () => new DOMRect(box.left, box.top, 0, box.bottom - box.top),
         contains: () => false,
       } as unknown as HTMLElement;
-      setPlace({ anchor, slash: true });
+      open({ anchor, slash, inWord: /[\p{L}\p{M}]/u.test(line.at(-2) ?? "") });
+    };
+    editor.on("transaction", onTransaction);
+    return () => {
+      editor.off("transaction", onTransaction);
+    };
+  }, [editor, enabled, place?.slash]);
+
+  const pick = (key: string) => {
+    if (!editor) return;
+    const { from, to, $from } = editor.state.selection;
+    // the tag gets the bold or italic of the text around it
+    const marks = (editor.state.storedMarks ?? $from.marks()).map((mark) => mark.toJSON() as { type: string });
+    const range = { from: place?.slash ?? from, to };
+    open(null);
+    editor.chain().focus().insertContentAt(range, { type: "variable", attrs: { key }, marks }).run();
+  };
+  /** Keys for the open panel. Returns true when it used the key. */
+  const onKey = (event: { key: string }) => {
+    if (!place || (place.slash !== undefined && !keys.length)) return false;
+    if (event.key === "Escape") {
+      open(null);
+      editor?.commands.focus();
       return true;
-    },
-    panel: place ? (
-      <VariablePanel
-        anchor={place.anchor}
-        onPick={(key) => {
-          setPlace(null);
-          editor?.chain().focus().insertContent({ type: "variable", attrs: { key } }).run();
-        }}
-        onClose={close}
-      />
-    ) : null,
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      setAt((at + (event.key === "ArrowDown" ? 1 : keys.length - 1)) % Math.max(1, keys.length));
+      return true;
+    }
+    if (event.key !== "Enter" || !keys.length || (place.inWord && !search)) return false;
+    pick(keys[at] ?? keys[0]);
+    return true;
+  };
+
+  return {
+    openAt: (anchor: HTMLElement) => open({ anchor }),
+    /** For handleKeyDown of the editor. */
+    onKey: (event: KeyboardEvent) => place?.slash !== undefined && onKey(event),
+    panel:
+      place && (place.slash === undefined || keys.length) ? (
+        <VariablePanel
+          key={place.slash ?? "button"}
+          anchor={place.anchor}
+          bySlash={place.slash !== undefined}
+          search={search}
+          found={found}
+          own={own}
+          at={keys[at]}
+          onSearch={find}
+          onKey={onKey}
+          onPick={pick}
+          onClose={() => open(null)}
+        />
+      ) : null,
   };
 }
 
 interface VariablePanelProps {
   anchor: HTMLElement;
+  /** Opened with "/": the search is typed in the text, so the panel has no box for it. */
+  bySlash: boolean;
+  search: string;
+  found: string[];
+  own: string | null;
+  /** The one that Enter adds. */
+  at: string | undefined;
+  onSearch: (text: string) => void;
+  onKey: (event: { key: string }) => boolean;
   onPick: (key: string) => void;
-  /** typed is true when someone left with Escape, not by pressing elsewhere. */
-  onClose: (typed: boolean) => void;
+  onClose: () => void;
 }
 
-function VariablePanel({ anchor, onPick, onClose }: VariablePanelProps) {
-  const [name, setName] = useState("");
-  const at = useRef<HTMLElement | null>(anchor);
+function VariablePanel({ anchor, bySlash, search, found, own, at, onSearch, onKey, onPick, onClose }: VariablePanelProps) {
+  const place = useRef<HTMLElement | null>(anchor);
   const panel = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const key = keyOf(name);
-  const found = Object.keys(KNOWN).filter((known) => KNOWN[known].toLowerCase().includes(name.trim().toLowerCase()));
-  const isNew = !!key && !(key in KNOWN);
-  useAnchoredPosition(true, at as RefObject<HTMLElement | null>, panel, { minWidth: 300 }, found.length + (isNew ? 10 : 0));
-  useOutsidePress(true, [at, panel], () => onClose(false));
+  useAnchoredPosition(true, place as RefObject<HTMLElement | null>, panel, { minWidth: 300 }, found.length + (own ? 10 : 0));
+  useOutsidePress(true, [place, panel], onClose);
   useEffect(() => input.current?.focus({ preventScroll: true }), []);
+  const tag = (key: string) => (
+    <button
+      key={key}
+      type="button"
+      className={tagClass(key)}
+      data-at={key === at || undefined}
+      // the cursor stays in the text
+      onPointerDown={(event) => event.preventDefault()}
+      onClick={() => onPick(key)}
+    >
+      {labelOf(key)}
+    </button>
+  );
 
   return createPortal(
     <div
@@ -110,51 +203,39 @@ function VariablePanel({ anchor, onPick, onClose }: VariablePanelProps) {
       className={cn("pv-vars", POPOVER_SHADOW)}
       onKeyDown={(event) => {
         event.stopPropagation();
-        if (event.key !== "Escape") return;
-        event.preventDefault();
-        onClose(true);
+        if (event.target === input.current || event.key === "Escape") if (onKey(event) || event.key === "Enter") event.preventDefault();
       }}
     >
-      <input
-        ref={input}
-        aria-label="Find a variable, or name your own"
-        placeholder="Find one, or name your own"
-        maxLength={40}
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter") return;
-          event.preventDefault();
-          const pick = name.trim() ? (found[0] ?? (isNew ? key : null)) : null;
-          if (pick) onPick(pick);
-        }}
-      />
+      {bySlash ? null : (
+        <input
+          ref={input}
+          aria-label="Find a variable, or name your own"
+          placeholder="Find one, or name your own"
+          maxLength={40}
+          value={search}
+          onChange={(event) => onSearch(event.target.value)}
+        />
+      )}
       {found.length ? (
         <section>
           <h4>
             <Sparkles aria-hidden="true" />
             Filled in for you
           </h4>
-          {found.map((known) => (
-            <button key={known} type="button" className={tagClass(known)} onClick={() => onPick(known)}>
-              {KNOWN[known]}
-            </button>
-          ))}
+          {found.map(tag)}
         </section>
       ) : null}
-      {isNew ? (
+      {own ? (
         <section>
           <h4>
             <Plus aria-hidden="true" />
             Your own
           </h4>
-          <button type="button" className={tagClass(key)} onClick={() => onPick(key)}>
-            {labelOf(key)}
-          </button>
+          {tag(own)}
           <p>You fill this in when you send the email.</p>
         </section>
-      ) : name.trim() ? null : (
-        <p>Need something else? Type its name, for example Joining date.</p>
+      ) : search.trim() ? null : (
+        <p>Need something else? {bySlash ? "Keep typing" : "Type"} its name, for example Joining date.</p>
       )}
     </div>,
     document.body,
