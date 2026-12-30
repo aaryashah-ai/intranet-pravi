@@ -20,6 +20,7 @@ import { SettingsTabs } from "./settings-tabs";
 const KINDS: { value: TemplateKind; label: string }[] = [
   { value: "offer", label: "Offer emails" },
   { value: "candidate_rejection", label: "Rejection emails" },
+  { value: "candidate_on_hold", label: "On-hold emails" },
 ];
 
 /** Wording of the emails HR sends to candidates. */

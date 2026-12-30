@@ -605,7 +605,7 @@ export interface CandidateFile {
   history: HistoryItem[];
   calls: CallOut[];
   rounds: Round[];
-  emails: { id: string; subject: string; status: string; created_at: string }[];
+  emails: { id: string; kind: EmailKind | "offer"; subject: string; status: string; created_at: string }[];
 }
 interface HistoryOut {
   stages: {
@@ -667,7 +667,7 @@ export interface Template {
   is_active: boolean;
 }
 export const loadTemplates = () => api.get<Template[]>(`${BASE}/email-templates/`);
-export type TemplateKind = "offer" | "candidate_rejection";
+export type TemplateKind = "offer" | "candidate_rejection" | "candidate_on_hold";
 export const isKind = (template: Template, kind: TemplateKind) => template.key.startsWith(kind);
 export const createTemplate = (kind: TemplateKind, t: Pick<Template, "name" | "subject" | "body">) =>
   api.post(`${BASE}/email-templates/`, { ...t, key: `${kind}_${newRequestId().slice(0, 8)}` });
@@ -678,8 +678,11 @@ export function filled(text: string, candidate: Candidate) {
 }
 export const updateTemplate = (id: string, t: Partial<Pick<Template, "name" | "subject" | "body" | "is_active">>) =>
   api.patch(`${BASE}/email-templates/${id}/`, t);
-export const sendRejection = (requestId: string, id: string, templateId: string) =>
-  api.post(`${BASE}/applications/${id}/rejection-email/`, { request_id: requestId, template_id: templateId });
+/** Emails about where someone stands. The offer email is written in its own window. */
+export type EmailKind = "rejection" | "on_hold";
+const EMAIL_PATHS: Record<EmailKind, string> = { rejection: "rejection-email", on_hold: "on-hold-email" };
+export const sendCandidateEmail = (kind: EmailKind, requestId: string, id: string, templateId: string) =>
+  api.post(`${BASE}/applications/${id}/${EMAIL_PATHS[kind]}/`, { request_id: requestId, template_id: templateId });
 
 /* ---------- imports ---------- */
 export interface ImportResult {

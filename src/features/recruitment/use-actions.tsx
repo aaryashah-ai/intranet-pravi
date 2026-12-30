@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { can, canLogCalls, isStaff, isSuperAdmin } from "@/shared/lib/access";
 import { newRequestId } from "@/shared/api/client";
-import { answerApproval, confirmInterview, decideReview, moveCandidates, type CandidateFile, type Move } from "@/shared/api/recruitment";
+import { answerApproval, confirmInterview, decideReview, moveCandidates, type CandidateFile, type EmailKind, type Move } from "@/shared/api/recruitment";
 import { plural } from "@/shared/lib/format";
 import { currentRound, isMyRound, isSkipPending, needsConfirmation, needsFeedback } from "@/shared/lib/selectors";
 import type { Candidate } from "@/shared/lib/types";
@@ -13,6 +13,7 @@ import type { MenuItem } from "@/shared/ui/menu-button";
 import { ApprovalDialog, NotApprovedDialog } from "./dialogs/approval-dialogs";
 import { AssignDialog, SplitDialog } from "./dialogs/assign-dialog";
 import { CallDialog } from "./dialogs/call-dialog";
+import { CandidateEmailDialog } from "./dialogs/candidate-email-dialog";
 import { MoveDialog, type ExplainedMove } from "./dialogs/move-dialog";
 import {
   AcceptedDialog,
@@ -26,7 +27,6 @@ import {
 } from "./dialogs/offer-dialogs";
 import { OtherRoleDialog } from "./dialogs/other-role-dialog";
 import { CancelInterviewDialog, NotHeldDialog, SkipDialog, WaiveDialog } from "./dialogs/reason-dialogs";
-import { RejectionDialog } from "./dialogs/rejection-dialog";
 import { ScheduleDialog } from "./dialogs/schedule-dialog";
 import { useRefresh } from "./use-refresh";
 
@@ -120,6 +120,11 @@ export function useActions({ onGiveFeedback }: Options) {
     const sendTo = (label: string) => ({ label, onClick: () => openDialog(<AssignDialog candidates={people} />) });
     const askTo = (label: string) => ({ label, onClick: () => openDialog(<ApprovalDialog people={people} />) });
     const split = { label: "Split between people", onClick: () => openDialog(<SplitDialog candidates={people} />) };
+    /** One email each time someone comes to a step. After that the button is gone. */
+    const writeTo = (kind: EmailKind, label: string) =>
+      single && file && !file.emails.some((email) => email.kind === kind && Date.parse(email.created_at) >= Date.parse(single.stepSince))
+        ? { label, onClick: () => openDialog(<CandidateEmailDialog candidate={single} kind={kind} onSent={() => onFileChanged?.()} />) }
+        : undefined;
     const forStaff = (actions: Actions): Actions => (staff ? actions : {});
 
     switch (candidate.step) {
@@ -266,13 +271,16 @@ export function useActions({ onGiveFeedback }: Options) {
         });
       }
 
-      case "on_hold":
+      case "on_hold": {
+        const onHoldEmail = writeTo("on_hold", "Send on-hold email");
         return forStaff({
           main: makeOffer,
           other: (round ?? 0) < MAX_ROUNDS ? interviewAgain("Back to interviews") : undefined,
           no: reject,
+          more: onHoldEmail ? [onHoldEmail] : [],
           away: [withdrew],
         });
+      }
 
       case "accepted":
         if (!single || single.joinedAt) return {};
@@ -289,13 +297,7 @@ export function useActions({ onGiveFeedback }: Options) {
 
       case "rejected":
         return forStaff({
-          main:
-            single && file && !file.emails.length
-              ? {
-                  label: "Send rejection email",
-                  onClick: () => openDialog(<RejectionDialog candidate={single} onSent={() => onFileChanged?.()} />),
-                }
-              : undefined,
+          main: writeTo("rejection", "Send rejection email"),
           other: { label: "Bring back", onClick: () => explain(people, "back") },
         });
 
