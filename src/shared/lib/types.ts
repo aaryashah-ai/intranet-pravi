@@ -101,7 +101,8 @@ export interface Question {
 }
 
 export interface Feedback {
-  result: "Cleared" | "Rejected";
+  /** "Clarified, yes" means the interviewer is not sure. */
+  result: "Cleared" | "Rejected" | "Clarified, yes";
   note: string;
   /** Average of the rating questions, out of 5. null when the form has none. */
   average: number | null;

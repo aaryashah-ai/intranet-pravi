@@ -25,7 +25,7 @@ export const DECLINE_REASONS = [
 export const QUESTION_TYPES: { value: QuestionType; label: string }[] = [
   { value: "agreement", label: "Agree or disagree" },
   { value: "rating", label: "Rating 1 to 5" },
-  { value: "yes_no", label: "Yes, no or clarified" },
+  { value: "yes_no", label: "Yes or no" },
   { value: "written", label: "Written answer" },
 ];
 
@@ -45,9 +45,6 @@ export const STARTER_QUESTIONS: { label: string; type: QuestionType }[] = [
   { label: "Background", type: "written" },
   { label: "Observations", type: "written" },
 ];
-
-/** The third answer to a yes or no question. The backend accepts exactly this. Yes and No are sent as true and false. */
-export const CLARIFIED = "Clarified, yes";
 
 /** Answers to an agreement question. The backend accepts exactly these. */
 export const AGREEMENT = ["Strongly Agree", "Agree", "Disagree", "Strongly Disagree", "Skipped"];

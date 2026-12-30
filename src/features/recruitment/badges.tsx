@@ -26,6 +26,7 @@ export function StepBadge({ candidate: { step, round, joinedAt } }: { candidate:
 
 /** Where an interview round stands. */
 export function RoundBadge({ round }: { round: Round }) {
+  if (round.feedback?.result === "Clarified, yes") return <Badge tone="warning">Clarified, yes</Badge>;
   if (round.feedback) {
     const cleared = round.feedback.result === "Cleared";
     return (

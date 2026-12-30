@@ -7,7 +7,7 @@ import { Button } from "@/shared/ui/button";
 import { Markdown } from "@/shared/ui/markdown";
 import { MarkdownField } from "@/shared/ui/markdown-field";
 import { Tick } from "@/shared/ui/tick";
-import { AGREEMENT, CLARIFIED } from "@/shared/config/options";
+import { AGREEMENT } from "@/shared/config/options";
 import { newRequestId } from "@/shared/api/client";
 import { confirmInterview, sendFeedback, type FeedbackDraft } from "@/shared/api/recruitment";
 import { cn } from "@/shared/lib/cn";
@@ -93,15 +93,17 @@ const same = (value: string): Choice => ({ value, label: value });
 const CHOICES: Record<Exclude<QuestionType, "written">, Choice[]> = {
   agreement: AGREEMENT.map(same),
   rating: [{ value: "5", label: "5 (strong)" }, same("4"), same("3"), same("2"), { value: "1", label: "1 (weak)" }],
-  yes_no: ["Yes", "No", CLARIFIED].map(same),
+  yes_no: ["Yes", "No"].map(same),
 };
 const VERDICTS: Choice[] = [
   { value: "cleared", label: "Yes, cleared" },
   { value: "rejected", label: "No, rejected" },
+  // not sure
+  { value: "clarified", label: "Clarified, yes" },
 ];
 
 const answerOf = ({ type }: Question, value: string) =>
-  type === "rating" ? Number(value) : type === "yes_no" && value !== CLARIFIED ? value === "Yes" : value.trim();
+  type === "rating" ? Number(value) : type === "yes_no" ? value === "Yes" : value.trim();
 
 interface Draft {
   /** By question id. */

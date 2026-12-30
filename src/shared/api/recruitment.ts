@@ -138,7 +138,7 @@ interface FeedbackOut {
   questions: QuestionOut[];
   additional_answers: { question: QuestionOut; answer: boolean | number | string | null }[];
   note: string | null;
-  result: "cleared" | "rejected";
+  result: "cleared" | "rejected" | "clarified";
   confidential: boolean;
 }
 export interface CallOut {
@@ -241,13 +241,14 @@ const toCandidate = (a: ApplicationOut): Candidate => ({
   rounds: [],
 });
 
+const VERDICT_NAMES = { cleared: "Cleared", rejected: "Rejected", clarified: "Clarified, yes" } as const;
 function toFeedback(f: FeedbackOut): Feedback {
   const shown = (value: boolean | number | string | null) =>
     value === true ? "Yes" : value === false ? "No" : value === null ? "" : String(value);
   const valueOf = new Map(f.answers.map((a) => [a.question_id, a.value]));
   const ratings = f.questions.filter((q) => q.kind === "rating").map((q) => Number(valueOf.get(q.id)));
   return {
-    result: f.result === "cleared" ? "Cleared" : "Rejected",
+    result: VERDICT_NAMES[f.result],
     note: f.note ?? "",
     average: ratings.length ? Math.round((ratings.reduce((sum, r) => sum + r, 0) / ratings.length) * 10) / 10 : null,
     answers: [
@@ -587,7 +588,7 @@ export const applicationOfInterview = async (id: string) =>
 export interface FeedbackDraft {
   answers: { question_id: string; value: boolean | number | string }[];
   note: string;
-  result: "cleared" | "rejected";
+  result: "cleared" | "rejected" | "clarified";
   confidential: boolean;
 }
 export const sendFeedback = (requestId: string, round: Round, feedback: FeedbackDraft) =>
