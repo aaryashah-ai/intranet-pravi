@@ -7,7 +7,7 @@ import { Button } from "@/shared/ui/button";
 import { Markdown } from "@/shared/ui/markdown";
 import { MarkdownField } from "@/shared/ui/markdown-field";
 import { Tick } from "@/shared/ui/tick";
-import { AGREEMENT } from "@/shared/config/options";
+import { AGREEMENT, CLARIFIED } from "@/shared/config/options";
 import { newRequestId } from "@/shared/api/client";
 import { confirmInterview, sendFeedback, type FeedbackDraft } from "@/shared/api/recruitment";
 import { cn } from "@/shared/lib/cn";
@@ -93,7 +93,7 @@ const same = (value: string): Choice => ({ value, label: value });
 const CHOICES: Record<Exclude<QuestionType, "written">, Choice[]> = {
   agreement: AGREEMENT.map(same),
   rating: [{ value: "5", label: "5 (strong)" }, same("4"), same("3"), same("2"), { value: "1", label: "1 (weak)" }],
-  yes_no: ["Yes", "No"].map(same),
+  yes_no: ["Yes", "No", CLARIFIED].map(same),
 };
 const VERDICTS: Choice[] = [
   { value: "cleared", label: "Yes, cleared" },
@@ -101,7 +101,7 @@ const VERDICTS: Choice[] = [
 ];
 
 const answerOf = ({ type }: Question, value: string) =>
-  type === "rating" ? Number(value) : type === "yes_no" ? value === "Yes" : value.trim();
+  type === "rating" ? Number(value) : type === "yes_no" && value !== CLARIFIED ? value === "Yes" : value.trim();
 
 interface Draft {
   /** By question id. */
@@ -266,7 +266,7 @@ export function FeedbackForm({ candidate, round, embedded = false }: { candidate
               </Button>
             ) : null}
             <Button type="submit" variant="primary" busy={busy}>
-              {preview ? "Submit feedback" : "Preview feedback"}
+              {preview ? "Submit feedback" : "Preview and submit"}
             </Button>
           </div>
         </div>
