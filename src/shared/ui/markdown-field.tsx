@@ -101,12 +101,12 @@ export function MarkdownField({ label, value, onChange, short = false, variables
     immediatelyRender: false,
     editorProps: {
       attributes: { class: "pv-md", role: "textbox", "aria-multiline": "true", "aria-label": label },
-      handleKeyDown: (view, event) => variables === "insert" && onKey.current(view, event),
+      handleKeyDown: (_view, event) => onKey.current(event),
     },
     onUpdate: ({ editor: changed }) =>
       onChange(changed.isEmpty ? "" : keepPlaceholders((variables ? write(changed) : changed.getMarkdown()).trim())),
   });
-  const inserting = useVariables(editor);
+  const inserting = useVariables(editor, variables === "insert");
   // eslint-disable-next-line react-hooks/refs -- the editor keeps the first function it gets
   onKey.current = inserting.onKey;
   const onVariable = variables === "insert" ? inserting.openAt : undefined;
@@ -178,6 +178,8 @@ function LargeBox({ label, editor, onVariable, onClose }: Omit<PageProps, "onEnl
         tabIndex={-1}
         className="pv-write"
         onKeyDown={(event) => {
+          // Escape can also close something inside the text first
+          if (event.key === "Escape" && event.defaultPrevented) return;
           if (event.key === "Escape") {
             event.preventDefault();
             onClose();

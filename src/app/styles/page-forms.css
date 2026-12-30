@@ -269,7 +269,7 @@
   border-radius: 9px;
   cursor: pointer;
 }
-.pv-vars .pv-var:is(:hover, :focus-visible) {
+.pv-vars .pv-var:is(:hover, :focus-visible, [data-at]) {
   outline: 2px solid currentColor;
   outline-offset: 1px;
 }
