@@ -80,6 +80,7 @@ interface ApplicationOut {
   offer_email: Candidate["offerEmail"];
   joining_on: string | null;
   joined_at: string | null;
+  has_employee: boolean;
   applied_at: string;
   full_name: string;
   email: string;
@@ -229,6 +230,7 @@ const toCandidate = (a: ApplicationOut): Candidate => ({
   offerEmail: a.offer_email,
   joiningOn: a.joining_on,
   joinedAt: a.joined_at,
+  hasEmployee: a.has_employee,
   expectedPay: null,
   rounds: [],
 });

@@ -46,11 +46,11 @@ export const usable = (chosen: Permission[], included: Permission[]) =>
 
 export const seesBalances = (me: Me) => can(me, "leave.view") || can(me, "leave.manage");
 
-/** HR and admins run every account except those of super admins. The backend checks this too. */
+/** HR and admins run the accounts of employees and HR. Those of admins are for super admins. The backend checks this too. */
 const runsPeople = (me: Me) => isSuperAdmin(me) || me.role === "admin" || me.role === "hr";
 /** Whether this person may open and change accounts with this role, or give the role to someone. */
 export const mayManageRole = (me: Me, role: AccountRole) =>
-  isSuperAdmin(me) || (role !== "super_admin" && (runsPeople(me) || role !== "admin"));
+  isSuperAdmin(me) || (role !== "super_admin" && role !== "admin");
 /** Whether this person may give someone a built-in role. */
 export const mayGiveRole = (me: Me, role: AccountRole) => mayManageRole(me, role) && (runsPeople(me) || role === "employee");
 /** Only a super admin gives access beyond the role. The backend checks this too. */

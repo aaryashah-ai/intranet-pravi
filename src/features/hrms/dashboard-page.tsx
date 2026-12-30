@@ -4,11 +4,11 @@ import { ArrowRight, Cake, CalendarPlus, Heart, Sparkles, type LucideIcon } from
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loadApprovals, loadBalance, loadCalendar, loadCelebrations, loadHolidays, type Celebration } from "@/shared/api/leave";
-import { isSuperAdmin } from "@/shared/lib/access";
+import { can, isSuperAdmin } from "@/shared/lib/access";
 import { cn } from "@/shared/lib/cn";
 import { addDays, formatNumber, today } from "@/shared/lib/format";
 import { longDay, shortDay } from "@/shared/lib/month";
-import { seesTeamLeave, configSections, leaveHref } from "@/shared/lib/navigation";
+import { HOLIDAYS, seesTeamLeave, leaveHref } from "@/shared/lib/navigation";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
 import { Button } from "@/shared/ui/button";
@@ -51,7 +51,6 @@ export function DashboardPage() {
     return { balance, celebrations, holidays, waiting: waiting.length, members: team?.people.filter(others).length ?? 0, away: away.size };
   });
 
-  const sections = configSections(me);
   const messages: Message[] | undefined = value && [
     ...value.celebrations.map((c) => ({
       id: `${c.employee_id} ${c.leave_type}`,
@@ -99,7 +98,7 @@ export function DashboardPage() {
                 Review requests{value.waiting ? ` (${value.waiting})` : ""}
               </Button>
             ) : null}
-            {sections.length ? <Button onClick={() => router.push(sections[0].href)}>Manage holidays</Button> : null}
+            {can(me, "holidays.manage") ? <Button onClick={() => router.push(HOLIDAYS)}>Manage holidays</Button> : null}
           </div>
           <div className="grid items-start gap-6 md:grid-cols-2">
             {value.balance ? <Metrics title="My leave" href={leaveHref("overview")} tiles={balanceTiles(value.balance)} /> : null}

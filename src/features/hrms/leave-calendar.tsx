@@ -107,13 +107,13 @@ export function LeaveCalendar({ month, onMonth, feed, error, team = false, chose
       from: l.from_day,
       to: l.to_day,
       kind: "leave" as const,
-      text: team ? l.employee_name : (l.leave_type_name ?? (l.status === "pending" ? "Waiting" : "On leave")),
+      text: team ? l.employee_name : (l.leave_type_name ?? (l.status === "pending" ? "Pending" : "On leave")),
       state:
-        [l.day_part && l.day_part !== "full" ? PARTS[l.day_part] : "", team ? (l.status === "pending" ? "Applied" : "Approved") : "", asksToWithdraw(l) ? "withdrawal waiting" : ""]
+        [l.day_part && l.day_part !== "full" ? PARTS[l.day_part] : "", team ? (l.status === "pending" ? "Pending" : "Approved") : "", asksToWithdraw(l) ? "cancellation pending" : ""]
           .filter(Boolean)
           .join(" · ") || undefined,
       part: l.day_part,
-      about: `${team ? `${l.employee_name}: ` : ""}${l.status === "pending" ? "applied for leave, waiting for approval" : asksToWithdraw(l) ? "approved leave, and asks to withdraw it" : "approved leave"}${[
+      about: `${team ? `${l.employee_name}: ` : ""}${l.status === "pending" ? "leave pending approval" : asksToWithdraw(l) ? "approved leave, and asks to cancel it" : "approved leave"}${[
         l.leave_type_name,
         Number(l.unpaid_days ?? 0) ? leaveDays({ days: l.days ?? "0", unpaid_days: l.unpaid_days }) : "",
       ]
@@ -152,7 +152,7 @@ export function LeaveCalendar({ month, onMonth, feed, error, team = false, chose
 export function CalendarKey({ leave, birthday, sundays = false }: { leave: string; birthday: string; sundays?: boolean }) {
   const rows = [
     ["leave", leave],
-    ["leave wait", "Waiting for approval"],
+    ["leave wait", "Pending"],
     ["holiday", "Holiday"],
     ["birthday", birthday],
     ...(sundays ? [["sunday", "Sunday"]] : []),

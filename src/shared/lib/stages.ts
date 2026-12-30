@@ -31,18 +31,18 @@ const GROUPS = [...STAGES, NOT_SELECTED];
 
 const LABELS: Record<Step, string> = {
   applied: "Applied",
-  shortlist_pending: "Pending shortlisting",
+  shortlist_pending: "In review",
   shortlisted: "Shortlisted",
   screening_pending: "Pending screening",
   screened: "Screened",
   approval_pending: "Pending approval",
   schedule_pending: "Pending scheduling",
   scheduled: "Scheduled",
-  conducted: "Conducted",
+  conducted: "Held",
   feedback_pending: "Feedback pending",
   feedback_submitted: "Feedback submitted",
-  call_pending: "Communication pending",
-  called: "Communication done",
+  call_pending: "Offer call to make",
+  called: "Offer call done",
   offer_sent: "Offer rolled out",
   on_hold: "On hold",
   accepted: "Offer accepted",
@@ -56,14 +56,14 @@ const OLD_LABELS: Record<string, string> = { in_review: "In review", interviewin
 
 const isRoundStep = (step: Step) => STAGES[3].steps.includes(step);
 
-/** "R2 scheduled", "Pending R2 scheduling". Without a round it is the plain name. */
+/** "Round 2 scheduled", "Pending round 2 scheduling". Without a round it is the plain name. */
 export function stepLabel(step: string, round?: number | null) {
   const label = LABELS[step as Step] ?? OLD_LABELS[step] ?? step;
   if (!round || !isRoundStep(step as Step)) return label;
-  return step === "schedule_pending" ? `Pending R${round} scheduling` : `R${round} ${label.toLowerCase()}`;
+  return step === "schedule_pending" ? `Pending round ${round} scheduling` : `Round ${round} ${label.toLowerCase()}`;
 }
 /** Everyone who applied is one tab, so this one says what they wait for. */
-export const tabLabel = (place: Place) => (place.step === "applied" ? "Pending for shortlisting" : stepLabel(place.step, place.round));
+export const tabLabel = (place: Place) => (place.step === "applied" ? "To assign" : stepLabel(place.step, place.round));
 
 /* ---------- places: a step, and the round when it is an interview ---------- */
 export interface Place {
@@ -90,6 +90,8 @@ export const jobHref = (jobId: string, place?: Place | typeof APPLICANTS) =>
   `/recruitment/jobs/${jobId}${place ? `/${place === APPLICANTS ? APPLICANTS : placeId(place)}` : ""}`;
 /** Address of one candidate: their job, at their step, with their panel open. */
 export const candidateHref = (candidate: Candidate) => inPanel(jobHref(candidate.jobId, placeOf(candidate)), candidate.id);
+/** The form for a new employee, filled in with what a candidate who joined told us. */
+export const newEmployeeHref = (applicationId: string) => `/people/new?from=${applicationId}`;
 export const feedbackHref = (interviewId: string) => `/recruitment/interviews/${interviewId}/feedback`;
 
 /* ---------- who is where. Every number on the screen is the length of one of these lists ---------- */

@@ -30,7 +30,7 @@ import {
 } from "@/shared/api/people";
 import { addYears, isDay, yearsBetween } from "@/shared/lib/days";
 import { isPhone, today } from "@/shared/lib/format";
-import type { AccountRole } from "@/shared/lib/types";
+import type { AccountRole, Candidate } from "@/shared/lib/types";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { errorText, useApp } from "@/shared/store/app-store";
@@ -90,7 +90,9 @@ export async function loadRoleList() {
 }
 
 /** Adds someone (no id), or changes one person's role, permissions and work details. */
-export function PersonPage({ id, teamId }: { id?: string; teamId?: string }) {
+export function PersonPage({ id, teamId, applicationId }: { id?: string; teamId?: string; applicationId?: string }) {
+  const { data } = useApp();
+  const joined = data.candidates.find((c) => c.id === applicationId && c.joinedAt && !c.hasEmployee);
   const { value, error, reload } = useLoaded(id ?? "new", async () => {
     const [account, employees, teams, choices, accounts] = await Promise.all([
       id ? loadAccount(id) : undefined,
@@ -110,7 +112,12 @@ export function PersonPage({ id, teamId }: { id?: string; teamId?: string }) {
         <>
           <h1>{value.account?.name ?? "Add a person"}</h1>
           <p className="mt-1 mb-5 text-[14px] text-(--soft)">{value.account?.email ?? "They sign in with the company email you add here."}</p>
-          <PersonForm {...value} newTeam={value.teams.find((t) => t.id === teamId && t.selectable)} />
+          {joined ? (
+            <p className="mb-5 text-[14px]">
+              Filled in from the application of <b>{joined.name}</b>. Check it, and add the company email.
+            </p>
+          ) : null}
+          <PersonForm {...value} joined={joined} newTeam={value.teams.find((t) => t.id === teamId && t.selectable)} />
         </>
       ) : (
         <LoadState error={error} onRetry={reload} />
@@ -128,9 +135,11 @@ interface PersonFormProps {
   emails: string[];
   /** The team someone new is added to, when they are added from there. */
   newTeam?: Team;
+  /** The candidate who joined and becomes this employee. */
+  joined?: Candidate;
 }
 
-function PersonForm({ account, employee, teams, choices, emails, newTeam }: PersonFormProps) {
+function PersonForm({ account, employee, teams, choices, emails, newTeam, joined: candidate }: PersonFormProps) {
   const { data, me, openDialog, run, reload } = useApp();
   const { busy, error, setError, submit } = useSubmit();
   const router = useRouter();
@@ -144,13 +153,13 @@ function PersonForm({ account, employee, teams, choices, emails, newTeam }: Pers
   // only a super admin changes a super admin
   const locked = !!account && !mayManageRole(me, account.role);
 
-  const [name, setName] = useState(account?.name ?? "");
+  const [name, setName] = useState(account?.name ?? candidate?.name ?? "");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState(savedRole);
   const choice = choiceOf(role);
   const [extras, setExtras] = useState<Permission[]>(savedExtras);
-  const [jobTitle, setJobTitle] = useState(employee?.job_title ?? "");
-  const [joinedOn, setJoinedOn] = useState(employee?.joined_on ?? today());
+  const [jobTitle, setJobTitle] = useState(employee?.job_title ?? candidate?.jobTitle ?? "");
+  const [joinedOn, setJoinedOn] = useState(employee?.joined_on ?? candidate?.joiningOn ?? today());
   const [leftOn, setLeftOn] = useState(employee?.left_on ?? "");
   const [teamId, setTeamId] = useState(employee?.team_id ?? newTeam?.id ?? NOBODY);
   const [managerId, setManagerId] = useState(employee?.manager_id ?? newTeam?.manager_id ?? NOBODY);
@@ -281,7 +290,8 @@ function PersonForm({ account, employee, teams, choices, emails, newTeam }: Pers
           role: choice.role,
           custom_role_id: choice.customId,
           permissions,
-          employee: work,
+          employee: { ...work, ...(candidate && { phone: candidate.phone, personal_email: candidate.email }) },
+          application_id: candidate?.id ?? null,
         }).catch((problem) => {
           // the backend also checks the email, which is on the first step
           if (/email/i.test(errorText(problem))) setStep(0);
