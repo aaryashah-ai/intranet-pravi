@@ -186,7 +186,7 @@ body::before {
 }
 @media (max-width: 420px) {
   .pv-tabs a {
-    padding: 0 11px;
+    padding: 0 9px;
   }
   .pv-tabs svg {
     display: none;

@@ -189,6 +189,38 @@
   color: #fff;
 }
 
+/* counts what does not fit on a day, beside its number */
+.lc-more {
+  position: relative;
+  z-index: 3;
+  float: left;
+  height: 20px;
+  margin: 2px 0 0 -3px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--orange-pale);
+  font: 700 11px/20px var(--sans);
+  color: var(--orange-deep);
+}
+.lc-more > .tip {
+  top: calc(100% + 4px);
+  bottom: auto;
+  text-align: left;
+}
+.lc-more[data-low] > .tip {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+.lc-more .tip > span {
+  display: block;
+}
+.lc-more .tip > span + span {
+  margin-top: 5px;
+}
+.lc-more:is(:hover, :focus) {
+  z-index: 6;
+}
+
 /* bars and their colours. A person's colour is set by data-person */
 .lc :is(.leave, .holiday, .birthday),
 :is(.lm, .lt) [data-person] {
@@ -257,7 +289,8 @@
   opacity: 0.85;
 }
 /* shown over the bar on hover or keyboard focus */
-.lc-bar > .tip {
+.lc-bar > .tip,
+.lc-more > .tip {
   position: absolute;
   bottom: calc(100% + 6px);
   left: 0;
@@ -273,18 +306,19 @@
   pointer-events: none;
   visibility: hidden;
 }
-.lc-bar > .tip b {
+.lc .tip b {
   display: block;
   font-weight: 700;
 }
-.lc-bar[data-end] > .tip {
+.lc [data-end] > .tip {
   right: 0;
   left: auto;
 }
 .lc-bar:is(:hover, :focus-visible) {
   z-index: 4;
 }
-.lc-bar:is(:hover, :focus-visible) > .tip {
+.lc-bar:is(:hover, :focus-visible) > .tip,
+.lc-more:is(:hover, :focus) > .tip {
   visibility: visible;
 }
 .lc-bar svg {
@@ -414,6 +448,35 @@
   border-radius: 3px;
   background: var(--bar-edge);
 }
+@media (max-width: 640px) {
+  .lt table.fit {
+    min-width: 0;
+  }
+  .lt .wide {
+    display: none;
+  }
+}
+.lt .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lt :is(th, td).num:last-child {
+  padding-right: 20px;
+}
+/* what the rows below it have in common */
+.lt tbody .cap th {
+  padding-block: 8px;
+  background: var(--paper) !important;
+  font: 600 12.5px var(--sans);
+  color: var(--soft);
+}
+.lt tbody .cap th::before,
+.lt tbody tr:not([data-person]) th::before {
+  content: none;
+}
+.lt td.wrap {
+  white-space: normal;
+}
 .lt td small {
   display: block;
   overflow: hidden;
@@ -428,6 +491,7 @@
 }
 .lt .act {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 6px;
 }
@@ -642,5 +706,268 @@
   }
   .lc-bar svg {
     display: none;
+  }
+}
+
+/* dashboard: what is coming up, and the numbers of one's leave and team */
+.hd-news li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 11px 20px;
+  font-size: 14.5px;
+}
+.hd-news li + li {
+  border-top: 1px solid var(--rule);
+}
+.hd-news i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: #8a1f4d;
+  background: #fbd9e6;
+  border-radius: 10px;
+}
+.hd-news [data-kind="anniversary"] i {
+  color: #4b2a91;
+  background: #e5dafa;
+}
+.hd-news [data-kind="holiday"] i {
+  color: #7a3a08;
+  background: #fddcc0;
+}
+.hd-news svg {
+  width: 17px;
+  height: 17px;
+}
+.hd-news span {
+  flex: 1;
+  min-width: 0;
+}
+.hd-news small {
+  font-size: 13px;
+  color: var(--soft);
+}
+.hd-news .now :is(span, small) {
+  font-weight: 600;
+  color: var(--ink);
+}
+.hd-metrics {
+  position: relative;
+  display: block;
+  padding: 18px 20px 20px;
+  background: #fff;
+}
+.hd-metrics:hover {
+  border-color: var(--orange);
+}
+.hd-metrics > svg {
+  position: absolute;
+  top: 24px;
+  right: 20px;
+  color: var(--blue);
+  width: 18px;
+  height: 18px;
+  transition: transform 0.2s var(--ease);
+}
+.hd-metrics:hover > svg {
+  transform: translateX(3px);
+}
+.hd-metrics dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.hd-metrics dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.hd-metrics dd {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 34px;
+  font-variant-numeric: tabular-nums;
+}
+.hd-metrics dt {
+  font-size: 13px;
+  color: var(--soft);
+}
+
+/* balance: added leave types and unpaid days */
+.bal {
+  margin-bottom: 24px;
+}
+.bal ul {
+  overflow-y: auto;
+  max-height: 104px;
+  border-top: 1px solid var(--rule);
+  padding: 8px 16px;
+}
+.bal li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0;
+  font-size: 13px;
+}
+.bal li b {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.bal li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lt .unpaid {
+  font-weight: 600;
+  color: var(--orange-deep);
+}
+.lc-warn.unpaid {
+  margin-top: 0;
+  border-color: #f3cfa9;
+  background: #fff5e9;
+  color: #7a3a08;
+}
+
+/* leave policy: boxes to change, right in the table */
+.lp tbody tr {
+  height: 60px;
+}
+.lp td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- My leave and My team: the main part, and a narrow one beside it ---------- */
+.leave-fill {
+  display: grid;
+  gap: 24px;
+}
+@media (min-width: 1024px) {
+  .leave-fill:not(.alone) {
+    grid-template-columns: minmax(0, 1fr) 330px;
+    align-items: start;
+  }
+}
+/* they fill the window, so only the lists and tables inside them scroll. The same size as in leave-calendar.tsx */
+@media (min-width: 1024px) and (min-height: 540px) {
+  main:has(> .leave-fill) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 68px);
+    padding-block: 16px;
+  }
+  main:has(> .leave-fill) > * {
+    flex: none;
+  }
+  main:has(> .leave-fill) > header {
+    margin-bottom: 14px;
+  }
+  main > .leave-fill.leave-fill {
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    min-height: 0;
+  }
+  .leave-fill > .lc {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .leave-fill > .lc > * {
+    flex: none;
+  }
+  .leave-fill > .lc-rows {
+    align-self: start;
+    max-height: 100%;
+  }
+  .leave-fill > .lc-rows > .lt {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .leave-fill > .lc-rows thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    border-top: 0;
+    box-shadow: inset 0 1px var(--rule), inset 0 -1px var(--rule);
+  }
+  .leave-fill .lc-head {
+    padding-block: 9px;
+  }
+  .leave-fill .lc-names {
+    padding: 5px 0;
+  }
+  .leave-fill .lc-key {
+    padding-block: 7px;
+  }
+  .leave-fill .lc-weeks {
+    display: grid;
+    flex: 1;
+    grid-auto-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .leave-fill .lc-week {
+    min-height: 0;
+    padding-bottom: 0;
+  }
+  .leave-fill .lc-bar {
+    height: 24px;
+  }
+  .leave-fill .lc-bar:has(small) {
+    height: 36px;
+  }
+  .leave-fill .lc-bar > .name {
+    -webkit-line-clamp: 1;
+  }
+  /* short weeks: one line for each bar, the rest is said on hover */
+  .leave-fill .tight .lc-week {
+    gap: 2px 0;
+    padding-top: 24px;
+  }
+  .leave-fill .tight .lc-days > div {
+    padding-block: 1px;
+  }
+  .leave-fill .tight .lc-more {
+    margin-top: 1px;
+  }
+  .leave-fill .tight .lc-bar {
+    height: 20px;
+    min-height: 0;
+    padding-block: 0;
+  }
+  .leave-fill .tight .lc-bar small {
+    display: none;
+  }
+  .leave-side,
+  .leave-side > section,
+  .leave-side .pv-panel,
+  .leave-side .pv-panel > div {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .leave-side > .bal {
+    flex: none;
+    margin-bottom: 16px;
+  }
+  .leave-side .pv-panel > div {
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .leave-side .pv-panel > div > * {
+    flex: none;
+  }
+  .leave-side .pv-panel > div > .lm {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: none;
   }
 }

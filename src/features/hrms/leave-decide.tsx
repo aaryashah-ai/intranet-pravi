@@ -1,46 +1,150 @@
 "use client";
 
+import { useState } from "react";
 import { ReasonDialog } from "@/features/recruitment/dialogs/reason-dialogs";
-import { approveLeave, rejectLeave, type Leave } from "@/shared/api/leave";
+import { approveLeave, approvePart, approveWithdrawal, previewPart, rejectLeave, rejectWithdrawal, type Leave } from "@/shared/api/leave";
+import { addDays, formatNumber, today } from "@/shared/lib/format";
+import { isWeekend, shortDay } from "@/shared/lib/month";
+import { useLoaded } from "@/shared/lib/use-loaded";
+import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
 import { Button } from "@/shared/ui/button";
-import { leaveDates, leaveDays } from "./leave-row";
+import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
+import { Dialog, DialogForm } from "@/shared/ui/dialog";
+import { TextField } from "@/shared/ui/field";
+import { SelectField } from "@/shared/ui/select";
+import { asksToWithdraw, leaveDates, leaveDays } from "./leave-row";
 
-/** Approve and Reject, for the person who decides this request. */
-export function DecideButtons({ leave, onChanged, className }: { leave: Leave; onChanged: () => Promise<void>; className?: string }) {
+/** What the person who decides can do with a request, or with a request to withdraw approved leave. */
+export function useDecide(leave: Leave, onChanged: () => Promise<void>) {
   const { openDialog, run, checkNotifications } = useApp();
   const name = leave.employee_name ?? "";
+  const dates = leaveDates(leave);
+  const withdrawal = asksToWithdraw(leave) ? leave.withdrawal : null;
+  const what = withdrawal ? `the withdrawal of ${name}'s leave` : `the leave of ${name}`;
+
   const approve = () =>
-    run(async () => {
-      await approveLeave(leave.id);
+    void run(
+      async () => {
+        await (withdrawal ? approveWithdrawal(withdrawal.id) : approveLeave(leave.id));
+        await onChanged();
+        void checkNotifications();
+      },
+      withdrawal ? "Leave withdrawn" : "Leave approved",
+    );
+  // the days all come back, so the approver has to know whether they were worked
+  const askFirst = () =>
+    openDialog(
+      <ConfirmDialog
+        title={`Did ${name} work on these days?`}
+        note={`This leave, ${dates}, has already started. Approving takes back all of it: ${leaveDays(leave).toLowerCase()}.`}
+        confirmLabel="Yes, withdraw it"
+        onConfirm={approve}
+      />,
+    );
+  const reject = () =>
+    openDialog(
+      <ReasonDialog
+        title={withdrawal ? "Reject this withdrawal?" : "Reject this leave?"}
+        note={
+          withdrawal
+            ? `${name} keeps the leave, ${dates}. They can read your reason.`
+            : `${name} asked for ${leaveDays(leave).toLowerCase()}, ${dates}. They can read your reason.`
+        }
+        label="Reason"
+        submitLabel={withdrawal ? "Reject withdrawal" : "Reject leave"}
+        done={withdrawal ? "Withdrawal rejected" : "Leave rejected"}
+        onSave={async (reason) => {
+          await (withdrawal ? rejectWithdrawal(withdrawal.id, reason) : rejectLeave(leave.id, reason));
+          await onChanged();
+        }}
+      />,
+    );
+
+  // approving the withdrawal of leave that has started needs a question first
+  const started = !!withdrawal && leave.from_day <= today();
+  const partly = () => openDialog(<PartDialog leave={leave} onChanged={onChanged} />);
+  const mayPart = !withdrawal && leave.status === "pending" && workdaysOf(leave).length > 1;
+  return { what, dates, reject, started, partly: mayPart ? partly : null, approve: started ? askFirst : approve };
+}
+
+/** Without weekends. Holidays are left to the backend, which counts the days. */
+function workdaysOf({ from_day, to_day }: Leave) {
+  const days: string[] = [];
+  for (let day = from_day; day <= to_day; day = addDays(day, 1)) if (!isWeekend(day)) days.push(day);
+  return days;
+}
+
+/** Approves only some of the days. The others are refused, so it needs a reason. */
+function PartDialog({ leave, onChanged }: { leave: Leave; onChanged: () => Promise<void> }) {
+  const { checkNotifications } = useApp();
+  const { busy, error, setError, submit } = useSubmit();
+  const days = workdaysOf(leave);
+  const [from, setFrom] = useState(days[0]);
+  const [to, setTo] = useState(days[days.length - 2]);
+  const [reason, setReason] = useState("");
+  const part = { from_day: from, to_day: to };
+  const all = from === days[0] && to === days[days.length - 1];
+  const { value: count, error: problem } = useLoaded(`${from} ${to}`, () => previewPart(leave.id, part));
+  const name = leave.employee_name ?? "";
+  const options = (list: string[]) => list.map((day) => ({ value: day, label: shortDay(day) }));
+
+  const save = () => {
+    if (all) return setError("Those are all the days. Close this and press Approve instead.");
+    if (!reason.trim()) return setError("Say why the other days are not approved.");
+    void submit(async () => {
+      await approvePart(leave.id, part, reason.trim());
       await onChanged();
       void checkNotifications();
-    }, "Leave approved");
+    }, "Leave approved in part");
+  };
+  return (
+    <Dialog title="Approve part of this leave" note={`${name} asked for ${leaveDays(leave).toLowerCase()}, ${leaveDates(leave)}.`}>
+      <DialogForm submitLabel="Approve part" error={error || problem} busy={busy} onSubmit={save}>
+        <div className="grid grid-cols-2 gap-3">
+          <SelectField
+            label="First day to approve"
+            value={from}
+            options={options(days)}
+            onChange={(day) => {
+              setFrom(day);
+              if (day > to) setTo(day);
+            }}
+          />
+          <SelectField label="Last day to approve" value={to} options={options(days.filter((day) => day >= from))} onChange={setTo} />
+        </div>
+        <p aria-live="polite" className="min-h-5 text-[13.5px] font-medium">
+          {count && !all
+            ? `Approves ${leaveDays({ days: count.working_days, unpaid_days: count.unpaid_days }).toLowerCase()} and refuses ${formatNumber(
+                Number(leave.days) - Number(count.working_days),
+              )}.`
+            : ""}
+        </p>
+        <TextField label={`Why not the other days? ${name} can read this`} value={reason} onChange={setReason} />
+      </DialogForm>
+    </Dialog>
+  );
+}
+
+/** Approve and Reject, for the person who decides. */
+export function DecideButtons({ leave, onChanged, className }: { leave: Leave; onChanged: () => Promise<void>; className?: string }) {
+  const { what, dates, approve, partly, reject } = useDecide(leave, onChanged);
   return (
     <>
-      <Button variant="primary" className={className} aria-label={`Approve the leave of ${name}, ${leaveDates(leave)}`} onClick={() => void approve()}>
+      <Button
+        variant="primary"
+        className={className}
+        aria-label={`Approve ${what}, ${dates}`}
+        onClick={approve}
+      >
         Approve
       </Button>
-      <Button
-        variant="danger"
-        className={className}
-        aria-label={`Reject the leave of ${name}, ${leaveDates(leave)}`}
-        onClick={() =>
-          openDialog(
-            <ReasonDialog
-              title="Reject this leave?"
-              note={`${name} asked for ${leaveDays(leave).toLowerCase()}, ${leaveDates(leave)}. They can read your reason.`}
-              label="Reason"
-              submitLabel="Reject leave"
-              done="Leave rejected"
-              onSave={async (reason) => {
-                await rejectLeave(leave.id, reason);
-                await onChanged();
-              }}
-            />,
-          )
-        }
-      >
+      {partly ? (
+        <Button className={className} aria-label={`Approve part of ${what}, ${dates}`} onClick={partly}>
+          Approve part
+        </Button>
+      ) : null}
+      <Button variant="danger" className={className} aria-label={`Reject ${what}, ${dates}`} onClick={reject}>
         Reject
       </Button>
     </>

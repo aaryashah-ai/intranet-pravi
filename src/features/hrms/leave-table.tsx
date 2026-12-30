@@ -1,8 +1,9 @@
-import type { CalendarLeave, Leave, LeaveDocument, LeaveStatus } from "@/shared/api/leave";
+import { Fragment } from "react";
+import type { CalendarLeave, Leave, LeaveDocument, LeaveStatus, SpecialDay, Withdrawal } from "@/shared/api/leave";
 import { loadTeamHistory } from "@/shared/api/leave";
 import { cn } from "@/shared/lib/cn";
-import { dayOf, formatDay, today } from "@/shared/lib/format";
-import { monthOf } from "@/shared/lib/month";
+import { dayOf, formatDay, formatNumber, today } from "@/shared/lib/format";
+import { monthName, monthOf } from "@/shared/lib/month";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
 import { Tag } from "@/shared/ui/tag";
@@ -10,15 +11,23 @@ import { usePersonTone, type LeaveCalendarProps } from "./leave-calendar";
 import { DecideButtons } from "./leave-decide";
 import { DocumentLinks } from "./leave-documents";
 import { stampOf } from "./leave-panel";
-import { leaveDays, PARTS, STATUS } from "./leave-row";
+import { askedFor, asksToWithdraw, leaveDays, leaveName, PARTS, SPECIAL_DAYS, statusOf } from "./leave-row";
 import { MonthHead } from "./month-head";
 
 interface Row extends Pick<CalendarLeave, "id" | "employee_id" | "from_day" | "to_day" | "day_part" | "days"> {
   employee_name: string | null;
   status: LeaveStatus;
-  birthday: boolean;
+  /** Set for a birthday or anniversary, which nobody asked for. */
+  special: SpecialDay | null;
   documents?: LeaveDocument[] | null;
+  escalated_at?: string | null;
+  withdrawal?: Withdrawal | null;
+  leave_type_name?: string | null;
+  unpaid_days?: string | null;
   /** Only in the history. */
+  asked_from_day?: string | null;
+  asked_to_day?: string | null;
+  asked_days?: string | null;
   requested_at?: string;
   decided_at?: string | null;
   decided_by_name?: string | null;
@@ -37,14 +46,24 @@ interface RowsProps {
   past?: boolean;
   /** All rows are about one person, who is named above the table. */
   unnamed?: boolean;
+  /** Said above the rows that follow the waiting ones, when there are any. */
+  rest?: string;
 }
 
-/** One line for each leave and birthday. What waits for this person has Approve and Reject on its line. */
-function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = false, unnamed = false }: RowsProps) {
+/** One line for each leave, birthday and anniversary. What waits for this person has Approve and Reject on its line. */
+function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = false, unnamed = false, rest }: RowsProps) {
   const toneOf = usePersonTone();
   const dayName = (day: string) => formatDay(day) + (past ? ` ${day.slice(0, 4)}` : "");
   const waiting = new Map(toApprove.map((l) => [l.id, l]));
   const columns = [...(unnamed ? [] : ["Name"]), "Type", "From date", "To date", "Leave days", "Documents", "Status"];
+  const asked = rest ? (rows?.filter((r) => waiting.has(r.id)).length ?? 0) : 0;
+  const heading = (text: string) => (
+    <tr className="cap">
+      <th scope="rowgroup" colSpan={columns.length}>
+        {text}
+      </th>
+    </tr>
+  );
   return (
     <div className="lt" aria-busy={!rows && !error}>
       <table>
@@ -58,44 +77,52 @@ function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = fa
           </tr>
         </thead>
         <tbody>
-          {rows?.map((r) => {
+          {asked ? heading(`Waiting for you (${asked})`) : null}
+          {rows?.map((r, i) => {
             const mine = waiting.get(r.id);
-            const reason = mine && "reason" in mine ? String(mine.reason ?? "") : "";
+            const withdrawing = asksToWithdraw(r);
+            const wanted = askedFor({ asked_from_day: null, asked_to_day: null, asked_days: null, ...r });
+            const unpaid = Number(r.unpaid_days ?? 0);
+            const reason = withdrawing ? (r.withdrawal?.reason ?? "") : mine && "reason" in mine ? String(mine.reason ?? "") : "";
             return (
-              <tr
-                key={r.id}
-                data-person={toneOf(r.employee_id)}
-                className={cn(chosen.length && (chosen.includes(r.employee_id) ? "chosen" : "faded"))}
-              >
-                {unnamed ? null : <th scope="row">{r.employee_name}</th>}
-                <td>
-                  {r.birthday ? "Birthday" : "Leave"}
-                  {reason ? <small title={reason}>{reason}</small> : null}
-                </td>
-                <td>
-                  {dayName(r.from_day)}
-                  {past && r.requested_at && !r.birthday ? <small>Asked on {formatDay(dayOf(r.requested_at))}</small> : null}
-                </td>
-                <td>{dayName(r.to_day)}</td>
-                <td>
-                  {r.birthday ? "None" : leaveDays({ days: r.days ?? "0" })}
-                  {r.day_part && r.day_part !== "full" ? <small>{PARTS[r.day_part]}</small> : null}
-                </td>
-                <td>{r.documents?.length ? <DocumentLinks documents={r.documents} /> : "–"}</td>
-                <td>
-                  <Tag>{STATUS[r.status]}</Tag>
-                  {mine ? (
-                    <span className="act">
-                      <DecideButtons leave={mine} onChanged={onChanged} className="h-7! px-2.5! text-[12.5px]!" />
-                    </span>
-                  ) : null}
-                  {past && r.decided_by_name && r.decided_at && !r.birthday ? (
-                    <small>
-                      {r.status === "cancelled" ? "Approved " : ""}by {r.decided_by_name}, {formatDay(dayOf(r.decided_at))}
-                    </small>
-                  ) : null}
-                </td>
-              </tr>
+              <Fragment key={r.id}>
+                {rest && asked && i === asked ? heading(rest) : null}
+                <tr
+                  data-person={toneOf(r.employee_id)}
+                  className={cn(chosen.length && (chosen.includes(r.employee_id) ? "chosen" : "faded"))}
+                >
+                  {unnamed ? null : <th scope="row">{r.employee_name}</th>}
+                  <td>
+                    {r.special ? SPECIAL_DAYS[r.special] : withdrawing ? `Withdraw ${r.leave_type_name ?? "leave"}` : leaveName(r)}
+                    {reason ? <small title={reason}>{reason}</small> : null}
+                  </td>
+                  <td>
+                    {dayName(r.from_day)}
+                    {past && r.requested_at && !r.special ? <small>Asked on {formatDay(dayOf(r.requested_at))}</small> : null}
+                  </td>
+                  <td>{dayName(r.to_day)}</td>
+                  <td>
+                    {r.special ? "None" : leaveDays({ days: r.days ?? "0" })}
+                    {r.day_part && r.day_part !== "full" ? <small>{PARTS[r.day_part]}</small> : null}
+                    {unpaid ? <small className="unpaid">{unpaid === Number(r.days) ? "Unpaid" : `${formatNumber(unpaid)} unpaid`}</small> : null}
+                    {wanted ? <small title={`Asked for ${wanted}`}>Of {leaveDays({ days: r.asked_days ?? "0" })}</small> : null}
+                  </td>
+                  <td>{r.documents?.length ? <DocumentLinks documents={r.documents} /> : "–"}</td>
+                  <td>
+                    <Tag>{statusOf(r)}</Tag>
+                    {mine ? (
+                      <span className="act">
+                        <DecideButtons leave={mine} onChanged={onChanged} className="h-7! px-2.5! text-[12.5px]!" />
+                      </span>
+                    ) : null}
+                    {past && r.decided_by_name && r.decided_at && !r.special ? (
+                      <small>
+                        {r.status === "cancelled" ? "Approved " : ""}by {r.decided_by_name}, {formatDay(dayOf(r.decided_at))}
+                      </small>
+                    ) : null}
+                  </td>
+                </tr>
+              </Fragment>
             );
           })}
         </tbody>
@@ -110,48 +137,60 @@ interface TableProps {
   onChanged: () => Promise<void>;
 }
 
-/** The same month as the team calendar, one line for each leave and birthday. */
+/** The same month as the team calendar, one line for each. What waits for this person comes first, whatever month it is in. */
 export function LeaveTable({ month, onMonth, feed, error, chosen, ...rest }: LeaveCalendarProps & TableProps) {
   const { me } = useApp();
-  const rows: Row[] | undefined = feed && [
-    ...feed.leaves.map((l) => ({ ...l, birthday: false })),
+  const mine = new Set(rest.toApprove.map((l) => l.id));
+  const inMonth: Row[] | undefined = feed && [
+    ...feed.leaves.filter((l) => !mine.has(l.id)).map((l) => ({ ...l, special: null })),
     ...feed.birthdays.map((b) => ({
       ...b,
-      id: `${b.employee_id} ${b.day}`,
+      id: `${b.employee_id} ${b.leave_type} ${b.day}`,
       from_day: b.day,
       to_day: b.day,
       day_part: "full" as const,
       days: null,
       status: "approved" as const,
-      birthday: true,
+      special: b.leave_type,
     })),
   ]
     // the feed also has days of the months around this one
     .filter((r) => r.employee_id !== me.id && monthOf(r.from_day) <= month && monthOf(r.to_day) >= month)
     .sort((a, b) => a.from_day.localeCompare(b.from_day) || a.employee_name.localeCompare(b.employee_name));
+  const rows = inMonth && [
+    ...[...rest.toApprove].sort((a, b) => a.from_day.localeCompare(b.from_day)).map((l) => ({ ...l, special: null })),
+    ...inMonth,
+  ];
 
   return (
-    <section className="lc" aria-label="Team leave table">
+    <section className="lc lc-rows" aria-label="Team leave table">
       <MonthHead month={month} onMonth={onMonth} weekdays={false} />
-      <Rows rows={rows} error={error} empty="No one is on leave this month." chosen={chosen} {...rest} />
+      <Rows rows={rows} error={error} empty="No one is on leave this month." rest={monthName(month)} chosen={chosen} {...rest} />
     </section>
   );
 }
 
+interface HistoryProps extends TableProps {
+  names: string[];
+  chosen: string[];
+  /** The people of the team that is shown. Without it everyone is. */
+  only?: Set<string>;
+}
+
 /** All leave the chosen people ever asked for, whatever became of it. With no one chosen it is the whole team's. */
-export function HistoryTable({ names, chosen, toApprove, onChanged }: TableProps & { names: string[]; chosen: string[] }) {
+export function HistoryTable({ names, chosen, only, toApprove, onChanged }: HistoryProps) {
   const { value, error } = useLoaded(`history ${stampOf(toApprove)}`, loadTeamHistory);
   // some people decide for others than their own team
   const others = toApprove.filter((l) => !value?.some((v) => v.id === l.id));
   const rows = value
     ?.concat(others)
-    .filter((l) => !chosen.length || chosen.includes(l.employee_id))
-    .map((l) => ({ ...l, birthday: l.leave_type === "birthday" }))
-    // birthdays are credited a year ahead, and those are not history yet
-    .filter((l) => !l.birthday || l.from_day <= today())
+    .filter((l) => (!chosen.length || chosen.includes(l.employee_id)) && (!only || only.has(l.employee_id)))
+    .map((l) => ({ ...l, special: l.leave_type === "leave" ? null : l.leave_type }))
+    // these days are credited ahead, and those are not history yet
+    .filter((l) => !l.special || l.from_day <= today())
     .sort((a, b) => b.from_day.localeCompare(a.from_day));
   return (
-    <section className="lc" aria-label="Leave history">
+    <section className="lc lc-rows" aria-label="Leave history">
       <div className="lc-head">
         <h2 aria-live="polite">{names.length ? `Leave history of ${names.join(", ")}` : "Leave history of the team"}</h2>
       </div>

@@ -1,13 +1,14 @@
 "use client";
 
 import { Cake, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { loadCalendar, type CalendarFeed, type DayPart } from "@/shared/api/leave";
 import { cn } from "@/shared/lib/cn";
 import { today } from "@/shared/lib/format";
 import { isWeekend, monthOf, weeksOf } from "@/shared/lib/month";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
-import { leaveDates, PARTS } from "./leave-row";
+import { asksToWithdraw, leaveDates, leaveDays, PARTS, SPECIAL_DAYS } from "./leave-row";
 import { MonthHead } from "./month-head";
 
 /** Colours for people in the team calendar, see leave.css. */
@@ -30,6 +31,34 @@ interface Mark {
   tone?: number;
   /** Stands out, or steps back, while people are chosen. */
   look?: "chosen" | "faded";
+}
+
+/** From this window size on, "My leave" and "My team" fill the window and do not scroll. The same as .leave-fill in leave.css. */
+const FILLS_WINDOW = "(min-width: 1024px) and (min-height: 540px)";
+/** Height of the day number, and of a bar with and without its second line, with the space below it. The same as in leave.css. */
+const HEIGHTS = { day: 34, tightDay: 24, bar: 40, line: 28, tightLine: 22 };
+
+/** How many bars fit under each other in a week. They are drawn small only when the fullest week needs it. */
+function useRoom(weeks: number, needed: number, twoLines: boolean) {
+  const box = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(Infinity);
+  useEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    const fills = window.matchMedia(FILLS_WINDOW);
+    const measure = () => setHeight(fills.matches ? element.clientHeight : Infinity);
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    fills.addEventListener("change", measure);
+    return () => {
+      observer.disconnect();
+      fills.removeEventListener("change", measure);
+    };
+  }, []);
+  const week = height / weeks;
+  const count = (day: number, bar: number) => Math.floor((week - day) / bar);
+  const roomy = count(HEIGHTS.day, twoLines ? HEIGHTS.bar : HEIGHTS.line);
+  return roomy > 0 && roomy >= needed ? { box, bars: roomy, tight: false } : { box, bars: Math.max(1, count(HEIGHTS.tightDay, HEIGHTS.tightLine)), tight: true };
 }
 
 /** Number of a person's colour, the same everywhere on the leave pages. */
@@ -55,7 +84,7 @@ export interface LeaveCalendarProps {
   chosen?: string[];
 }
 
-/** A month with leave as bars, company holidays and birthday leave. */
+/** A month with leave as bars, company holidays, and birthday and anniversary leave. */
 export function LeaveCalendar({ month, onMonth, feed, error, team = false, chosen = [] }: LeaveCalendarProps) {
   const { me } = useApp();
   const toneOf = usePersonTone();
@@ -65,11 +94,12 @@ export function LeaveCalendar({ month, onMonth, feed, error, team = false, chose
   const marks: Mark[] = [
     ...(feed?.holidays ?? []).map((h) => ({ id: h.id, from: h.day, to: h.day, kind: "holiday" as const, text: h.name })),
     ...(feed?.birthdays.filter(shown) ?? []).map((b) => ({
-      id: `${b.employee_id} ${b.day}`,
+      id: `${b.employee_id} ${b.leave_type} ${b.day}`,
       from: b.day,
       to: b.day,
       kind: "birthday" as const,
-      text: b.employee_id === me.id ? "Your birthday" : `${b.employee_name.split(" ")[0]}'s birthday`,
+      text: `${b.employee_id === me.id ? "Your" : `${b.employee_name.split(" ")[0]}'s`} ${b.leave_type}`,
+      about: `${b.employee_id === me.id ? "Your" : `${b.employee_name}'s`} ${SPECIAL_DAYS[b.leave_type].toLowerCase()} leave`,
       look: lookOf(b.employee_id),
     })),
     ...leaves.map((l) => ({
@@ -77,25 +107,35 @@ export function LeaveCalendar({ month, onMonth, feed, error, team = false, chose
       from: l.from_day,
       to: l.to_day,
       kind: "leave" as const,
-      text: team ? l.employee_name : l.status === "pending" ? "Waiting" : "On leave",
+      text: team ? l.employee_name : (l.leave_type_name ?? (l.status === "pending" ? "Waiting" : "On leave")),
       state:
-        [l.day_part && l.day_part !== "full" ? PARTS[l.day_part] : "", team ? (l.status === "pending" ? "Applied" : "Approved") : ""]
+        [l.day_part && l.day_part !== "full" ? PARTS[l.day_part] : "", team ? (l.status === "pending" ? "Applied" : "Approved") : "", asksToWithdraw(l) ? "withdrawal waiting" : ""]
           .filter(Boolean)
           .join(" · ") || undefined,
       part: l.day_part,
-      about: `${team ? `${l.employee_name}: ` : ""}${l.status === "pending" ? "applied for leave, waiting for approval" : "approved leave"}`,
+      about: `${team ? `${l.employee_name}: ` : ""}${l.status === "pending" ? "applied for leave, waiting for approval" : asksToWithdraw(l) ? "approved leave, and asks to withdraw it" : "approved leave"}${[
+        l.leave_type_name,
+        Number(l.unpaid_days ?? 0) ? leaveDays({ days: l.days ?? "0", unpaid_days: l.unpaid_days }) : "",
+      ]
+        .filter(Boolean)
+        .map((part) => `, ${part}`)
+        .join("")}`,
       waiting: l.status === "pending",
       tone: team ? toneOf(l.employee_id) : undefined,
       look: lookOf(l.employee_id),
     })),
   ].sort((a, b) => a.from.localeCompare(b.from) || b.to.localeCompare(a.to));
+  const weeks = weeksOf(month);
+  const placed = weeks.map((week) => place(week, marks));
+  const needed = Math.max(...placed.map((bars) => Math.max(0, ...bars.map(({ line }) => line + 1))));
+  const { box, bars, tight } = useRoom(weeks.length, needed, team);
 
   return (
     <section className="lc lc-month" aria-label={team ? "Team calendar" : "My calendar"}>
       <MonthHead month={month} onMonth={onMonth} />
-      <div aria-busy={!feed && !error}>
-        {weeksOf(month).map((week) => (
-          <Week key={week[0]} week={week} month={month} marks={marks} />
+      <div ref={box} className={cn("lc-weeks", tight && "tight")} aria-busy={!feed && !error}>
+        {weeks.map((week, i) => (
+          <Week key={week[0]} week={week} month={month} all={placed[i]} bars={bars} low={i >= weeks.length / 2} />
         ))}
       </div>
       {error ? (
@@ -103,7 +143,7 @@ export function LeaveCalendar({ month, onMonth, feed, error, team = false, chose
           {error}
         </p>
       ) : null}
-      <CalendarKey leave={team ? "Leave, one colour per person" : "Your leave"} birthday="Birthday leave" sundays />
+      <CalendarKey leave={team ? "Leave, one colour per person" : "Your leave"} birthday="Birthday or anniversary" sundays />
     </section>
   );
 }
@@ -129,18 +169,44 @@ export function CalendarKey({ leave, birthday, sundays = false }: { leave: strin
   );
 }
 
-function Week({ week, month, marks }: { week: string[]; month: string; marks: Mark[] }) {
+interface Placed {
+  mark: Mark;
+  /** Counted from the top. */
+  line: number;
+}
+
+/** Puts what is in a week on lines. Each takes the first line that is free on its days. */
+function place(week: string[], marks: Mark[]): Placed[] {
+  // what must be seen comes first: the chosen people, then holidays
+  const rank = (m: Mark) => (m.look === "chosen" ? 0 : m.kind === "holiday" ? 1 : 2);
+  const lines: Mark[][] = [];
+  return marks
+    .filter((m) => m.from <= week[6] && m.to >= week[0])
+    .sort((a, b) => rank(a) - rank(b))
+    .map((mark) => {
+      const free = lines.findIndex((line) => line.every((other) => other.to < mark.from || other.from > mark.to));
+      const line = free < 0 ? lines.length : free;
+      (lines[line] ??= []).push(mark);
+      return { mark, line };
+    });
+}
+
+interface WeekProps {
+  week: string[];
+  month: string;
+  all: Placed[];
+  /** How many bars fit under each other. */
+  bars: number;
+  /** In the lower half of the month, where the list of hidden leave opens upwards. */
+  low: boolean;
+}
+
+function Week({ week, month, all, bars, low }: WeekProps) {
   const now = today();
-  const inWeek = marks.filter((m) => m.from <= week[6] && m.to >= week[0]);
-  // each bar takes the first line that is free on its days
-  const ends: string[] = [];
-  const placed = inWeek.map((mark) => {
-    const free = ends.findIndex((end) => end < mark.from);
-    const line = free < 0 ? ends.length : free;
-    ends[line] = mark.to;
-    return { mark, line };
-  });
-  const holidays = new Set(inWeek.filter((m) => m.kind === "holiday").map((m) => m.from));
+  const on = (mark: Mark, day: string) => mark.from <= day && mark.to >= day;
+  const placed = all.filter(({ line }) => line < bars);
+  const hidden = all.filter(({ line }) => line >= bars).map(({ mark }) => mark);
+  const holidays = new Set(all.filter(({ mark }) => mark.kind === "holiday").map(({ mark }) => mark.from));
 
   return (
     <div className="lc-week">
@@ -157,6 +223,7 @@ function Week({ week, month, marks }: { week: string[]; month: string; marks: Ma
             )}
           >
             <time dateTime={day}>{Number(day.slice(8))}</time>
+            <More marks={hidden.filter((mark) => on(mark, day))} low={low} end={i > 3} />
           </div>
         ))}
       </div>
@@ -187,5 +254,24 @@ function Week({ week, month, marks }: { week: string[]; month: string; marks: Ma
         );
       })}
     </div>
+  );
+}
+
+/** Counts what does not fit on a day. The list opens on hover, or when it is chosen with the keyboard. */
+function More({ marks, low, end }: { marks: Mark[]; low: boolean; end: boolean }) {
+  if (!marks.length) return null;
+  return (
+    <button type="button" className="lc-more" data-low={low || undefined} data-end={end || undefined}>
+      +{marks.length}
+      <span className="sr-only"> more</span>
+      <span className="tip">
+        {marks.map((mark) => (
+          <span key={mark.id}>
+            <b>{mark.about ?? mark.text}</b>
+            {leaveDates({ from_day: mark.from, to_day: mark.to, day_part: mark.part })}
+          </span>
+        ))}
+      </span>
+    </button>
   );
 }

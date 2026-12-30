@@ -195,7 +195,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isPublic) return;
     if (session === "out" && pathname !== LOGIN_PATH) {
-      if (leftWith.current !== "?notice=logged_out") rememberPage(pathname);
+      if (leftWith.current !== "?notice=logged_out") rememberPage(pathname + window.location.search);
       router.replace(LOGIN_PATH + leftWith.current);
       leftWith.current = "";
     }

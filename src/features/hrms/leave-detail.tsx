@@ -7,10 +7,18 @@ import { Panel } from "@/shared/ui/panel";
 import { loadApproval, loadRequest } from "@/shared/api/leave";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
+import { EmailAnswer, type Answer } from "./email-answer";
 import { LeaveRow } from "./leave-row";
 
+interface LeaveDetailProps {
+  id: string;
+  deciding?: boolean;
+  /** Set when the page was opened with a button in an email. */
+  answer?: Answer;
+}
+
 /** One leave request. Notifications and emails link here. */
-export function LeaveDetailPage({ id, deciding = false }: { id: string; deciding?: boolean }) {
+export function LeaveDetailPage({ id, deciding = false, answer }: LeaveDetailProps) {
   const { me } = useApp();
   const { value, error, reload } = useLoaded(id, () => (deciding ? loadApproval(id) : loadRequest(id)));
   return (
@@ -21,6 +29,7 @@ export function LeaveDetailPage({ id, deciding = false }: { id: string; deciding
       <PageHeader title="Leave request" note={value?.decided_by_name ? `Decided by ${value.decided_by_name}.` : ""} />
       {value ? (
         <div className="max-w-[640px]">
+          {deciding && answer ? <EmailAnswer leave={value} answer={answer} onChanged={reload} /> : null}
           <Panel title={value.employee_name ?? ""}>
             <LeaveRow
               leave={value}

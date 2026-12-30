@@ -2,23 +2,24 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { DateField } from "@/shared/ui/date-field";
 import { TextField } from "@/shared/ui/field";
 import { LoadState } from "@/shared/ui/load-state";
-import { PillGroup } from "@/shared/ui/pill-group";
 import { SelectField } from "@/shared/ui/select";
 import { chosen, NOBODY, orNobody, personOptions, TWO_COLUMNS } from "@/features/recruitment/dialogs/shared";
-import { mayGiveMore, mayManageRole, PERMISSION_NAMES, ROLE_NAMES, type Permission } from "@/shared/lib/access";
+import { isSuperAdmin, mayGiveMore, mayGiveRole, mayManageRole, PERMISSION_NAMES, ROLE_NAMES, ROLE_NOTES, usable, type Permission } from "@/shared/lib/access";
 import {
   createAccount,
   createEmployee,
   deactivateAccount,
   loadAccount,
+  loadAccounts,
   loadEmployees,
   loadPermissions,
+  loadRoles,
   loadTeams,
   updateAccount,
   updateEmployee,
@@ -32,35 +33,73 @@ import { isPhone, today } from "@/shared/lib/format";
 import type { AccountRole } from "@/shared/lib/types";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
-import { useApp } from "@/shared/store/app-store";
+import { errorText, useApp } from "@/shared/store/app-store";
 import { AccessDialog } from "./access-dialog";
 import { AccessList } from "./access-list";
 import { BloodGroupField } from "./blood-group";
+import { RoleCards } from "./role-cards";
 
 const ALL = Object.keys(PERMISSION_NAMES) as Permission[];
 /** Highest first. */
 const ROLE_ORDER: AccountRole[] = ["super_admin", "admin", "hr", "employee"];
+/** Someone new is added in steps. Everyone else is on one page, because people usually change a single field. */
+const STEPS = ["Work", "Personal", "Role and access"];
 const MIN_AGE = 18;
 const NOT_A_DATE = "Enter a real date as dd/mm/yyyy.";
-type RoleAccess = Record<AccountRole, Permission[]>;
+/** A built-in role, or one a super admin created. People with a created role otherwise count as employees. */
+export interface RoleChoice {
+  /** The built-in role, or the id of the created one. */
+  value: string;
+  name: string;
+  note: string;
+  powers: Permission[];
+  role: AccountRole;
+  customId: string | null;
+  /** How many accounts have it. For built-in roles only from loadRoleList. */
+  people?: number;
+}
 
-/** What each role comes with. The backend decides this and gives it on its own. */
-async function loadRoleAccess() {
-  const catalog = new Map((await loadPermissions()).map((p) => [p.key, p.default_roles]));
-  const of = (role: AccountRole) => ALL.filter((p) => catalog.get(p)?.includes(role));
-  return { employee: of("employee"), hr: of("hr"), admin: of("admin"), super_admin: of("super_admin") } satisfies RoleAccess;
+/** Every role with what it comes with, highest first. The backend gives this access on its own. */
+export async function loadRoleChoices(): Promise<RoleChoice[]> {
+  const [permissions, created] = await Promise.all([loadPermissions(), loadRoles()]);
+  const catalog = new Map(permissions.map((p) => [p.key, p.default_roles]));
+  const choices = ROLE_ORDER.map((role) => ({
+    value: role as string,
+    name: ROLE_NAMES[role],
+    note: ROLE_NOTES[role],
+    powers: ALL.filter((p) => catalog.get(p)?.includes(role)),
+    role,
+    customId: null as string | null,
+  }));
+  const own = created.map((r) => ({
+    value: r.id,
+    name: r.name,
+    note: r.description,
+    powers: ALL.filter((p) => r.permissions.includes(p)),
+    role: "employee" as const,
+    customId: r.id,
+    people: r.people,
+  }));
+  return [...choices.slice(0, -1), ...own, ...choices.slice(-1)];
+}
+
+/** The roles for Settings, where the number of people matters for built-in ones too. */
+export async function loadRoleList() {
+  const [choices, accounts] = await Promise.all([loadRoleChoices(), loadAccounts()]);
+  return choices.map((c) => ({ ...c, people: c.people ?? accounts.filter((a) => a.role === c.role && !a.custom_role_id).length }));
 }
 
 /** Adds someone (no id), or changes one person's role, permissions and work details. */
-export function PersonPage({ id }: { id?: string }) {
+export function PersonPage({ id, teamId }: { id?: string; teamId?: string }) {
   const { value, error, reload } = useLoaded(id ?? "new", async () => {
-    const [account, employees, teams, roleAccess] = await Promise.all([
+    const [account, employees, teams, choices, accounts] = await Promise.all([
       id ? loadAccount(id) : undefined,
       id ? loadEmployees() : [],
       loadTeams(),
-      loadRoleAccess(),
+      loadRoleChoices(),
+      id ? [] : loadAccounts(),
     ]);
-    return { account, employee: employees.find((e) => e.user_id === id), teams, roleAccess };
+    return { account, employee: employees.find((e) => e.user_id === id), teams, choices, emails: accounts.map((a) => a.email.toLowerCase()) };
   });
   return (
     <div className="pv-form">
@@ -71,7 +110,7 @@ export function PersonPage({ id }: { id?: string }) {
         <>
           <h1>{value.account?.name ?? "Add a person"}</h1>
           <p className="mt-1 mb-5 text-[14px] text-(--soft)">{value.account?.email ?? "They sign in with the company email you add here."}</p>
-          <PersonForm {...value} />
+          <PersonForm {...value} newTeam={value.teams.find((t) => t.id === teamId && t.selectable)} />
         </>
       ) : (
         <LoadState error={error} onRetry={reload} />
@@ -84,32 +123,40 @@ interface PersonFormProps {
   account?: AccountDetail;
   employee?: Employee;
   teams: Team[];
-  roleAccess: RoleAccess;
+  choices: RoleChoice[];
+  /** Emails that already have an account. Only for someone new. */
+  emails: string[];
+  /** The team someone new is added to, when they are added from there. */
+  newTeam?: Team;
 }
 
-function PersonForm({ account, employee, teams, roleAccess }: PersonFormProps) {
+function PersonForm({ account, employee, teams, choices, emails, newTeam }: PersonFormProps) {
   const { data, me, openDialog, run, reload } = useApp();
   const { busy, error, setError, submit } = useSubmit();
   const router = useRouter();
   const saved = (account?.permissions ?? []) as Permission[];
   /** What this role can be given on top. Only HR logs calls, and that comes with the role. */
-  const addable = (r: AccountRole) => ALL.filter((p) => p !== "calls.log" && !roleAccess[r].includes(p));
-  const savedExtras = account ? addable(account.role).filter((p) => saved.includes(p)) : [];
+  const addable = (r: RoleChoice) => ALL.filter((p) => p !== "calls.log" && !r.powers.includes(p));
+  const choiceOf = (value: string) => choices.find((c) => c.value === value) ?? choices[choices.length - 1];
+  const savedRole = account?.custom_role_id ?? account?.role ?? "employee";
+  const savedExtras = account ? addable(choiceOf(savedRole)).filter((p) => saved.includes(p)) : [];
   const isMe = account?.id === me.userId;
   // only a super admin changes a super admin
   const locked = !!account && !mayManageRole(me, account.role);
 
   const [name, setName] = useState(account?.name ?? "");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<AccountRole>(account?.role ?? "employee");
+  const [role, setRole] = useState(savedRole);
+  const choice = choiceOf(role);
   const [extras, setExtras] = useState<Permission[]>(savedExtras);
   const [jobTitle, setJobTitle] = useState(employee?.job_title ?? "");
   const [joinedOn, setJoinedOn] = useState(employee?.joined_on ?? today());
   const [leftOn, setLeftOn] = useState(employee?.left_on ?? "");
-  const [teamId, setTeamId] = useState(employee?.team_id ?? NOBODY);
-  const [managerId, setManagerId] = useState(employee?.manager_id ?? NOBODY);
+  const [teamId, setTeamId] = useState(employee?.team_id ?? newTeam?.id ?? NOBODY);
+  const [managerId, setManagerId] = useState(employee?.manager_id ?? newTeam?.manager_id ?? NOBODY);
 
   const [birthDate, setBirthDate] = useState(employee?.date_of_birth ?? "");
+  const [weddingDate, setWeddingDate] = useState(employee?.wedding_date ?? "");
   const [bloodGroup, setBloodGroup] = useState(employee?.blood_group ?? "");
   const [contactName, setContactName] = useState(employee?.emergency_contact_name ?? "");
   const [contactPhone, setContactPhone] = useState(employee?.emergency_contact_phone ?? "");
@@ -130,48 +177,121 @@ function PersonForm({ account, employee, teams, roleAccess }: PersonFormProps) {
         : birthDate > lastBirthDate
           ? `They must be at least ${MIN_AGE} on the day they join.`
           : "";
+  const weddingError = !weddingDate
+    ? ""
+    : !isDay(weddingDate)
+      ? NOT_A_DATE
+      : weddingDate > today()
+        ? "The wedding date cannot be in the future."
+        : isDay(birthDate) && weddingDate <= birthDate
+          ? "The wedding must be after the date of birth."
+          : "";
 
-  const roles = ROLE_ORDER.filter((r) => mayManageRole(me, r));
-  const more = addable(role);
+  // only a super admin gives or takes away a created role
+  const fixedRole = !!account?.custom_role_id && !isSuperAdmin(me);
+  const roles = choices.filter((c) => c.value === savedRole || (c.customId ? isSuperAdmin(me) : mayGiveRole(me, c.role)));
+  const more = addable(choice);
   // what the new role already comes with is no longer additional
-  const shownExtras = extras.filter((p) => more.includes(p));
-  const unsaved = more.filter((p) => extras.includes(p) !== savedExtras.includes(p));
-  const missing = account?.role === role ? roleAccess[role].filter((p) => !saved.includes(p)) : [];
+  const shownExtras = usable(extras.filter((p) => more.includes(p)), choice.powers);
+  const unsaved = more.filter((p) => shownExtras.includes(p) !== savedExtras.includes(p));
+  const missing = account && savedRole === role ? choice.powers.filter((p) => !saved.includes(p)) : [];
   const names = (powers: Permission[]) => powers.map((p) => PERMISSION_NAMES[p]).join(", ");
 
+  /** Everyone in a team stands under someone. The backend chooses when this form does not. */
+  const team = teams.find((t) => t.id === teamId);
+  const standIn =
+    !team || choice.role === "super_admin" ? "Nobody" : team.manager_id && team.manager_id !== employee?.id ? "The team's manager" : "A super admin";
+
+  const [step, setStep] = useState(0);
+  /** Steps that were sent on. Only then is an empty field wrong. */
+  const [checked, setChecked] = useState<number[]>([]);
+  const form = useRef<HTMLFormElement>(null);
+  const mail = email.trim().toLowerCase();
+  const problems = [
+    {
+      name: name.trim() ? "" : "Add a name.",
+      email: account
+        ? ""
+        : !/^\S+@\S+\.\S+$/.test(mail)
+          ? "Add their company email."
+          : emails.includes(mail)
+            ? "Someone already has an account with this email."
+            : "",
+      jobTitle: jobTitle.trim() ? "" : "Add a job title.",
+      joined: joinedError,
+      left: leftError,
+    },
+    {
+      birth: birthError,
+      wedding: weddingError,
+      phone: contactPhone.trim() && !isPhone(contactPhone.trim()) ? "Enter a valid phone number." : "",
+    },
+    {},
+  ] as const;
+  const isWrong = (at: number) => Object.values(problems[at]).some(Boolean);
+  const shown = (at: number, problem: string) => (checked.includes(at) ? problem : "");
+  const showFirstProblem = () =>
+    requestAnimationFrame(() => form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
+
+  const last = !!account || step === STEPS.length - 1;
+  const isOn = (at: number) => !!account || step === at;
+  /** Opens a step and puts the reader at its start. */
+  const go = (to: number) => {
+    setError("");
+    setStep(to);
+    moved.current = true;
+  };
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    form.current?.querySelector<HTMLElement>("h3")?.focus();
+    window.scrollTo({ top: 0 });
+  }, [step]);
+
+  const next = () => {
+    const now = account ? [0, 1] : [step];
+    setChecked([...checked, ...now]);
+    if (now.some(isWrong)) {
+      setError("Check the marked fields.");
+      return showFirstProblem();
+    }
+    if (last) save();
+    else go(step + 1);
+  };
+
   const save = () => {
-    if (!name.trim()) return setError("Add a name.");
-    if (!account && !/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Add their company email.");
-    if (!jobTitle.trim()) return setError("Add a job title.");
-    if (joinedError) return setError(`Joined on: ${joinedError}`);
-    if (leftError) return setError(`Last day: ${leftError}`);
-    if (birthError) return setError(`Date of birth: ${birthError}`);
-    if (contactPhone.trim() && !isPhone(contactPhone.trim())) return setError("Enter a valid emergency contact number.");
     const work: WorkDetails = {
       job_title: jobTitle.trim(),
       joined_on: joinedOn,
       team_id: chosen(teamId),
       manager_id: chosen(managerId),
       date_of_birth: birthDate || null,
+      wedding_date: weddingDate || null,
       blood_group: bloodGroup || null,
       emergency_contact_name: contactName.trim() || null,
       emergency_contact_phone: contactPhone.trim() || null,
     };
-    const permissions = Object.fromEntries(unsaved.map((p) => [p, extras.includes(p)]));
+    const permissions = Object.fromEntries(unsaved.map((p) => [p, shownExtras.includes(p)]));
     void submit(async () => {
       if (!account) {
         await createAccount({
           email: email.trim(),
           name: name.trim(),
-          role,
+          role: choice.role,
+          custom_role_id: choice.customId,
           permissions,
           employee: work,
+        }).catch((problem) => {
+          // the backend also checks the email, which is on the first step
+          if (/email/i.test(errorText(problem))) setStep(0);
+          throw problem;
         });
       } else {
         await updateAccount(account.id, {
           name: name.trim(),
           // nobody changes their own role or access
-          ...(isMe ? {} : { role, ...(Object.keys(permissions).length ? { permissions } : {}) }),
+          ...(isMe ? {} : { role: choice.role, custom_role_id: choice.customId, ...(Object.keys(permissions).length ? { permissions } : {}) }),
         });
         if (employee) await updateEmployee(employee.id, { ...work, left_on: leftOn || null });
         else await createEmployee(account.id, work);
@@ -183,26 +303,51 @@ function PersonForm({ account, employee, teams, roleAccess }: PersonFormProps) {
 
   if (locked) return <p className="text-[14px]">Only a super admin can change this account.</p>;
   return (
+    <>
+    {account ? null : (
+      <nav className="pp-steps" aria-label="Steps">
+        {STEPS.map((label, at) => (
+          <button
+            key={label}
+            type="button"
+            className={at < step ? "done" : undefined}
+            aria-current={at === step ? "step" : undefined}
+            disabled={at > step}
+            onClick={() => go(at)}
+          >
+            {at + 1}. {label}
+          </button>
+        ))}
+      </nav>
+    )}
     <form
+      ref={form}
       noValidate
       // the message is about what was there before. Clicks in the calendar arrive here too
       onInput={() => setError("")}
       onClick={() => setError("")}
       onSubmit={(event) => {
         event.preventDefault();
-        if (!busy) save();
+        if (!busy) next();
       }}
     >
+      {isOn(0) ? (
       <section>
-        <h3>Work details</h3>
+        <h3 tabIndex={-1}>Work details</h3>
         <div className={TWO_COLUMNS}>
-          <TextField label="Name" value={name} onChange={setName} />
-          {account ? null : <TextField label="Company email" type="email" value={email} onChange={setEmail} />}
-          <TextField label="Job title" value={jobTitle} onChange={setJobTitle} />
+          <TextField label="Name" value={name} onChange={setName} error={shown(0, problems[0].name)} />
+          {account ? null : (
+            <TextField label="Company email" type="email" value={email} onChange={setEmail} error={shown(0, problems[0].email)} />
+          )}
+          <TextField label="Job title" value={jobTitle} onChange={setJobTitle} error={shown(0, problems[0].jobTitle)} />
           <SelectField
             label="Team"
             value={teamId}
-            onChange={setTeamId}
+            onChange={(id) => {
+              setTeamId(id);
+              const lead = teams.find((t) => t.id === id)?.manager_id;
+              if (lead && lead !== employee?.id) setManagerId(lead);
+            }}
             options={[
               orNobody("Not set"),
               ...teams.filter((t) => t.selectable || t.id === employee?.team_id).map((t) => ({ value: t.id, label: t.name })),
@@ -213,7 +358,7 @@ function PersonForm({ account, employee, teams, roleAccess }: PersonFormProps) {
             hint="Approves their leave."
             value={managerId}
             onChange={setManagerId}
-            options={[orNobody("Nobody"), ...personOptions(data.people.map((p) => p.id).filter((p) => p !== employee?.id))]}
+            options={[orNobody(standIn), ...personOptions(data.people.map((p) => p.id).filter((p) => p !== employee?.id))]}
           />
           <DateField label="Joined on" max={lastJoining} value={joinedOn} onChange={setJoinedOn} error={joinedError} />
           {employee ? (
@@ -221,9 +366,11 @@ function PersonForm({ account, employee, teams, roleAccess }: PersonFormProps) {
           ) : null}
         </div>
       </section>
+      ) : null}
 
+      {isOn(1) ? (
       <section>
-        <h3>Birthday and emergency details</h3>
+        <h3 tabIndex={-1}>Birthday and emergency details</h3>
         <p>Optional. They can fill these in later on their own profile.</p>
         <div className={TWO_COLUMNS}>
           <DateField
@@ -237,13 +384,31 @@ function PersonForm({ account, employee, teams, roleAccess }: PersonFormProps) {
             error={birthError}
             hint={isDay(birthDate) ? `${yearsBetween(birthDate, today())} years old` : undefined}
           />
+          <DateField
+            label="Wedding date"
+            optional
+            yearFirst
+            max={today()}
+            opensOn={addYears(today(), -5)}
+            value={weddingDate}
+            onChange={setWeddingDate}
+            error={weddingError}
+            hint="A day off when it is a working day. Colleagues see the day, never the year."
+          />
           <BloodGroupField value={bloodGroup} onChange={setBloodGroup} />
           <TextField label="Emergency contact name" value={contactName} onChange={setContactName} />
-          <TextField label="Emergency contact number" type="tel" value={contactPhone} onChange={setContactPhone} />
+          <TextField
+            label="Emergency contact number"
+            type="tel"
+            value={contactPhone}
+            onChange={setContactPhone}
+            error={shown(1, problems[1].phone)}
+          />
         </div>
       </section>
+      ) : null}
 
-      {isMe ? (
+      {!isOn(2) ? null : isMe ? (
         <section>
           <h3>Role and access</h3>
           <p>Another super admin has to change your own role and access.</p>
@@ -251,14 +416,15 @@ function PersonForm({ account, employee, teams, roleAccess }: PersonFormProps) {
       ) : (
         <>
           <section>
-            <h3>Role</h3>
-            <p>The role decides what they can do.</p>
-            <PillGroup
-              label="Role"
-              value={role}
-              onChange={(value) => setRole(value as AccountRole)}
-              options={roles.map((r) => ({ value: r, label: ROLE_NAMES[r] }))}
-            />
+            <h3 tabIndex={-1}>Role</h3>
+            <p>The role decides what {account ? "they" : name.trim()} can do.</p>
+            {fixedRole ? (
+              <p>
+                <b>{choice.name}</b>. Only a super admin can change this role.
+              </p>
+            ) : (
+              <RoleCards value={role} onChange={setRole} options={roles} />
+            )}
             {missing.length ? (
               <p className="text-[13.5px]">They do not have all of it yet. Saving also gives them: {names(missing)}.</p>
             ) : null}
@@ -273,8 +439,8 @@ function PersonForm({ account, employee, teams, roleAccess }: PersonFormProps) {
                     openDialog(
                       <AccessDialog
                         name={name.trim()}
-                        role={role}
-                        included={roleAccess[role]}
+                        role={choice.name}
+                        included={choice.powers}
                         powers={more}
                         given={shownExtras}
                         onDone={setExtras}
@@ -287,8 +453,8 @@ function PersonForm({ account, employee, teams, roleAccess }: PersonFormProps) {
               ) : null}
             </h3>
             <p>Everyone can use their own profile and leave.</p>
-            {roleAccess[role].length ? (
-              <AccessList included label={`Included with ${ROLE_NAMES[role]}`} powers={roleAccess[role]} />
+            {choice.powers.length ? (
+              <AccessList included label={`Included with ${choice.name}`} powers={choice.powers} />
             ) : null}
             {shownExtras.length ? <AccessList label="Additional access" powers={shownExtras} /> : null}
             {unsaved.length ? (
@@ -335,13 +501,14 @@ function PersonForm({ account, employee, teams, roleAccess }: PersonFormProps) {
           {error}
         </p>
         <div>
-          <Button onClick={() => router.push("/people")}>Cancel</Button>
+          {account || !step ? <Button onClick={() => router.push("/people")}>Cancel</Button> : <Button onClick={() => go(step - 1)}>Back</Button>}
           <Button type="submit" variant="primary" busy={busy}>
-            {account ? "Save" : "Add person"}
+            {account ? "Save" : last ? "Add person" : `Next: ${STEPS[step + 1]}`}
           </Button>
         </div>
       </div>
       {account && !account.is_active ? <p className="px-6 pb-4 text-[13px] text-(--soft)">This account is switched off.</p> : null}
     </form>
+    </>
   );
 }

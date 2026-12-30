@@ -5,7 +5,7 @@ import { MUTED } from "@/shared/ui/styles";
 import { LeaveRow } from "./leave-row";
 
 /** Changes when leave is added or decided, so the calendar is read again. */
-export const stampOf = (leaves: Leave[]) => leaves.map((l) => l.id + l.status).join();
+export const stampOf = (leaves: Leave[]) => leaves.map((l) => l.id + l.status + (l.withdrawal?.status ?? "")).join();
 
 interface LeavePanelProps {
   title: string;

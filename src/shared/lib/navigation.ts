@@ -1,11 +1,13 @@
-import { Settings2, Users } from "lucide-react";
+import { LayoutDashboard, Settings2, Users } from "lucide-react";
 import type { ComponentType } from "react";
 import { BriefcaseIcon, CalendarIcon, HomeIcon, TreeIcon } from "@/shared/ui/icons";
-import { can, isSuperAdmin, usesPeople, usesRecruitment } from "./access";
+import { can, isSuperAdmin, seesBalances, usesPeople, usesRecruitment } from "./access";
 import type { AppData, Me } from "./types";
 
 export interface NavItem {
   label: string;
+  /** For the phone tab bar, when the label is too long there. */
+  short?: string;
   href: string;
   icon: ComponentType<{ className?: string; strokeWidth?: number }>;
   /** Other pages that light up this link. */
@@ -20,41 +22,37 @@ export function areaOf(pathname: string): Area {
   return AREAS.find((area) => area === first) ?? "home";
 }
 
-export const HOME_ITEM: NavItem = { label: "Home", href: "/", icon: HomeIcon };
+export const HOME_ITEM: NavItem = { label: "Main menu", href: "/", icon: HomeIcon };
 
 /** What each portal is called. */
 export const PORTAL_NAMES = { recruitment: "ATS", leave: "HRMS", people: "IAM Permissions" } as const;
 
 /* ---------- leave ---------- */
-const LEAVE_LABELS = {
-  overview: "My leave",
-  holidays: "Holidays",
-  approvals: "Team leave",
-  history: "History",
-  everyone: "Everyone",
-  balances: "Balances",
-};
-export type LeaveView = keyof typeof LEAVE_LABELS;
+export type LeaveView = "overview" | "approvals";
 export const leaveHref = (view: LeaveView) => `/leave/${view}`;
-export const leaveLabel = (view: LeaveView) => LEAVE_LABELS[view];
 
-/** People who have someone reporting to them, a team to manage, or leave to manage. */
-export const approvesLeave = (me: Me, people: AppData["people"]) =>
-  can(me, "leave.manage") || (!!me.id && people.some((p) => p.managerId === me.id || (p.id === me.id && p.leadsTeam)));
+/** People who have someone reporting to them or a team to manage, and those who see or decide everyone's leave. */
+export const seesTeamLeave = (me: Me, people: AppData["people"]) =>
+  can(me, "leave.requests") || (!!me.id && people.some((p) => p.managerId === me.id || (p.id === me.id && p.leadsTeam)));
 
-/** The views are tabs inside two pages, so the menu stays short. */
-const MY_LEAVE: LeaveView[] = ["overview"];
-export function leavePages(me: Me, people: AppData["people"]): { mine: LeaveView[]; team: LeaveView[] } {
-  if (!approvesLeave(me, people)) return { mine: MY_LEAVE, team: [] };
-  // "history" is hidden for now. Past leave is in the team calendar
-  return { mine: MY_LEAVE, team: ["approvals", ...(can(me, "leave.manage") ? (["everyone", "balances", "holidays"] as const) : [])] };
-}
+const CONFIG = "/leave/config";
+/** The sections of Config & holidays this person may open, the first one at the address of the page itself. */
+export const configSections = (me: Me) => [
+  ...(can(me, "holidays.manage") || seesBalances(me) ? [{ id: "holidays", label: "Holidays", href: CONFIG }] : []),
+  ...(seesBalances(me)
+    ? [
+        { id: "policy", label: "Leave policy", href: `${CONFIG}/policy` },
+        { id: "balances", label: "Balances", href: `${CONFIG}/balances` },
+      ]
+    : []),
+];
 
 function leaveItems(me: Me, people: AppData["people"]): NavItem[] {
-  const { mine, team } = leavePages(me, people);
   return [
-    { label: "My leave", href: leaveHref("overview"), icon: CalendarIcon, alsoOn: [...mine.map(leaveHref), "/leave/requests"] },
-    ...(team.length ? [{ label: "My team", href: leaveHref("approvals"), icon: Users, alsoOn: team.map(leaveHref) }] : []),
+    { label: "Dashboard", href: "/leave/dashboard", icon: LayoutDashboard },
+    { label: "My leave", href: leaveHref("overview"), icon: CalendarIcon, alsoOn: ["/leave/requests"] },
+    ...(seesTeamLeave(me, people) ? [{ label: "My team", href: leaveHref("approvals"), icon: Users }] : []),
+    ...(configSections(me).length ? [{ label: "Config & holidays", short: "Config", href: CONFIG, icon: Settings2 }] : []),
   ];
 }
 
@@ -62,7 +60,7 @@ function leaveItems(me: Me, people: AppData["people"]): NavItem[] {
 
 /** Settings that apply to every job, for the people who may change them. */
 export const recruitmentSettings = (me: Me) => [
-  ...(isSuperAdmin(me) ? [{ label: "Hiring and leave", href: "/recruitment/settings" }] : []),
+  ...(isSuperAdmin(me) ? [{ label: "Hiring", href: "/recruitment/settings" }] : []),
   ...(can(me, "forms.edit") || isSuperAdmin(me) ? [{ label: "Feedback forms", href: "/recruitment/feedback-forms" }] : []),
   ...(can(me, "templates.edit") ? [{ label: "Email templates", href: "/recruitment/templates" }] : []),
 ];
@@ -79,6 +77,7 @@ function recruitmentItems(me: Me): NavItem[] {
 const peopleItems = (me: Me): NavItem[] => [
   ...(can(me, "people.manage") ? [{ label: "People", href: "/people", icon: Users }] : []),
   ...(can(me, "departments.manage") ? [{ label: "Teams", href: "/people/teams", icon: TreeIcon }] : []),
+  ...(isSuperAdmin(me) ? [{ label: "Settings", href: "/people/roles", icon: Settings2 }] : []),
 ];
 
 /** Links for the top bar and the phone tab bar. */
@@ -90,7 +89,7 @@ export function navItems(area: Area, me: Me, people: AppData["people"]): NavItem
   if (area === "settings") return [];
   return [
     ...(usesRecruitment(me) ? [{ label: PORTAL_NAMES.recruitment, href: "/recruitment/jobs", icon: BriefcaseIcon }] : []),
-    { label: PORTAL_NAMES.leave, href: "/leave/overview", icon: CalendarIcon },
+    { label: PORTAL_NAMES.leave, href: "/leave/dashboard", icon: CalendarIcon },
     ...(usesPeople(me) ? [{ label: PORTAL_NAMES.people, href: peopleItems(me)[0].href, icon: Users }] : []),
   ];
 }

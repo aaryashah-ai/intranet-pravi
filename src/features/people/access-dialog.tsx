@@ -4,14 +4,14 @@ import { Check, Plus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
-import { PERMISSION_GROUPS, PERMISSION_NAMES, ROLE_NAMES, type Permission } from "@/shared/lib/access";
-import type { AccountRole } from "@/shared/lib/types";
+import { PERMISSION_GROUPS, PERMISSION_NAMES, switchPower, type Permission } from "@/shared/lib/access";
 import { useApp } from "@/shared/store/app-store";
 import { AccessList } from "./access-list";
 
 interface AccessDialogProps {
   name: string;
-  role: AccountRole;
+  /** Name of the role. */
+  role: string;
   /** What the role comes with. Shown, but it cannot be changed. */
   included: Permission[];
   /** What the role does not come with. */
@@ -27,7 +27,7 @@ export function AccessDialog({ name, role, included, powers, given, onDone }: Ac
   const groups = PERMISSION_GROUPS.map((g) => ({ ...g, powers: g.powers.filter((p) => powers.includes(p)) })).filter((g) => g.powers.length);
 
   return (
-    <Dialog title="Additional access" note={`Choose what ${name || "this person"} can do on top of the ${ROLE_NAMES[role]} role.`}>
+    <Dialog title="Additional access" note={`Choose what ${name || "this person"} can do on top of the ${role} role.`}>
       <DialogForm
         submitLabel="Done"
         onSubmit={() => {
@@ -35,7 +35,7 @@ export function AccessDialog({ name, role, included, powers, given, onDone }: Ac
           openDialog(null);
         }}
       >
-        {included.length ? <AccessList included label={`Already included with ${ROLE_NAMES[role]}`} powers={included} /> : null}
+        {included.length ? <AccessList included label={`Already included with ${role}`} powers={included} /> : null}
         {groups.map((group) => (
           <section key={group.title} aria-label={group.title}>
             <h3 className="mb-1 text-[13px] font-semibold text-foreground/55">{group.title}</h3>
@@ -49,7 +49,7 @@ export function AccessDialog({ name, role, included, powers, given, onDone }: Ac
                       variant={on ? "primary" : "secondary"}
                       aria-pressed={on}
                       aria-label={`Add: ${PERMISSION_NAMES[power]}`}
-                      onClick={() => setChosen(on ? chosen.filter((p) => p !== power) : [...chosen, power])}
+                      onClick={() => setChosen(switchPower(chosen, power, included))}
                       className="w-[92px]"
                     >
                       {on ? <Check aria-hidden className="size-3.5" /> : <Plus aria-hidden className="size-3.5" />}

@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Switch } from "@/shared/ui/controls";
@@ -67,19 +68,23 @@ export function TeamsPage() {
                     <div key={team.id} className="flex items-center justify-between gap-3 px-4 py-3 text-[14px]">
                       <span className="min-w-0">
                         <span className="flex items-center gap-2 font-medium">
-                          {team.name}
+                          <Link href={`/people/teams/${team.id}`} className="font-semibold text-(--blue) hover:underline">
+                            {team.name}
+                          </Link>
                           {team.is_active ? null : <Tag>Closed</Tag>}
                         </span>
                         <span className={cn("block text-[12.5px]", MUTED)}>
                           {[
                             team.parent_team_id && `Part of ${teams.find((t) => t.id === team.parent_team_id)?.name ?? "another team"}`,
-                            team.manager_id && `Led by ${nameOf(team.manager_id)}`,
+                            team.manager_id ? `Managed by ${nameOf(team.manager_id)}` : "No manager yet",
                           ]
                             .filter(Boolean)
-                            .join(" · ") || "No lead chosen"}
+                            .join(" · ")}
                         </span>
                       </span>
-                      <Button onClick={() => editTeam(team)}>Edit</Button>
+                      <Button aria-label={`Edit ${team.name}`} onClick={() => editTeam(team)}>
+                        Edit
+                      </Button>
                     </div>
                   ))
                 ) : (
@@ -150,7 +155,7 @@ interface TeamDialogProps {
   onSaved: () => Promise<void>;
 }
 
-function TeamDialog({ team, department, siblings, onSaved }: TeamDialogProps) {
+export function TeamDialog({ team, department, siblings, onSaved }: TeamDialogProps) {
   const { data } = useApp();
   const { busy, error, setError, submit } = useSubmit();
   const [name, setName] = useState(team?.name ?? "");
@@ -159,6 +164,7 @@ function TeamDialog({ team, department, siblings, onSaved }: TeamDialogProps) {
   const [active, setActive] = useState(team?.is_active ?? true);
   const save = () => {
     if (!name.trim()) return setError("Add a name.");
+    if (managerId === NOBODY) return setError("Choose a manager.");
     void submit(async () => {
       await saveTeam(team?.id ?? null, {
         name: name.trim(),
@@ -175,10 +181,11 @@ function TeamDialog({ team, department, siblings, onSaved }: TeamDialogProps) {
       <DialogForm submitLabel="Save team" error={error} busy={busy} onSubmit={save}>
         <TextField label="Name" value={name} onChange={setName} />
         <SelectField
-          label="Lead"
+          label="Manager"
+          hint="Stands under a super admin and above everyone else in the team."
           value={managerId}
           onChange={setManagerId}
-          options={[orNobody("Not set"), ...personOptions(data.people.map((p) => p.id))]}
+          options={[...(team?.manager_id ? [] : [orNobody("Choose someone")]), ...personOptions(data.people.map((p) => p.id))]}
         />
         <SelectField
           label="Part of"

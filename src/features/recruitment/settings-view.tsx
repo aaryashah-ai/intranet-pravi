@@ -5,31 +5,27 @@ import { useState } from "react";
 import { Switch } from "@/shared/ui/controls";
 import { inputClass } from "@/shared/ui/field";
 import { SaveBar, useDraft } from "@/shared/ui/floating-bar";
-import { LoadState } from "@/shared/ui/load-state";
 import { PageHeader } from "@/shared/ui/page-header";
 import { Panel, PanelRow } from "@/shared/ui/panel";
 import { Select } from "@/shared/ui/select";
-import { loadPolicy, savePolicy, type LeavePolicy } from "@/shared/api/leave";
 import { saveInterviewSettings, saveReviewSettings } from "@/shared/api/recruitment";
 import { cn } from "@/shared/lib/cn";
-import { useLoaded } from "@/shared/lib/use-loaded";
 import { errorText, useApp } from "@/shared/store/app-store";
 import { chosen, NOBODY, orNobody, personOptions } from "./dialogs/shared";
 import { SettingsTabs } from "./settings-tabs";
 
-/** Super admin settings for hiring and leave. */
+/** Super admin settings for hiring. The leave numbers are under Config & holidays. */
 export function SettingsView() {
-  const { value: policy, error, reload } = useLoaded("policy", loadPolicy);
   return (
     <>
-      <PageHeader title="Settings" note="A change applies from now on. What is already booked or credited stays as it is." />
+      <PageHeader title="Settings" note="A change applies from now on. What is already booked stays as it is." />
       <SettingsTabs />
-      {policy ? <SettingsForm policy={policy} onSaved={reload} /> : <LoadState error={error} onRetry={reload} />}
+      <SettingsForm />
     </>
   );
 }
 
-function SettingsForm({ policy, onSaved }: { policy: LeavePolicy; onSaved: () => Promise<void> }) {
+function SettingsForm() {
   const { data, toast, reload } = useApp();
   const { config } = data;
   const saved = {
@@ -38,22 +34,15 @@ function SettingsForm({ policy, onSaved }: { policy: LeavePolicy; onSaved: () =>
     mainReviewerId: config.mainReviewerId,
     helperReviewerId: config.helperReviewerId,
     reviewHours: config.reviewHours,
-    ...policy,
   };
   type Draft = typeof saved;
   const [draft, setDraft] = useState(saved);
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
 
-  type NumberKey = "reviewHours" | keyof LeavePolicy;
-  const isInvalid: Record<NumberKey, boolean> = {
-    leave_days_per_quarter: !(draft.leave_days_per_quarter >= 0 && draft.leave_days_per_quarter <= 92),
-    escalate_after_days: !(draft.escalate_after_days >= 1 && draft.escalate_after_days <= 60),
-    leave_carry_limit: !(draft.leave_carry_limit >= 0 && draft.leave_carry_limit <= 366),
-    reviewHours: !(draft.reviewHours >= 1),
-  };
+  const wrongHours = !(draft.reviewHours >= 1);
   const sameReviewer = !!draft.helperReviewerId && draft.helperReviewerId === draft.mainReviewerId;
   const invalid = [
-    ...Object.values(isInvalid),
+    wrongHours,
     !draft.reminderTime,
     sameReviewer,
     !!draft.helperReviewerId && !draft.mainReviewerId,
@@ -66,11 +55,7 @@ function SettingsForm({ policy, onSaved }: { policy: LeavePolicy; onSaved: () =>
         await saveReviewSettings({ ...config, ...next });
       }
       if (changed(["reminderTime"])) await saveInterviewSettings({ rounds: config.rounds, reminderTime: next.reminderTime });
-      if (changed(["leave_days_per_quarter", "leave_carry_limit", "escalate_after_days"])) {
-        const { leave_days_per_quarter, leave_carry_limit, escalate_after_days } = next;
-        await savePolicy({ leave_days_per_quarter, leave_carry_limit, escalate_after_days });
-      }
-      await Promise.all([reload(), onSaved()]);
+      await reload();
     } catch (problem) {
       toast(errorText(problem), { durationMs: 7000 });
       throw problem;
@@ -78,21 +63,6 @@ function SettingsForm({ policy, onSaved }: { policy: LeavePolicy; onSaved: () =>
   };
   const { state, save } = useDraft(saved, draft, onSave);
 
-  const numberRow = (key: NumberKey, label: string, description: string, unit: string) => (
-    <PanelRow label={label} description={description} htmlFor={key}>
-      <span className="flex items-center gap-2 text-[13px] text-foreground/55">
-        <input
-          id={key}
-          type="number"
-          min={0}
-          value={Number.isNaN(draft[key]) ? "" : draft[key]}
-          className={cn(inputClass(isInvalid[key]), "w-20 text-right")}
-          onChange={(event) => set(key, event.target.value === "" ? NaN : Math.floor(Number(event.target.value)))}
-        />
-        <span className="w-9">{unit}</span>
-      </span>
-    </PanelRow>
-  );
   const reviewerRow = (key: "mainReviewerId" | "helperReviewerId", label: string, description: string) => (
     <PanelRow label={label} description={description} htmlFor={key}>
       <div className="w-[190px]">
@@ -114,7 +84,19 @@ function SettingsForm({ policy, onSaved }: { policy: LeavePolicy; onSaved: () =>
           <Panel title="Resume reviews">
             {reviewerRow("mainReviewerId", "Main reviewer", "Gets every new application straight away.")}
             {reviewerRow("helperReviewerId", "Helper reviewer", sameReviewer ? "Choose someone else than the main reviewer." : "Shares resumes when you split them.")}
-            {numberRow("reviewHours", "Review time limit", "For each resume.", "hours")}
+            <PanelRow label="Review time limit" description="For each resume." htmlFor="reviewHours">
+              <span className="flex items-center gap-2 text-[13px] text-foreground/55">
+                <input
+                  id="reviewHours"
+                  type="number"
+                  min={1}
+                  value={Number.isNaN(draft.reviewHours) ? "" : draft.reviewHours}
+                  className={cn(inputClass(wrongHours), "w-20 text-right")}
+                  onChange={(event) => set("reviewHours", event.target.value === "" ? NaN : Math.floor(Number(event.target.value)))}
+                />
+                <span className="w-9">hours</span>
+              </span>
+            </PanelRow>
           </Panel>
           <Panel title="Who can review and interview" footer="Open a person under IAM Permissions to change what they can do.">
             <PanelRow label="Review resumes" description={data.reviewers.length ? personOptions(data.reviewers).map((p) => p.label).join(", ") : "Nobody yet"}>
@@ -151,11 +133,6 @@ function SettingsForm({ policy, onSaved }: { policy: LeavePolicy; onSaved: () =>
                 className={cn(inputClass(!draft.reminderTime), "w-32")}
               />
             </PanelRow>
-          </Panel>
-          <Panel title="Leave">
-            {numberRow("leave_days_per_quarter", "Leave days a quarter", "One balance for everyone.", "days")}
-            {numberRow("leave_carry_limit", "Carry forward limit", "Most days that move into the next year.", "days")}
-            {numberRow("escalate_after_days", "Move up after", "Working days a manager has before it goes to HR.", "days")}
           </Panel>
         </div>
       </div>

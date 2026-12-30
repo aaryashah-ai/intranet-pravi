@@ -48,8 +48,8 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
   const provider = moving?.provider ?? data.interviewers.find((p) => p.id === firstId)?.provider;
 
   // only people who manage leave can see who is away
-  const { value: away } = useLoaded(can(me, "leave.manage") ? date : "", async () =>
-    can(me, "leave.manage") && date ? (await loadCalendar(date, date)).leaves : [],
+  const { value: away } = useLoaded(can(me, "leave.requests") ? date : "", async () =>
+    can(me, "leave.requests") && date ? (await loadCalendar(date, date)).leaves : [],
   );
   const onLeave = panel.filter((id) => away?.some((l) => l.employee_id === id && l.status === "approved"));
 

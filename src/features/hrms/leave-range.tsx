@@ -8,7 +8,7 @@ import { addDays, today } from "@/shared/lib/format";
 import { isWeekend, longDay, monthOf, shortDay, weeksOf } from "@/shared/lib/month";
 import { useApp } from "@/shared/store/app-store";
 import { CalendarKey, useMonthFeed } from "./leave-calendar";
-import { leaveDates } from "./leave-row";
+import { leaveDates, SPECIAL_DAYS } from "./leave-row";
 import { MonthHead } from "./month-head";
 
 /** Without a last day the leave is for one day. */
@@ -101,12 +101,12 @@ export function LeaveRange({ value, onChange, min, leaves, part }: LeaveRangePro
                 const inRange = !!from && !!to && day >= from && day <= to;
                 const own = clashesOn(leaves, day, day)[0];
                 const holiday = feed?.holidays.find((h) => h.day === day)?.name;
-                const birthday = feed?.birthdays?.some((b) => b.day === day && b.employee_id === me.id);
+                const birthday = feed?.birthdays?.find((b) => b.day === day && b.employee_id === me.id);
                 const kind = own ? (own.status === "pending" ? "leave wait" : "leave") : holiday ? "holiday" : birthday ? "birthday" : "";
                 const about = [
                   own ? (own.status === "pending" ? "leave waiting for approval" : "on leave") : "",
                   holiday ?? "",
-                  birthday ? "your birthday leave" : "",
+                  birthday ? `your ${SPECIAL_DAYS[birthday.leave_type].toLowerCase()} leave` : "",
                 ].filter(Boolean);
                 return (
                   <div
@@ -140,7 +140,7 @@ export function LeaveRange({ value, onChange, min, leaves, part }: LeaveRangePro
             </div>
           ))}
         </div>
-        <CalendarKey leave="Your leave" birthday="Your birthday leave" />
+        <CalendarKey leave="Your leave" birthday="Your birthday or anniversary" />
       </div>
       <div role="alert">
         {clashes.length ? (

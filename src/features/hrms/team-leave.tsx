@@ -1,52 +1,83 @@
 "use client";
 
 import { useState } from "react";
-import type { CalendarFeed, Leave } from "@/shared/api/leave";
+import type { CalendarPerson, Leave } from "@/shared/api/leave";
 import { cn } from "@/shared/lib/cn";
 import { initials, today } from "@/shared/lib/format";
 import { monthName, monthOf } from "@/shared/lib/month";
 import { useApp } from "@/shared/store/app-store";
 import { Panel } from "@/shared/ui/panel";
 import { PillGroup } from "@/shared/ui/pill-group";
+import { SearchField } from "@/shared/ui/search-field";
+import { Select } from "@/shared/ui/select";
 import { FOCUS_RING, MUTED, THIN_SCROLLBAR } from "@/shared/ui/styles";
-import { LeaveCalendar, usePersonTone, useMonthFeed } from "./leave-calendar";
-import { LeavePanel, stampOf } from "./leave-panel";
+import { LeaveCalendar, usePersonTone, useMonthFeed, type LeaveCalendarProps } from "./leave-calendar";
+import { stampOf } from "./leave-panel";
 import { leaveDates } from "./leave-row";
 import { HistoryTable, LeaveTable } from "./leave-table";
 
-const VIEWS = [
-  { value: "calendar", label: "Calendar" },
-  { value: "table", label: "Table" },
-  { value: "history", label: "History" },
-];
+const ALL_TEAMS = "all";
+/** With more people than this, the list of members gets a search field. */
+const MANY = 8;
 
-/** The leave of the people someone manages, as a calendar, a table or their history, with the people beside it. */
+/** The leave of the people someone manages, as a table, a calendar or their history, with the people beside it. */
 export function TeamLeave({ toApprove, reload }: { toApprove: Leave[]; reload: () => Promise<void> }) {
-  const [view, setView] = useState("calendar");
+  const [view, setView] = useState("table");
   const [month, setMonth] = useState(() => monthOf(today()));
   const [chosen, setChosen] = useState<string[]>([]);
-  const { value: feed, error } = useMonthFeed(month, stampOf(toApprove));
+  const [team, setTeam] = useState(ALL_TEAMS);
+  const { me } = useApp();
+  const { value: loaded, error } = useMonthFeed(month, stampOf(toApprove));
+  // the people stay on the screen while another month loads
+  const [last, setLast] = useState(loaded);
+  if (loaded && loaded !== last) setLast(loaded);
+  const everyone = (loaded ?? last)?.people.filter((p) => p.employee_id !== me.id);
+
+  const teams = new Map(everyone?.map((p) => [p.team_id ?? "", p.team_name ?? "No team"]));
+  const people = everyone?.filter((p) => team === ALL_TEAMS || (p.team_id ?? "") === team);
+  const inTeam = new Set(people?.map((p) => p.employee_id));
+  const only = <T extends { employee_id: string }>(rows: T[]) => (team === ALL_TEAMS ? rows : rows.filter((r) => inTeam.has(r.employee_id)));
+  const feed = loaded && { ...loaded, leaves: only(loaded.leaves), birthdays: only(loaded.birthdays) };
+  const waiting = only(toApprove);
+
   const shared = { month, onMonth: setMonth, feed, error, chosen };
-  const names = feed?.people.filter((p) => chosen.includes(p.employee_id)).map((p) => p.employee_name) ?? [];
+  const names = everyone?.filter((p) => chosen.includes(p.employee_id)).map((p) => p.employee_name) ?? [];
+  const views = [
+    { value: "table", label: "Table", count: toApprove.length || undefined },
+    { value: "calendar", label: "Calendar" },
+    { value: "history", label: "History" },
+  ];
   return (
     <>
-      <div className="mb-4">
-        <PillGroup as="tabs" label="How to show the team's leave" value={view} options={VIEWS} onChange={setView} />
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <PillGroup as="tabs" label="How to show the team's leave" value={view} options={views} onChange={setView} />
+        {teams.size > 1 ? (
+          <div className="w-[240px] max-w-full">
+            <Select
+              label="Team"
+              value={team}
+              options={[
+                { value: ALL_TEAMS, label: "All teams" },
+                ...[...teams].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
+              ]}
+              onChange={(id) => {
+                setTeam(id);
+                setChosen([]);
+              }}
+            />
+          </div>
+        ) : null}
       </div>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_330px]">
+      <div className="leave-fill">
         {view === "history" ? (
-          <HistoryTable names={names} chosen={chosen} toApprove={toApprove} onChanged={reload} />
+          <HistoryTable names={names} chosen={chosen} toApprove={waiting} only={team === ALL_TEAMS ? undefined : inTeam} onChanged={reload} />
         ) : view === "table" ? (
-          <LeaveTable {...shared} toApprove={toApprove} onChanged={reload} />
+          <LeaveTable {...shared} toApprove={waiting} onChanged={reload} />
         ) : (
           <LeaveCalendar team {...shared} />
         )}
-        <div className="flex min-w-0 flex-col gap-6">
-          <Members month={month} feed={feed} failed={!!error} chosen={chosen} onChoose={setChosen} />
-          {/* the history has every waiting request, with the same buttons */}
-          {view === "history" ? null : (
-            <LeavePanel title="Waiting for your approval" leaves={toApprove} actions="decide" reload={reload} empty="Nothing is waiting for you." />
-          )}
+        <div className="leave-side">
+          <Members month={month} people={people} feed={feed} failed={!!error} chosen={chosen} onChoose={setChosen} />
         </div>
       </div>
     </>
@@ -55,20 +86,19 @@ export function TeamLeave({ toApprove, reload }: { toApprove: Leave[]; reload: (
 
 interface MembersProps {
   month: string;
-  feed?: CalendarFeed;
+  people?: CalendarPerson[];
+  feed?: LeaveCalendarProps["feed"];
   failed: boolean;
   chosen: string[];
   onChoose: (ids: string[]) => void;
 }
 
 /** Everyone in the team. Choosing people highlights their leave, choosing someone again takes them out. */
-function Members({ month, feed, failed, chosen, onChoose }: MembersProps) {
-  const { me } = useApp();
+function Members({ month, people, feed, failed, chosen, onChoose }: MembersProps) {
   const toneOf = usePersonTone();
-  // the list stays while another month loads
-  const [last, setLast] = useState(feed);
-  if (feed && feed !== last) setLast(feed);
-  const people = (feed ?? last)?.people.filter((p) => p.employee_id !== me.id);
+  const [query, setQuery] = useState("");
+  const words = query.trim().toLowerCase();
+  const found = people?.filter((p) => p.employee_name.toLowerCase().includes(words));
 
   const toggle = (id: string) => onChoose(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]);
   /** What the person has in this month, in a few words. */
@@ -81,7 +111,7 @@ function Members({ month, feed, failed, chosen, onChoose }: MembersProps) {
         .map((l) => leaveDates(l) + (l.status === "pending" ? " (waiting)" : "")),
       ...feed.birthdays
         .filter((b) => b.employee_id === id && inMonth(b.day, b.day))
-        .map((b) => `birthday ${leaveDates({ from_day: b.day, to_day: b.day })}`),
+        .map((b) => `${b.leave_type} ${leaveDates({ from_day: b.day, to_day: b.day })}`),
     ];
     return parts.length ? parts.join(", ") : `No leave in ${monthName(month).split(" ")[0]}`;
   };
@@ -97,9 +127,14 @@ function Members({ month, feed, failed, chosen, onChoose }: MembersProps) {
         ) : null
       }
     >
-      {people?.length ? (
+      {people && people.length > MANY ? (
+        <div className="p-3">
+          <SearchField label="Search team members" placeholder="Search a name" value={query} onChange={setQuery} />
+        </div>
+      ) : null}
+      {found?.length ? (
         <ul className={cn("lm divide-y divide-foreground/[0.07]", THIN_SCROLLBAR)}>
-          {people.map((p) => (
+          {found.map((p) => (
             <li key={p.employee_id}>
               <button
                 type="button"
@@ -119,7 +154,7 @@ function Members({ month, feed, failed, chosen, onChoose }: MembersProps) {
         </ul>
       ) : (
         <p className={cn("px-4 py-3.5 text-[13.5px]", MUTED)}>
-          {people ? "No one is in your team." : failed ? "Could not load your team." : "Loading…"}
+          {words ? "Nobody matches." : people ? "No one is in your team." : failed ? "Could not load your team." : "Loading…"}
         </p>
       )}
     </Panel>
