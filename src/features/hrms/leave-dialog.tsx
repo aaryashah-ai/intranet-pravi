@@ -46,6 +46,8 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
     const [balance, leaves] = await Promise.all([loadBalance(), loadMine()]);
     return { balance, leaves };
   });
+  // a super admin's leave counts at once, and nobody is told
+  const atOnce = !!approver && !approver.employee_id;
   const types = mine?.balance.types ?? [];
   const chosen = types.find((t) => t.leave_type_id === type);
   // a balance can be below zero after a correction
@@ -62,7 +64,7 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
   const unpaid = preview ? Number(preview.unpaid_days) : 0;
   const holidays = preview?.excluded_days.filter((d) => d.reason === "holiday").map((d) => `${d.name} (${formatDay(d.day)})`) ?? [];
 
-  const people = data.people.filter((p) => p.id !== me.id && p.id !== approver?.employee_id);
+  const people = atOnce ? [] : data.people.filter((p) => p.id !== me.id && p.id !== approver?.employee_id);
   const shown = people.filter((p) => cc.includes(p.id) || p.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   const save = () => {
@@ -85,14 +87,14 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
       );
       await onSaved();
       void checkNotifications();
-    }, approver && !approver.with_hr ? `Leave request sent to ${approver.name}` : "Leave request sent");
+    }, atOnce ? "Leave added" : approver && !approver.with_hr ? `Leave request sent to ${approver.name}` : "Leave request sent");
   };
 
-  const decides = approver ? `${approver.name}${approver.with_hr ? " (HR)" : ""} approves it.` : "";
+  const decides = atOnce ? "It needs no approval." : approver ? `${approver.name}${approver.with_hr ? " (HR)" : ""} approves it.` : "";
   return (
-    <Dialog title="Apply for leave" note={`${left === undefined ? "" : `${plural(left, "day")} left. `}${decides}`}>
+    <Dialog title={atOnce ? "Add leave" : "Apply for leave"} note={`${left === undefined ? "" : `${plural(left, "day")} left. `}${decides}`}>
       <DialogForm
-        submitLabel={unpaid ? `Send with ${plural(unpaid, "unpaid day")}` : "Send for approval"}
+        submitLabel={unpaid ? `${atOnce ? "Add" : "Send"} with ${plural(unpaid, "unpaid day")}` : atOnce ? "Add leave" : "Send for approval"}
         error={error || noApprover}
         busy={busy}
         disabled={clash || !!noApprover}
@@ -132,8 +134,8 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
             </p>
           ) : null}
         </div>
-        <TextField label="Reason (only your manager and HR see it)" value={reason} onChange={setReason} />
-        <DocumentPicker files={files} onChange={setFiles} onProblem={setError} />
+        <TextField label={atOnce ? "Reason (only HR sees it)" : "Reason (only your manager and HR see it)"} value={reason} onChange={setReason} />
+        <DocumentPicker files={files} onChange={setFiles} onProblem={setError} atOnce={atOnce} />
         {people.length ? (
           <fieldset>
             <legend className="mb-2 text-[13px] font-medium">Also tell (optional)</legend>

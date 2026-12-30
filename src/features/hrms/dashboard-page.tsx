@@ -4,6 +4,7 @@ import { ArrowRight, Cake, CalendarPlus, Heart, Sparkles, type LucideIcon } from
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loadApprovals, loadBalance, loadCalendar, loadCelebrations, loadHolidays, type Celebration } from "@/shared/api/leave";
+import { isSuperAdmin } from "@/shared/lib/access";
 import { cn } from "@/shared/lib/cn";
 import { addDays, formatNumber, today } from "@/shared/lib/format";
 import { longDay, shortDay } from "@/shared/lib/month";
@@ -90,7 +91,7 @@ export function DashboardPage() {
             {value.balance ? (
               <Button variant="primary" onClick={() => openDialog(<LeaveDialog onSaved={reload} />)}>
                 <CalendarPlus className="size-4" />
-                Apply for leave
+                {isSuperAdmin(me) ? "Add leave" : "Apply for leave"}
               </Button>
             ) : null}
             {decides && value.members ? (

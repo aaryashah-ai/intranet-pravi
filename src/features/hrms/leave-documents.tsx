@@ -69,10 +69,12 @@ interface DocumentPickerProps {
   files: File[];
   onChange: (files: File[]) => void;
   onProblem: (text: string) => void;
+  /** Leave that needs no approval, so no manager opens the documents. */
+  atOnce: boolean;
 }
 
 /** Documents to send with a new request. */
-export function DocumentPicker({ files, onChange, onProblem }: DocumentPickerProps) {
+export function DocumentPicker({ files, onChange, onProblem, atOnce }: DocumentPickerProps) {
   const id = useId();
   const add = (more: File[]) => {
     const problem = more.map(problemOf).find(Boolean);
@@ -85,7 +87,8 @@ export function DocumentPicker({ files, onChange, onProblem }: DocumentPickerPro
     <fieldset aria-describedby={id}>
       <legend className="text-[13px] leading-5 font-medium">Documents (optional)</legend>
       <p id={id} className={cn("mb-2 text-[12.5px]", MUTED)}>
-        For example a medical certificate. PDF, JPG or PNG, up to {MAX_MB} MB each. Only your manager and HR can open them. You cannot add any after sending.
+        For example a medical certificate. PDF, JPG or PNG, up to {MAX_MB} MB each.{" "}
+        {atOnce ? "Only HR can open them. You cannot add any later." : "Only your manager and HR can open them. You cannot add any after sending."}
       </p>
       {files.length ? (
         <ul className="mb-2 divide-y divide-foreground/[0.07] rounded-[12px] border">
