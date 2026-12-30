@@ -74,22 +74,29 @@ const LOOKS: Record<LeaveStatus, [tone: string, icon: LucideIcon]> = {
   cancelled: ["off", Undo2],
 };
 
-/** The dates as a page of a calendar, such as JAN 7–8, or DEC–JAN 30–2 across two months. */
+/** The dates as a page of a calendar, such as JAN 7–8. Leave across two months gets a page for each, such as DEC 30 and JAN 2. */
 export function DateTile({ from_day, to_day }: Dates) {
   const [[fromDay, fromMonth], [toDay, toMonth]] = [formatDay(from_day).split(" "), formatDay(to_day).split(" ")];
-  return (
+  const page = (month: string, days: string) => (
     <div className="lq-tile" aria-hidden="true">
-      <span>{fromMonth === toMonth ? fromMonth : `${fromMonth}–${toMonth}`}</span>
-      <b>{from_day === to_day ? fromDay : `${fromDay}–${toDay}`}</b>
+      <span>{month}</span>
+      <b>{days}</b>
+    </div>
+  );
+  if (fromMonth === toMonth) return page(fromMonth, from_day === to_day ? fromDay : `${fromDay}–${toDay}`);
+  return (
+    <div className="lq-two">
+      {page(fromMonth, fromDay)}
+      {page(toMonth, toDay)}
     </div>
   );
 }
 
-/** "Thu to Fri", with the half of the day, and the year when it is not this one. */
+/** "Thu to Fri", with the half of the day, and the year it starts in when that is not this one. */
 const weekdays = ({ from_day, to_day, day_part }: Dates) => {
   const [first, last] = [from_day, to_day].map((day) => shortDay(day).split(" ")[0]);
   const half = day_part && day_part !== "full" ? `, ${PARTS[day_part].toLowerCase()}` : "";
-  const year = to_day.slice(0, 4);
+  const year = from_day.slice(0, 4);
   return `${from_day === to_day ? first : `${first} to ${last}`}${half}${year === today().slice(0, 4) ? "" : `, ${year}`}`;
 };
 
