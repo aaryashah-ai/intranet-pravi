@@ -15,7 +15,7 @@ import type { Candidate, Step } from "@/shared/lib/types";
 import { useApp } from "@/shared/store/app-store";
 import { ActionButtons } from "./action-buttons";
 import { StepBadge } from "./badges";
-import { factsFor, Holder } from "./candidate-facts";
+import { factsFor, heldAs, ownerOf } from "./candidate-facts";
 import { hasButtons, useActions } from "./use-actions";
 import { useOpenNext } from "./use-open-next";
 
@@ -78,6 +78,15 @@ export function CandidateList({ candidates, at, sameStep, withActions = sameStep
     sortValue: (c) => stepLabel(c.step, c.round),
     cell: (c) => <StepBadge candidate={c} />,
   };
+  const owner: Column<Candidate> = {
+    id: "owner",
+    header: "Owner",
+    width: 130,
+    sortValue: ownerOf,
+    title: (c) => `${heldAs(c)} ${ownerOf(c)}`,
+    // two people can share a candidate, so a second line is allowed
+    cell: (c) => <span className="line-clamp-2 whitespace-normal">{ownerOf(c)}</span>,
+  };
   // what matters at this step, a column each
   const facts = at ? factsFor(at, candidates, me) : [];
   const factColumns: Column<Candidate>[] = facts.map(({ label, width, value }) => ({
@@ -90,7 +99,7 @@ export function CandidateList({ candidates, at, sameStep, withActions = sameStep
   const degree: Column<Candidate> = {
     id: "degree",
     header: "Degree",
-    minWidth: 150,
+    width: 160,
     showFrom: "4xl",
     sortValue: (c) => c.degree ?? "",
     title: (c) => c.degree ?? undefined,
@@ -132,7 +141,7 @@ export function CandidateList({ candidates, at, sameStep, withActions = sameStep
     {
       id: "name",
       header: "Candidate",
-      minWidth: 330,
+      minWidth: 200,
       sortValue: (c) => c.name,
       cell: (c) => (
         <span className="flex items-center gap-3 py-1.5">
@@ -152,14 +161,12 @@ export function CandidateList({ candidates, at, sameStep, withActions = sameStep
             >
               {c.name}
             </Link>
-            <span className={cn("line-clamp-2 text-[13px] leading-[18px] whitespace-normal", MUTED)}>
-              <Holder candidate={c} />
-            </span>
           </span>
         </span>
       ),
     },
     ...(sameStep ? [] : [step]),
+    owner,
     ...factColumns,
     ...(facts.length > 2 ? [] : [city]),
     {

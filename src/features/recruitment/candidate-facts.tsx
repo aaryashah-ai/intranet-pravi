@@ -29,12 +29,17 @@ const HELD: Record<Step, string> = {
   withdrawn: "Resume with",
 };
 
-/** "Resume with Prahar Vedya": every candidate has somebody, at every step. */
-export function Holder({ candidate: { holderIds, joinedAt, step } }: { candidate: Candidate }) {
+/** Every candidate has somebody, at every step. */
+export const ownerOf = ({ holderIds }: Candidate) => (holderIds.length ? namesOf(holderIds) : "HR");
+
+/** What the owner has them for, like "Resume with" or "Interview with". */
+export const heldAs = ({ joinedAt, step }: Candidate) => (joinedAt ? "Resume with" : HELD[step]);
+
+/** "Resume with Prahar Vedya" */
+export function Holder({ candidate }: { candidate: Candidate }) {
   return (
     <span>
-      {joinedAt ? "Resume with" : HELD[step]}{" "}
-      <b className="font-semibold whitespace-nowrap text-foreground/85">{holderIds.length ? namesOf(holderIds) : "HR"}</b>
+      {heldAs(candidate)} <b className="font-semibold whitespace-nowrap text-foreground/85">{ownerOf(candidate)}</b>
     </span>
   );
 }
