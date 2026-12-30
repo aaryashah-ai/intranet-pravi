@@ -9,6 +9,7 @@ import type {
   Feedback,
   Job,
   JobStatus,
+  InterviewEmail,
   Me,
   MeetingProvider,
   PersonId,
@@ -129,6 +130,7 @@ interface InterviewOut {
   panel_ids: string[];
   took_place: boolean | null;
   feedback_complete: boolean;
+  emails: InterviewEmail[];
 }
 interface FeedbackOut {
   answers: { question_id: string; value: boolean | number | string }[];
@@ -289,6 +291,7 @@ async function toRound(me: Me, i: InterviewOut): Promise<Round> {
     link: i.meeting_link,
     revision: i.revision,
     invite: i.integration_status,
+    emails: i.emails,
     questions: i.form_snapshot.map(toQuestion),
     tookPlace: i.took_place,
     complete: i.feedback_complete,
@@ -684,6 +687,46 @@ const EMAIL_PATHS: Record<EmailKind, string> = { rejection: "rejection-email", o
 /** values are for the variables that are not filled in automatically. */
 export const sendCandidateEmail = (kind: EmailKind, requestId: string, id: string, templateId: string, values: Record<string, string>) =>
   api.post(`${BASE}/applications/${id}/${EMAIL_PATHS[kind]}/`, { request_id: requestId, template_id: templateId, values });
+
+/** An email the system sends by itself. The key says when and to whom, like "scheduled_candidate". */
+export interface AutomaticEmail extends EmailDraft {
+  key: string;
+  name: string;
+  reader: "candidate" | "interviewer" | "hr";
+  is_active: boolean;
+  is_custom: boolean;
+  updated_at: string | null;
+  default_subject: string;
+  default_html: string;
+  placeholders: { name: string; label: string; in_subject: boolean }[];
+}
+export interface EmailDraft {
+  subject: string;
+  html: string;
+}
+const AUTOMATIC = `${BASE}/automatic-emails`;
+export const loadAutomaticEmails = () => api.get<AutomaticEmail[]>(`${AUTOMATIC}/`);
+export const saveAutomaticEmail = (key: string, email: EmailDraft & { is_active: boolean }) => api.put(`${AUTOMATIC}/${key}/`, email);
+let logo: Promise<string> | undefined;
+const logoData = () =>
+  (logo ??= fetch("/pravi-logo.png")
+    .then((response) => response.blob())
+    .then(
+      (blob) =>
+        new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.readAsDataURL(blob);
+        }),
+    ));
+/** The logo travels inside a sent email. The preview gets it written in, because its frame may not load it from this site. */
+export async function previewAutomaticEmail(key: string, draft: EmailDraft): Promise<EmailDraft> {
+  const page = await api.post<EmailDraft>(`${AUTOMATIC}/${key}/preview/`, draft);
+  return page.html.includes("cid:logo@pravi") ? { ...page, html: page.html.replaceAll("cid:logo@pravi", await logoData()) } : page;
+}
+export const testAutomaticEmail = (key: string, draft: EmailDraft) => api.post(`${AUTOMATIC}/${key}/test/`, draft);
+export const sendInterviewEmailAgain = (round: Round, emailId: string) =>
+  api.post(`${BASE}/interviews/${round.id}/emails/${emailId}/send-again/`);
 
 /* ---------- candidates from a ZIP of resumes ---------- */
 export interface ZipResume {
