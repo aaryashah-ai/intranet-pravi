@@ -156,6 +156,8 @@ export interface Candidate {
   jobId: string;
   jobTitle: string;
   source: string;
+  /** The employee who referred them. */
+  referredBy: PersonId | null;
   step: Step;
   stepSince: string;
   /** Interview round they are in, or reached. */
