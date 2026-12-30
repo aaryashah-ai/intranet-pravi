@@ -49,7 +49,7 @@ export function TeamLeave({ toApprove, reload }: { toApprove: Leave[]; reload: (
   ];
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <PillGroup as="tabs" label="How to show the team's leave" value={view} options={views} onChange={setView} />
         {teams.size > 1 ? (
           <div className="w-[240px] max-w-full">
@@ -68,7 +68,7 @@ export function TeamLeave({ toApprove, reload }: { toApprove: Leave[]; reload: (
           </div>
         ) : null}
       </div>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_330px]">
+      <div className="leave-fill">
         {view === "history" ? (
           <HistoryTable names={names} chosen={chosen} toApprove={waiting} only={team === ALL_TEAMS ? undefined : inTeam} onChanged={reload} />
         ) : view === "table" ? (
@@ -76,7 +76,9 @@ export function TeamLeave({ toApprove, reload }: { toApprove: Leave[]; reload: (
         ) : (
           <LeaveCalendar team {...shared} />
         )}
-        <Members month={month} people={people} feed={feed} failed={!!error} chosen={chosen} onChoose={setChosen} />
+        <div className="leave-side">
+          <Members month={month} people={people} feed={feed} failed={!!error} chosen={chosen} onChoose={setChosen} />
+        </div>
       </div>
     </>
   );

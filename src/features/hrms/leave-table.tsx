@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import type { CalendarLeave, Leave, LeaveDocument, LeaveStatus, SpecialDay, Withdrawal } from "@/shared/api/leave";
 import { loadTeamHistory } from "@/shared/api/leave";
 import { cn } from "@/shared/lib/cn";
-import { dayOf, formatDay, today } from "@/shared/lib/format";
+import { dayOf, formatDay, formatNumber, today } from "@/shared/lib/format";
 import { monthName, monthOf } from "@/shared/lib/month";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
@@ -11,7 +11,7 @@ import { usePersonTone, type LeaveCalendarProps } from "./leave-calendar";
 import { DecideButtons } from "./leave-decide";
 import { DocumentLinks } from "./leave-documents";
 import { stampOf } from "./leave-panel";
-import { asksToWithdraw, leaveDays, PARTS, SPECIAL_DAYS, statusOf } from "./leave-row";
+import { askedFor, asksToWithdraw, leaveDays, leaveName, PARTS, SPECIAL_DAYS, statusOf } from "./leave-row";
 import { MonthHead } from "./month-head";
 
 interface Row extends Pick<CalendarLeave, "id" | "employee_id" | "from_day" | "to_day" | "day_part" | "days"> {
@@ -22,7 +22,12 @@ interface Row extends Pick<CalendarLeave, "id" | "employee_id" | "from_day" | "t
   documents?: LeaveDocument[] | null;
   escalated_at?: string | null;
   withdrawal?: Withdrawal | null;
+  leave_type_name?: string | null;
+  unpaid_days?: string | null;
   /** Only in the history. */
+  asked_from_day?: string | null;
+  asked_to_day?: string | null;
+  asked_days?: string | null;
   requested_at?: string;
   decided_at?: string | null;
   decided_by_name?: string | null;
@@ -76,6 +81,8 @@ function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = fa
           {rows?.map((r, i) => {
             const mine = waiting.get(r.id);
             const withdrawing = asksToWithdraw(r);
+            const wanted = askedFor({ asked_from_day: null, asked_to_day: null, asked_days: null, ...r });
+            const unpaid = Number(r.unpaid_days ?? 0);
             const reason = withdrawing ? (r.withdrawal?.reason ?? "") : mine && "reason" in mine ? String(mine.reason ?? "") : "";
             return (
               <Fragment key={r.id}>
@@ -86,7 +93,7 @@ function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = fa
                 >
                   {unnamed ? null : <th scope="row">{r.employee_name}</th>}
                   <td>
-                    {r.special ? SPECIAL_DAYS[r.special] : withdrawing ? "Withdraw leave" : "Leave"}
+                    {r.special ? SPECIAL_DAYS[r.special] : withdrawing ? `Withdraw ${r.leave_type_name ?? "leave"}` : leaveName(r)}
                     {reason ? <small title={reason}>{reason}</small> : null}
                   </td>
                   <td>
@@ -97,6 +104,8 @@ function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = fa
                   <td>
                     {r.special ? "None" : leaveDays({ days: r.days ?? "0" })}
                     {r.day_part && r.day_part !== "full" ? <small>{PARTS[r.day_part]}</small> : null}
+                    {unpaid ? <small className="unpaid">{unpaid === Number(r.days) ? "Unpaid" : `${formatNumber(unpaid)} unpaid`}</small> : null}
+                    {wanted ? <small title={`Asked for ${wanted}`}>Of {leaveDays({ days: r.asked_days ?? "0" })}</small> : null}
                   </td>
                   <td>{r.documents?.length ? <DocumentLinks documents={r.documents} /> : "–"}</td>
                   <td>
@@ -154,7 +163,7 @@ export function LeaveTable({ month, onMonth, feed, error, chosen, ...rest }: Lea
   ];
 
   return (
-    <section className="lc" aria-label="Team leave table">
+    <section className="lc lc-rows" aria-label="Team leave table">
       <MonthHead month={month} onMonth={onMonth} weekdays={false} />
       <Rows rows={rows} error={error} empty="No one is on leave this month." rest={monthName(month)} chosen={chosen} {...rest} />
     </section>
@@ -181,7 +190,7 @@ export function HistoryTable({ names, chosen, only, toApprove, onChanged }: Hist
     .filter((l) => !l.special || l.from_day <= today())
     .sort((a, b) => b.from_day.localeCompare(a.from_day));
   return (
-    <section className="lc" aria-label="Leave history">
+    <section className="lc lc-rows" aria-label="Leave history">
       <div className="lc-head">
         <h2 aria-live="polite">{names.length ? `Leave history of ${names.join(", ")}` : "Leave history of the team"}</h2>
       </div>

@@ -32,6 +32,14 @@ export interface Leave {
   employee_id: string;
   employee_name: string | null;
   leave_type: "leave" | SpecialDay;
+  /** null for ordinary leave. */
+  leave_type_name: string | null;
+  /** How many of the days the balance does not cover. null for people who were only copied in. */
+  unpaid_days: string | null;
+  /** What was asked for, when only part of it was approved. */
+  asked_from_day: string | null;
+  asked_to_day: string | null;
+  asked_days: string | null;
   from_day: string;
   to_day: string;
   day_part: DayPart;
@@ -62,9 +70,21 @@ export interface Balance {
   total_taken: string;
   pending_days: string;
   remaining_after_pending: string;
+  /** Of approved leave. */
+  unpaid_days: string;
+  /** The leave types that were added. The numbers above are ordinary leave. */
+  types: TypeBalance[];
   /** This year's days. null when only the balance may be seen. */
   birthday_leave: SpecialLeave | null;
   anniversary_leave: SpecialLeave | null;
+}
+export interface TypeBalance {
+  leave_type_id: string;
+  name: string;
+  total_taken: string;
+  pending_days: string;
+  remaining_after_pending: string;
+  unpaid_days: string;
 }
 export interface SpecialLeave {
   status: "credited" | "not_credited" | "day_off" | "no_date_of_birth" | "no_wedding_date" | "too_early" | "on_birthday";
@@ -79,16 +99,28 @@ export interface BalanceRow {
   total_taken: string;
   pending_days: string;
   remaining_after_pending: string;
+  unpaid_days: string;
+  types: TypeBalance[];
 }
 export type LeaveEvery = "month" | "quarter" | "half_year" | "year";
-export interface LeavePolicy {
+/** What ordinary leave and every added type have. */
+export interface LeaveNumbers {
   /** Given each time. */
   leave_days: number;
   leave_every: LeaveEvery;
+  /** The day of the first month of each period, from 1 to 28. */
+  leave_credit_day: number;
+  leave_next_credit: string;
   /** The schedule in use until the chosen one starts. */
   leave_now: { days: number; every: LeaveEvery; until: string } | null;
   leave_carry_limit: number;
+}
+export interface LeavePolicy extends LeaveNumbers {
   escalate_after_days: number;
+}
+export interface LeaveType extends LeaveNumbers {
+  id: string;
+  name: string;
 }
 export interface Holiday {
   id: string;
@@ -99,6 +131,8 @@ export interface LedgerEntry {
   id: string;
   days: string;
   kind: "quarter_credit" | "leave_taken" | "year_end_expiry" | "correction";
+  /** null for ordinary leave. */
+  leave_type_name: string | null;
   period: string | null;
   note: string | null;
   created_by: string;
@@ -106,6 +140,7 @@ export interface LedgerEntry {
 }
 export interface Preview {
   working_days: string;
+  unpaid_days: string;
   excluded_days: { day: string; reason: string; name: string | null }[];
 }
 export interface CalendarLeave {
@@ -116,6 +151,8 @@ export interface CalendarLeave {
   to_day: string;
   day_part: DayPart | null;
   days: string | null;
+  leave_type_name: string | null;
+  unpaid_days: string | null;
   status: LeaveStatus;
   documents: LeaveDocument[];
   withdrawal: Withdrawal | null;
@@ -150,8 +187,24 @@ async function all<T>(path: string, values: Parameters<typeof query>[0]): Promis
 }
 
 export const loadPolicy = () => api.get<LeavePolicy>(`${BASE}/leave/settings`);
-export const savePolicy = ({ leave_days, leave_every, leave_carry_limit, escalate_after_days }: LeavePolicy) =>
-  api.patch<LeavePolicy>(`${BASE}/leave/settings`, { leave_days, leave_every, leave_carry_limit, escalate_after_days });
+const numbersOf = ({ leave_days, leave_every, leave_credit_day, leave_carry_limit }: LeaveNumbers) => ({
+  leave_days,
+  leave_every,
+  leave_credit_day,
+  leave_carry_limit,
+});
+export const savePolicy = (policy: LeavePolicy) =>
+  api.patch<LeavePolicy>(`${BASE}/leave/settings`, { ...numbersOf(policy), escalate_after_days: policy.escalate_after_days });
+export const loadTypes = () => api.get<LeaveType[]>(`${BASE}/leave/types`);
+/** renamed is only for the people who may add types. */
+export const saveType = (type: LeaveType, renamed: boolean) =>
+  api.patch<LeaveType>(`${BASE}/leave/types/${type.id}`, { ...numbersOf(type), ...(renamed ? { name: type.name } : {}) });
+/** "now" gives everyone the days of the current period at once, "next" waits for the next period. */
+export const addType = (type: { name: string; starts: "now" | "next" } & Omit<LeaveNumbers, "leave_now" | "leave_next_credit">) =>
+  api.post<LeaveType>(`${BASE}/leave/types`, type);
+export const removeType = (id: string) => api.delete(`${BASE}/leave/types/${id}`);
+/** Who decides the next request of the person who is signed in. */
+export const loadApprover = () => api.get<{ employee_id: string; name: string; with_hr: boolean }>(`${BASE}/leave/approver`);
 
 export const loadBalance = (employeeId?: string) => api.get<Balance>(`${BASE}/leave/balance${query({ employee_id: employeeId })}`);
 export const loadBalances = () => api.get<BalanceRow[]>(`${BASE}/leave/balances`);
@@ -169,20 +222,23 @@ export const loadRequest = (id: string) => api.get<LeaveDetail>(`${BASE}/leave/r
 export const acceptFromEmail = (id: string, key: string) => api.post(`${BASE}/leave/approvals/${id}/accept-from-email`, { key });
 export const loadApproval = (id: string) => api.get<LeaveDetail>(`${BASE}/leave/approvals/${id}`);
 
-export const previewDays = (from: string, to: string, part: DayPart) =>
-  api.post<Preview>(`${BASE}/leave/calculate-days`, { from_day: from, to_day: to, day_part: part });
+export const previewDays = (from: string, to: string, part: DayPart, typeId: string | null) =>
+  api.post<Preview>(`${BASE}/leave/calculate-days`, { from_day: from, to_day: to, day_part: part, leave_type_id: typeId });
 interface NewLeave {
   from_day: string;
   to_day: string;
   day_part: DayPart;
   reason: string;
   cc_employee_ids: string[];
+  leave_type_id: string | null;
+  /** The unpaid days the person was shown and agreed to. */
+  accept_unpaid: string;
 }
 /** Documents go with the request. Nobody can add one later. */
 export function requestLeave({ cc_employee_ids, ...values }: NewLeave, files: File[]) {
   if (!files.length) return api.post<Leave>(`${BASE}/leave/requests`, { ...values, cc_employee_ids });
   const form = new FormData();
-  Object.entries(values).forEach(([name, value]) => form.set(name, value));
+  Object.entries(values).forEach(([name, value]) => value !== null && form.set(name, value));
   cc_employee_ids.forEach((id) => form.append("cc_employee_ids", id));
   files.forEach((file) => form.append("files", file));
   return api.post<Leave>(`${BASE}/leave/requests/with-documents`, form);
@@ -194,6 +250,15 @@ export const approveWithdrawal = (id: string) => api.post(`${BASE}/leave/withdra
 export const rejectWithdrawal = (id: string, note: string) =>
   api.post(`${BASE}/leave/withdrawals/${id}/reject`, { decision_note: note });
 export const approveLeave = (id: string) => api.post(`${BASE}/leave/approvals/${id}/approve`, {});
+export interface Part {
+  from_day: string;
+  to_day: string;
+}
+/** The other days are refused, so the note says why. */
+export const approvePart = (id: string, part: Part, note: string) =>
+  api.post(`${BASE}/leave/approvals/${id}/approve`, { ...part, decision_note: note });
+export const previewPart = (id: string, part: Part) =>
+  api.post<{ working_days: string; unpaid_days: string }>(`${BASE}/leave/approvals/${id}/calculate-part`, part);
 export const rejectLeave = (id: string, note: string) =>
   api.post(`${BASE}/leave/approvals/${id}/reject`, { decision_note: note });
 
@@ -219,5 +284,5 @@ export const loadCelebrations = () => api.get<Celebration[]>(`${BASE}/leave/cele
 export const creditSpecialDay = (employeeId: string, kind: SpecialDay) =>
   api.post(`${BASE}/leave/birthdays`, { employee_id: employeeId, leave_type: kind });
 export const loadLedger = (employeeId: string) => all<LedgerEntry>(`${BASE}/leave/ledger`, { employee_id: employeeId });
-export const correctBalance = (employeeId: string, days: number, note: string) =>
-  api.post(`${BASE}/leave/ledger/corrections`, { employee_id: employeeId, days, note });
+export const correctBalance = (employeeId: string, typeId: string | null, days: number, note: string) =>
+  api.post(`${BASE}/leave/ledger/corrections`, { employee_id: employeeId, leave_type_id: typeId, days, note });

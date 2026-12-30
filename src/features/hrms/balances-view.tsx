@@ -9,9 +9,10 @@ import { LoadState } from "@/shared/ui/load-state";
 import { Panel, PanelRow } from "@/shared/ui/panel";
 import { PillGroup } from "@/shared/ui/pill-group";
 import { SearchField } from "@/shared/ui/search-field";
+import { SelectField } from "@/shared/ui/select";
 import { MUTED } from "@/shared/ui/styles";
 import { can } from "@/shared/lib/access";
-import { correctBalance, creditSpecialDay, loadBalance, loadBalances, loadLedger, type LedgerEntry, type SpecialDay, type SpecialLeave } from "@/shared/api/leave";
+import { correctBalance, creditSpecialDay, loadBalance, loadBalances, loadLedger, type LedgerEntry, type SpecialDay, type SpecialLeave, type TypeBalance } from "@/shared/api/leave";
 import { cn } from "@/shared/lib/cn";
 import { dayOf, formatDay, formatNumber } from "@/shared/lib/format";
 import { nameOf } from "@/shared/lib/people";
@@ -19,7 +20,7 @@ import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
 import { usePersonTone } from "./leave-calendar";
-import { Balance, balanceTiles } from "./leave-page";
+import { Balance } from "./leave-page";
 import { SPECIAL_DAYS } from "./leave-row";
 
 const KINDS: Record<LedgerEntry["kind"], string> = {
@@ -31,7 +32,9 @@ const KINDS: Record<LedgerEntry["kind"], string> = {
 /** The most the backend takes in one change. */
 const MOST_DAYS = 60;
 
-const COLUMNS = ["Days left", "Waiting", "Taken"];
+const COLUMNS = ["Days left", "Waiting", "Taken", "Unpaid"];
+/** Stands for ordinary leave in the list of types. */
+const ORDINARY = "leave";
 
 /** Everyone's balance. A name opens every change behind it. */
 export function BalancesView() {
@@ -41,8 +44,10 @@ export function BalancesView() {
   if (!value) return <LoadState error={error} onRetry={reload} />;
   const words = query.trim().toLowerCase();
   const rows = value.filter((r) => `${r.employee_name} ${r.team_name ?? ""}`.toLowerCase().includes(words));
+  // everyone has the same leave types
+  const types = value[0]?.types ?? [];
   return (
-    <div className="max-w-[860px]">
+    <div className={types.length ? undefined : "max-w-[860px]"}>
       <SearchField label="Search people" placeholder="Search name or team" value={query} onChange={setQuery} className="mb-4 sm:max-w-[320px]" />
       <section className="lc" aria-label="Leave balances">
         <div className="lt">
@@ -56,6 +61,11 @@ export function BalancesView() {
                     {name}
                   </th>
                 ))}
+                {types.map((type) => (
+                  <th key={type.leave_type_id} scope="col" className="num">
+                    {type.name} left
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -67,9 +77,19 @@ export function BalancesView() {
                     </Link>
                   </th>
                   <td className="wide">{r.team_name ?? "–"}</td>
-                  {[r.remaining_after_pending, r.pending_days, r.total_taken].map((days, i) => (
+                  {[
+                    r.remaining_after_pending,
+                    r.pending_days,
+                    r.total_taken,
+                    [r, ...r.types].reduce((sum, { unpaid_days }) => sum + Number(unpaid_days), 0),
+                  ].map((days, i) => (
                     <td key={COLUMNS[i]} className={cn("num", i === 0 && "font-semibold")}>
                       {formatNumber(days)}
+                    </td>
+                  ))}
+                  {r.types.map((type) => (
+                    <td key={type.leave_type_id} className="num">
+                      {formatNumber(type.remaining_after_pending)}
                     </td>
                   ))}
                 </tr>
@@ -108,19 +128,19 @@ export function PersonBalance({ id }: { id: string }) {
         ← All balances
       </Link>
       <h2 className="mt-3 mb-4 text-[18px] font-semibold">{nameOf(id)}</h2>
-      <Balance tiles={balanceTiles(balance)} />
+      <Balance balance={balance} />
       <Panel
         title="Every change"
         description={id === me.id && can(me, "leave.manage") ? "Someone else in HR adds or removes your days." : undefined}
         action={
-          manage ? <Button onClick={() => openDialog(<CorrectionDialog id={id} onSaved={reload} />)}>Credit or remove days</Button> : null
+          manage ? <Button onClick={() => openDialog(<CorrectionDialog id={id} types={balance.types} onSaved={reload} />)}>Credit or remove days</Button> : null
         }
       >
         {entries.length ? (
           entries.map((entry) => (
             <div key={entry.id} className="flex items-start justify-between gap-3 px-4 py-3 text-[14px]">
               <span className="min-w-0">
-                {KINDS[entry.kind]}
+                {entry.leave_type_name ? `${entry.leave_type_name}: ${KINDS[entry.kind].toLowerCase()}` : KINDS[entry.kind]}
                 {entry.period ? ` ${entry.period}` : ""}
                 <span className={cn("block text-[12.5px]", MUTED)}>
                   {[entry.note, nameOf(entry.created_by), formatDay(dayOf(entry.created_at))].filter(Boolean).join(" · ")}
@@ -173,9 +193,10 @@ const WAYS = [
   { value: "remove", label: "Remove days" },
 ];
 
-function CorrectionDialog({ id, onSaved }: { id: string; onSaved: () => Promise<void> }) {
+function CorrectionDialog({ id, types, onSaved }: { id: string; types: TypeBalance[]; onSaved: () => Promise<void> }) {
   const { busy, error, setError, submit } = useSubmit();
   const [way, setWay] = useState("add");
+  const [type, setType] = useState(ORDINARY);
   const [days, setDays] = useState("");
   const [note, setNote] = useState("");
   const save = () => {
@@ -183,7 +204,7 @@ function CorrectionDialog({ id, onSaved }: { id: string; onSaved: () => Promise<
     if (!(amount > 0 && amount <= MOST_DAYS)) return setError(`Write a number of days up to ${MOST_DAYS}.`);
     if (!note.trim()) return setError("Say why.");
     void submit(async () => {
-      await correctBalance(id, way === "add" ? amount : -amount, note.trim());
+      await correctBalance(id, type === ORDINARY ? null : type, way === "add" ? amount : -amount, note.trim());
       await onSaved();
     }, way === "add" ? "Days credited" : "Days removed");
   };
@@ -193,6 +214,14 @@ function CorrectionDialog({ id, onSaved }: { id: string; onSaved: () => Promise<
         <div>
           <PillGroup label="What to do" value={way} options={WAYS} onChange={setWay} />
         </div>
+        {types.length ? (
+          <SelectField
+            label="Leave type"
+            value={type}
+            options={[{ value: ORDINARY, label: "Leave" }, ...types.map((t) => ({ value: t.leave_type_id, label: t.name }))]}
+            onChange={setType}
+          />
+        ) : null}
         <TextField label="How many days" type="number" step={0.5} value={days} onChange={setDays} />
         <TextField label="Why?" placeholder="For example: opening balance" value={note} onChange={setNote} />
       </DialogForm>

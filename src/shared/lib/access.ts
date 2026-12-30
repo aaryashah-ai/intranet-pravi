@@ -19,6 +19,7 @@ export type Permission =
   | "leave.requests"
   | "leave.approve"
   | "leave.manage"
+  | "leave.types"
   | "holidays.manage";
 
 export const can = (me: Me, permission: Permission) => me.permissions.includes(permission);
@@ -32,7 +33,7 @@ export const usesRecruitment = (me: Me) =>
 export const usesPeople = (me: Me) => can(me, "people.manage") || can(me, "departments.manage");
 
 /** Access that is of no use without the other one. The backend checks this too. */
-const NEEDS: Partial<Record<Permission, Permission>> = { "calls.log": "pay.view", "leave.approve": "leave.requests" };
+const NEEDS: Partial<Record<Permission, Permission>> = { "calls.log": "pay.view", "leave.approve": "leave.requests", "leave.types": "leave.manage" };
 /** Adds or takes out one power, together with what it needs or what needs it. */
 export function switchPower(chosen: Permission[], power: Permission, included: Permission[] = []): Permission[] {
   if (chosen.includes(power)) return chosen.filter((p) => p !== power && NEEDS[p] !== power);
@@ -82,7 +83,7 @@ export const PERMISSION_GROUPS: { title: string; note: string; powers: Permissio
       "calls.log", "pay.view", "feedback.confidential", "forms.edit", "templates.edit",
     ],
   },
-  { title: "HRMS", note: "Everyone can ask for leave. This is for running it.", powers: ["leave.requests", "leave.approve", "leave.view", "leave.manage", "holidays.manage"] },
+  { title: "HRMS", note: "Everyone can ask for leave. This is for running it.", powers: ["leave.requests", "leave.approve", "leave.view", "leave.manage", "leave.types", "holidays.manage"] },
   { title: "General", note: "Accounts, departments and teams.", powers: ["people.manage", "departments.manage"] },
 ];
 
@@ -104,5 +105,6 @@ export const PERMISSION_NAMES: Record<Permission, string> = {
   "leave.requests": "View everyone's leave requests",
   "leave.approve": "Approve leave requests that moved to HR",
   "leave.manage": "Change leave balances and the leave policy",
+  "leave.types": "Add leave types",
   "holidays.manage": "Add, change and remove holidays",
 };

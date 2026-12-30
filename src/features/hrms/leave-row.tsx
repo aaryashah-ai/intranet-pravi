@@ -27,8 +27,19 @@ export const statusOf = (leave: { status: LeaveStatus; escalated_at?: string | n
       ? "With HR"
       : STATUS[leave.status];
 
-export const leaveDays = (leave: Pick<Leave, "days">) =>
-  Number(leave.days) === 0.5 ? "Half a day" : Number(leave.days) === 1 ? "1 day" : `${formatNumber(leave.days)} days`;
+/** For example "5 days (2 unpaid)". */
+export const leaveDays = (leave: { days: string; unpaid_days?: string | null }) => {
+  const [days, unpaid] = [Number(leave.days), Number(leave.unpaid_days ?? 0)];
+  const count = days === 0.5 ? "Half a day" : days === 1 ? "1 day" : `${formatNumber(days)} days`;
+  return unpaid ? `${count} (${unpaid === days ? "unpaid" : `${formatNumber(unpaid)} unpaid`})` : count;
+};
+/** What this leave is called. Ordinary leave has no name of its own. */
+export const leaveName = (leave: { leave_type_name?: string | null }) => leave.leave_type_name ?? "Leave";
+/** What was asked for, when only part of it was approved. */
+export const askedFor = (leave: Pick<Leave, "asked_from_day" | "asked_to_day" | "asked_days">) =>
+  leave.asked_from_day && leave.asked_to_day && leave.asked_days
+    ? `${leaveDays({ days: leave.asked_days })}, ${leaveDates({ from_day: leave.asked_from_day, to_day: leave.asked_to_day })}`
+    : null;
 /** What the days off on a date of one's own are called. */
 export const SPECIAL_DAYS: Record<SpecialDay, string> = { birthday: "Birthday", anniversary: "Wedding anniversary" };
 export const PARTS: Record<DayPart, string> = { full: "Full day", first_half: "First half", second_half: "Second half" };
@@ -56,6 +67,9 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
   const name = leave.employee_name ?? "";
   const detail = "reason" in leave ? leave : null;
   const what = `${leaveDays(leave)}, ${leaveDates(leave)}`;
+  const asked = askedFor(leave);
+  // unpaid days never came from the balance
+  const goesBack = Number(leave.unpaid_days ?? 0) ? "The paid days go" : "The days go";
 
   const change = (work: () => Promise<unknown>, done: string) =>
     run(async () => {
@@ -77,8 +91,9 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
         <Tag>{statusOf(leave)}</Tag>
       </div>
       <p className={cn("mt-0.5 text-[13px]", MUTED)}>
-        {[leaveDays(leave), leaveDates(leave), detail?.reason].filter(Boolean).join(" · ")}
+        {[leave.leave_type_name, leaveDays(leave), leaveDates(leave), detail?.reason].filter(Boolean).join(" · ")}
       </p>
+      {asked ? <p className="mt-0.5 text-[13px]">Approved in part. Asked for {asked}.</p> : null}
       <p className={cn("text-[12.5px]", MUTED)}>
         Approver: {waiting ? withdrawal?.approver_name : leave.approver_name}
         {detail?.cc_employees.length ? ` · CC ${detail.cc_employees.map((p) => p.name).join(", ")}` : ""}
@@ -103,7 +118,7 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
               openDialog(
                 <ConfirmDialog
                   title="Withdraw your leave request?"
-                  note={`${what}. The days go back to your balance.`}
+                  note={`${what}. ${goesBack} back to your balance.`}
                   confirmLabel="Withdraw leave"
                   cancelLabel="Keep it"
                   onConfirm={() => void change(() => cancelLeave(leave.id), "Leave withdrawn")}
@@ -121,7 +136,7 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
               openDialog(
                 <ReasonDialog
                   title="Ask to withdraw this leave?"
-                  note={`${what}. It stays approved until your approver agrees. Then the days go back to your balance.`}
+                  note={`${what}. It stays approved until your approver agrees. ${goesBack} back to your balance then.`}
                   label="Reason"
                   submitLabel="Send request"
                   done="Withdrawal request sent"

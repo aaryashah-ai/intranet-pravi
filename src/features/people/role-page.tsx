@@ -23,6 +23,11 @@ import { loadRoleList, type RoleChoice } from "./person-page";
 /** Only HR logs calls, so no other role can have it. */
 const groupsOf = (role?: RoleChoice) =>
   PERMISSION_GROUPS.map((g) => ({ ...g, powers: g.powers.filter((p) => p !== "calls.log" || role?.value === "hr") }));
+/** Access that switches on other access. */
+const ALSO: Partial<Record<Permission, string>> = {
+  "leave.approve": "Also turns on viewing them.",
+  "leave.types": "Also turns on changing balances and the leave policy.",
+};
 const names = (powers: Permission[]) => powers.map((p) => PERMISSION_NAMES[p].toLowerCase()).join(", ");
 
 /** Creates a role (no id), or changes one. Super admins always have full access, so that role can only be read. */
@@ -138,7 +143,7 @@ function RoleForm({ role, choices }: { role?: RoleChoice; choices: RoleChoice[] 
               <div key={power} className="flex min-h-[46px] items-center justify-between gap-4 text-[14px]">
                 <span>
                   {PERMISSION_NAMES[power]}
-                  {power === "leave.approve" ? <small className="block text-[12.5px] text-(--soft)">Also turns on viewing them.</small> : null}
+                  {ALSO[power] ? <small className="block text-[12.5px] text-(--soft)">{ALSO[power]}</small> : null}
                 </span>
                 <Switch label={PERMISSION_NAMES[power]} checked={powers.includes(power)} onChange={() => setPowers(switchPower(powers, power))} />
               </div>

@@ -1,18 +1,18 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
 import { TextField } from "@/shared/ui/field";
+import { SelectField } from "@/shared/ui/select";
 import { PillGroup } from "@/shared/ui/pill-group";
 import { SearchField } from "@/shared/ui/search-field";
 import { DocumentPicker } from "./leave-documents";
 import { clashesOn, LeaveRange, type Range } from "./leave-range";
 import { PARTS } from "./leave-row";
 import { PeopleChecklist } from "@/features/recruitment/dialogs/people-checklist";
-import { loadBalance, loadMine, previewDays, requestLeave, type DayPart } from "@/shared/api/leave";
-import { cn } from "@/shared/lib/cn";
+import { loadApprover, loadBalance, loadMine, previewDays, requestLeave, type DayPart } from "@/shared/api/leave";
 import { addDays, formatDay, formatNumber, plural, today } from "@/shared/lib/format";
-import { nameOf, personOf } from "@/shared/lib/people";
 import type { PersonId } from "@/shared/lib/types";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
@@ -26,6 +26,8 @@ const earliestStart = () => {
 };
 /** Fewer names than this need no search box. */
 const MANY_PEOPLE = 8;
+/** Stands for ordinary leave in the list of types. */
+const ORDINARY = "leave";
 const PART_OPTIONS = Object.entries(PARTS).map(([value, label]) => ({ value, label }));
 
 export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
@@ -37,53 +39,99 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
   const [reason, setReason] = useState("");
   const [cc, setCc] = useState<PersonId[]>([]);
   const [query, setQuery] = useState("");
+  const [type, setType] = useState(ORDINARY);
 
-  const managerId = personOf(me.id)?.managerId ?? null;
+  const { value: approver, error: noApprover } = useLoaded("approver", loadApprover);
   const { value: mine } = useLoaded("mine", async () => {
     const [balance, leaves] = await Promise.all([loadBalance(), loadMine()]);
-    return { left: Number(balance.remaining_after_pending), leaves };
+    return { balance, leaves };
   });
+  const types = mine?.balance.types ?? [];
+  const chosen = types.find((t) => t.leave_type_id === type);
+  // a balance can be below zero after a correction
+  const left = mine && Math.max(0, Number((chosen ?? mine.balance).remaining_after_pending));
   const from = range?.from ?? "";
   const to = range?.to ?? from;
   // half a day only goes with a single day
   const part = from === to ? half : "full";
-  const { value: preview } = useLoaded(`${from}-${to}-${part}`, async () => (from ? previewDays(from, to, part) : null));
+  const { value: preview } = useLoaded(`${from}-${to}-${part}-${type}`, async () =>
+    from ? previewDays(from, to, part, chosen?.leave_type_id ?? null) : null,
+  );
   const days = preview ? Number(preview.working_days) : 0;
   const clash = !!from && !!mine && clashesOn(mine.leaves, from, to, part).length > 0;
-  const tooMany = !!mine && days > mine.left;
+  const unpaid = preview ? Number(preview.unpaid_days) : 0;
   const holidays = preview?.excluded_days.filter((d) => d.reason === "holiday").map((d) => `${d.name} (${formatDay(d.day)})`) ?? [];
 
-  const people = data.people.filter((p) => p.id !== me.id && p.id !== managerId);
+  const people = data.people.filter((p) => p.id !== me.id && p.id !== approver?.employee_id);
   const shown = people.filter((p) => cc.includes(p.id) || p.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   const save = () => {
     if (!from) return setError("Pick the days in the calendar.");
-    if (preview && !days) return setError("You are already off on those days.");
+    if (!preview) return setError("The days are still being counted. Try again in a moment.");
+    if (!days) return setError("You are already off on those days.");
     if (!reason.trim()) return setError("Add a reason.");
     void submit(async () => {
-      await requestLeave({ from_day: from, to_day: to, day_part: part, reason: reason.trim(), cc_employee_ids: cc }, files);
+      await requestLeave(
+        {
+          from_day: from,
+          to_day: to,
+          day_part: part,
+          reason: reason.trim(),
+          cc_employee_ids: cc,
+          leave_type_id: chosen?.leave_type_id ?? null,
+          accept_unpaid: preview.unpaid_days,
+        },
+        files,
+      );
       await onSaved();
       void checkNotifications();
-    }, managerId ? `Leave request sent to ${nameOf(managerId)}` : "Leave request sent");
+    }, approver && !approver.with_hr ? `Leave request sent to ${approver.name}` : "Leave request sent");
   };
 
-  const left = mine ? `${plural(mine.left, "day")} left. ` : "";
+  const decides = approver ? `${approver.name}${approver.with_hr ? " (HR)" : ""} approves it.` : "";
   return (
-    <Dialog title="Apply for leave" note={`${left}${managerId ? `${nameOf(managerId)} approves it.` : ""}`}>
-      <DialogForm submitLabel="Send for approval" error={error} busy={busy} disabled={clash || tooMany} onSubmit={save}>
+    <Dialog title="Apply for leave" note={`${left === undefined ? "" : `${plural(left, "day")} left. `}${decides}`}>
+      <DialogForm
+        submitLabel={unpaid ? `Send with ${plural(unpaid, "unpaid day")}` : "Send for approval"}
+        error={error || noApprover}
+        busy={busy}
+        disabled={clash || !!noApprover}
+        onSubmit={save}
+      >
+        {types.length ? (
+          <SelectField
+            label="Leave type"
+            value={type}
+            options={[{ value: ORDINARY, label: "Leave" }, ...types.map((t) => ({ value: t.leave_type_id, label: t.name }))]}
+            onChange={setType}
+          />
+        ) : null}
         <LeaveRange value={range} onChange={setRange} min={earliestStart()} leaves={mine?.leaves ?? []} part={part} />
         {from && from === to ? (
           <div>
             <PillGroup label="How much of the day" value={half} options={PART_OPTIONS} onChange={(value) => setHalf(value as DayPart)} />
           </div>
         ) : null}
-        <p aria-live="polite" className={cn("min-h-5 text-[13px]", tooMany ? "text-(--st-danger)" : "text-foreground/55")}>
+        <p aria-live="polite" className="min-h-5 text-[13px] text-foreground/55">
           {preview
-            ? `${days === 0.5 ? "Half a working day" : `${formatNumber(days)} working ${days === 1 ? "day" : "days"}`}${holidays.length ? `, without ${holidays.join(" and ")}` : ""}${
-                tooMany ? `. You have only ${plural(mine.left, "day")} left.` : ""
-              }`
+            ? `${days === 0.5 ? "Half a working day" : `${formatNumber(days)} working ${days === 1 ? "day" : "days"}`}${holidays.length ? `, without ${holidays.join(" and ")}` : ""}`
             : ""}
         </p>
+        <div role="status">
+          {unpaid ? (
+            <p className="lc-warn unpaid">
+              <TriangleAlert className="size-4" aria-hidden="true" />
+              <span>
+                {left ? `You have ${plural(left, "day")} left, so ` : "You have no days left, so "}
+                <b>
+                  {unpaid === days ? (days === 1 ? "this day" : "all of it") : `${formatNumber(unpaid)} of these ${formatNumber(days)} days`} will
+                  be counted as unpaid leave
+                </b>
+                .
+              </span>
+            </p>
+          ) : null}
+        </div>
         <TextField label="Reason (only your manager and HR see it)" value={reason} onChange={setReason} />
         <DocumentPicker files={files} onChange={setFiles} onProblem={setError} />
         {people.length ? (
