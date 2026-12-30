@@ -1,0 +1,38 @@
+"use client";
+
+import { Button } from "@/shared/ui/button";
+import { can } from "@/shared/lib/access";
+import { retryInvite, setConfidential } from "@/shared/api/recruitment";
+import { isMyRound } from "@/shared/lib/selectors";
+import type { Candidate, Round } from "@/shared/lib/types";
+import { useApp } from "@/shared/store/app-store";
+import { ShareDialog } from "./dialogs/share-dialog";
+
+/** Buttons that belong to one interview round. The next step is among the candidate's own buttons. */
+export function RoundActions({ candidate, round }: { candidate: Candidate; round: Round }) {
+  const { me, openDialog, run, reloadCandidate } = useApp();
+  const change = (work: () => Promise<unknown>, done: string) =>
+    void run(async () => {
+      await work();
+      await reloadCandidate(candidate.id);
+    }, done);
+
+  if (round.feedback) {
+    const { confidential } = round.feedback;
+    if (!can(me, "feedback.confidential") && !isMyRound(round, me)) return null;
+    return (
+      <>
+        <Button
+          onClick={() => change(() => setConfidential(round, !confidential), confidential ? "Open to the panel" : "Marked confidential")}
+        >
+          {confidential ? "Make open to panel" : "Make confidential"}
+        </Button>
+        {confidential && can(me, "feedback.confidential") ? (
+          <Button onClick={() => openDialog(<ShareDialog candidate={candidate} round={round} />)}>Give access</Button>
+        ) : null}
+      </>
+    );
+  }
+  if (round.invite !== "failed" || !can(me, "interviews.schedule")) return null;
+  return <Button onClick={() => change(() => retryInvite(round), "Trying the invitation again")}>Send invitation again</Button>;
+}

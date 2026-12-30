@@ -11,12 +11,12 @@ import { MEETING_NAMES, moveInterview, scheduleInterview } from "@/shared/api/re
 import { dayOf, formatMoment, indiaTime, nextWorkingDay, timeOf, today } from "@/shared/lib/format";
 import { nameOf, namesOf } from "@/shared/lib/people";
 import { isOver } from "@/shared/lib/selectors";
-import { roundProgress } from "@/shared/lib/stages";
 import type { Candidate, Round } from "@/shared/lib/types";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
-import { chosen, NOBODY, orNobody, personOptions, TWO_COLUMNS } from "./shared";
+import { PersonField } from "./person-field";
+import { chosen, NOBODY, TWO_COLUMNS } from "./shared";
 
 const isAhead = (time: number) => time > Date.now();
 
@@ -24,7 +24,7 @@ const isAhead = (time: number) => time > Date.now();
 export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; moving?: Round }) {
   const { data, me, reloadCandidate } = useApp();
   const { busy, error, setError, submit, requestId } = useSubmit();
-  const number = moving?.number ?? roundProgress(data, candidate).next ?? 1;
+  const number = moving?.number ?? candidate.round ?? 1;
   // whoever has the interview now stays in the list, even if they no longer interview
   const interviewers = [...new Set([...(moving?.interviewerIds ?? []), ...data.interviewers.map((p) => p.id)])];
   const hiringManager = data.jobs.find((j) => j.id === candidate.jobId)?.managerId;
@@ -76,19 +76,20 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
   };
 
   return (
-    <Dialog title={moving ? `Change round ${number}` : `Schedule round ${number}`} note={candidate.name} notePerson>
+    <Dialog title={moving ? `Edit interview, round ${number}` : `Schedule round ${number}`} note={candidate.name} notePerson>
       <DialogForm submitLabel={moving ? "Save changes" : "Schedule interview"} error={error} busy={busy} onSubmit={save}>
         <div className={TWO_COLUMNS}>
-          <SelectField
+          <PersonField
             label="Interviewer"
             value={firstId}
-            options={personOptions(interviewers.filter((id) => id !== secondId))}
+            people={interviewers.filter((id) => id !== secondId)}
             onChange={setFirstId}
           />
-          <SelectField
+          <PersonField
             label="Second interviewer (optional)"
             value={secondId}
-            options={[orNobody("Nobody"), ...personOptions(interviewers.filter((id) => id !== firstId))]}
+            nobody="Nobody"
+            people={interviewers.filter((id) => id !== firstId)}
             onChange={setSecondId}
           />
         </div>

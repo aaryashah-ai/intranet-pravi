@@ -6,7 +6,7 @@ import { Dialog, DialogForm } from "@/shared/ui/dialog";
 import { LoadState } from "@/shared/ui/load-state";
 import { SelectField } from "@/shared/ui/select";
 import { can } from "@/shared/lib/access";
-import { loadTemplates, sendRejection, type Template } from "@/shared/api/recruitment";
+import { filled, isKind, loadTemplates, sendRejection, type Template } from "@/shared/api/recruitment";
 import type { Candidate } from "@/shared/lib/types";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
@@ -16,7 +16,7 @@ import { useApp } from "@/shared/store/app-store";
 export function RejectionDialog({ candidate, onSent }: { candidate: Candidate; onSent: () => void }) {
   const { me } = useApp();
   const { value, error, reload } = useLoaded("templates", loadTemplates);
-  const templates = value?.filter((t) => t.is_active);
+  const templates = value?.filter((t) => t.is_active && isKind(t, "candidate_rejection"));
   return (
     <Dialog title="Send a rejection email" note={`To ${candidate.email}`}>
       {!templates ? (
@@ -43,8 +43,6 @@ function SendForm({ candidate, templates, onSent }: { candidate: Candidate; temp
   const { busy, error, submit, requestId } = useSubmit();
   const [id, setId] = useState(templates[0].id);
   const template = templates.find((t) => t.id === id)!;
-  const values: Record<string, string> = { candidate_name: candidate.name, job_title: candidate.jobTitle };
-  const filled = (text: string) => text.replace(/{{\s*([a-z_]+)\s*}}/g, (all, key: string) => values[key] ?? all);
   return (
     <DialogForm
       submitLabel="Send email"
@@ -59,8 +57,8 @@ function SendForm({ candidate, templates, onSent }: { candidate: Candidate; temp
     >
       <SelectField label="Template" value={id} onChange={setId} options={templates.map((t) => ({ value: t.id, label: t.name }))} />
       <div className="rounded-[12px] border p-4 text-[13.5px] leading-[1.6]">
-        <p className="font-semibold">{filled(template.subject)}</p>
-        <p className="mt-2 whitespace-pre-wrap text-foreground/75">{filled(template.body)}</p>
+        <p className="font-semibold">{filled(template.subject, candidate)}</p>
+        <p className="mt-2 whitespace-pre-wrap text-foreground/75">{filled(template.body, candidate)}</p>
       </div>
     </DialogForm>
   );

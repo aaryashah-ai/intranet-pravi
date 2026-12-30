@@ -21,8 +21,6 @@ const nextConfig: NextConfig = {
     ]),
   // each area opens on its first page
   redirects: async () => [
-    { source: "/recruitment", destination: "/recruitment/jobs", permanent: false },
-    { source: "/recruitment/jobs/:jobId", destination: "/recruitment/jobs/:jobId/all", permanent: false },
     { source: "/leave", destination: "/leave/overview", permanent: false },
     { source: "/settings", destination: "/settings/profile", permanent: false },
   ],

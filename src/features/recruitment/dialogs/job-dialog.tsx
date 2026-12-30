@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Checkbox } from "@/shared/ui/controls";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
@@ -7,43 +8,67 @@ import { TextAreaField, TextField } from "@/shared/ui/field";
 import { SelectField } from "@/shared/ui/select";
 import { JOB_STATUSES } from "@/shared/config/options";
 import { createJob, PLATFORM_NAMES, updateJob } from "@/shared/api/recruitment";
+import { jobHref } from "@/shared/lib/stages";
 import type { Job, JobStatus, Platform } from "@/shared/lib/types";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
-import { chosen, NOBODY, orNobody, personOptions, TWO_COLUMNS } from "./shared";
+import { PersonField } from "./person-field";
+import { chosen, NOBODY, TWO_COLUMNS } from "./shared";
 
-/** Posts a new job, or edits the one it is given. */
-export function JobDialog({ job }: { job?: Job }) {
-  const { data, reload } = useApp();
+interface JobDialogProps {
+  /** Edits this job. */
+  job?: Job;
+  /** Opens this job again, as a new version with its own postings and candidates. */
+  again?: Job;
+}
+
+/** Posts a new job, opens one again, or edits one. */
+export function JobDialog({ job, again }: JobDialogProps) {
+  const { data, me, reload } = useApp();
+  const router = useRouter();
+  const from = job ?? again;
   const { busy, error, setError, submit } = useSubmit();
   // a retired department stays on the jobs that already have it
   const departments = data.departments.filter((d) => d.active || d.id === job?.departmentId);
-  const [title, setTitle] = useState(job?.title ?? "");
-  const [departmentId, setDepartmentId] = useState(job?.departmentId ?? departments[0]?.id ?? "");
-  const [managerId, setManagerId] = useState(job?.managerId ?? NOBODY);
-  const [location, setLocation] = useState(job?.location ?? "");
-  const [description, setDescription] = useState(job?.description ?? "");
+  const [title, setTitle] = useState(from?.title ?? "");
+  const [departmentId, setDepartmentId] = useState(
+    departments.find((d) => d.id === from?.departmentId)?.id ?? departments[0]?.id ?? "",
+  );
+  const [managerId, setManagerId] = useState(from?.managerId ?? NOBODY);
+  const [ownerId, setOwnerId] = useState(from ? (from.hrOwnerId ?? NOBODY) : me.role === "hr" ? me.userId : NOBODY);
+  // managers who may shortlist. Whoever has the job now stays in the list
+  const managers = [...new Set([...(from?.managerId ? [from.managerId] : []), ...data.reviewers])];
+  const owners = data.people.filter((p) => p.tone === "hr" || p.userId === from?.hrOwnerId);
+  const [location, setLocation] = useState(from?.location ?? "");
+  const [description, setDescription] = useState(from?.description ?? "");
   const [status, setStatus] = useState<JobStatus>(job?.status ?? "open");
   const [platforms, setPlatforms] = useState<Platform[]>(["career_page", "linkedin"]);
 
   const save = () => {
     if (!title.trim()) return setError("Add a job title.");
     if (!departmentId) return setError("Add a department first, under IAM Permissions.");
+    if (status === "open" && !chosen(managerId)) return setError("Choose the manager who shortlists its resumes.");
     if (!location.trim()) return setError("Add a location.");
     if (!description.trim()) return setError("Add a job description.");
-    const draft = { title, departmentId, managerId: chosen(managerId), location, description, status };
+    const draft = { title, departmentId, managerId: chosen(managerId), hrOwnerId: chosen(ownerId), location, description, status };
     void submit(
       async () => {
-        await (job ? updateJob(job.id, draft) : createJob(draft, platforms));
+        if (job) {
+          await updateJob(job.id, draft);
+          await reload();
+          return;
+        }
+        const id = await createJob(draft, platforms, again?.id);
         await reload();
+        router.push(jobHref(id));
       },
       job ? "Job saved" : "Live on the career page",
     );
   };
 
   return (
-    <Dialog title={job ? "Edit job" : "Post a job"}>
-      <DialogForm submitLabel={job ? "Save job" : "Create job"} error={error} busy={busy} onSubmit={save}>
+    <Dialog title={job ? "Edit job" : again ? `Open ${again.title} again` : "Post a job"}>
+      <DialogForm submitLabel={job ? "Save job" : "Post job"} error={error} busy={busy} onSubmit={save}>
         <TextField label="Job title" value={title} onChange={setTitle} />
         <div className={TWO_COLUMNS}>
           <SelectField
@@ -52,11 +77,20 @@ export function JobDialog({ job }: { job?: Job }) {
             onChange={setDepartmentId}
             options={departments.map((d) => ({ value: d.id, label: d.name }))}
           />
-          <SelectField
-            label="Hiring manager"
+          <PersonField
+            label="Manager who shortlists"
             value={managerId}
             onChange={setManagerId}
-            options={[orNobody("Not set"), ...personOptions(data.people.map((p) => p.id))]}
+            nobody="Not set"
+            people={managers}
+            hint={managers.length ? undefined : "Allow someone to review resumes under IAM Permissions first."}
+          />
+          <PersonField
+            label="HR in charge"
+            value={ownerId}
+            onChange={setOwnerId}
+            nobody="All of HR"
+            people={owners.map((p) => ({ value: p.userId, label: p.name, isPerson: true }))}
           />
           <TextField label="Location" value={location} onChange={setLocation} />
           {job ? (

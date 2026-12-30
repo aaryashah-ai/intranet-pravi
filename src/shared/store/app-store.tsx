@@ -16,7 +16,7 @@ import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { api, ApiError, onSignedOut, onUserChanged, showingUser } from "@/shared/api/client";
 import { loadNotifications, markNotificationRead } from "@/shared/api/notifications";
 import { loadChoices, loadPeople, loadUserId, toneOfMe } from "@/shared/api/people";
-import { DEFAULT_CONFIG, loadCandidate, loadConfig, loadHiring } from "@/shared/api/recruitment";
+import { DEFAULT_CONFIG, loadCandidate, loadConfig, loadHiring, loadTodo } from "@/shared/api/recruitment";
 import { rememberPeople } from "@/shared/lib/people";
 import { isPublicPath, LOGIN_PATH, LOGOUT_URL, rememberPage, takeRememberedPage } from "@/shared/lib/session";
 import type { AppData, Me, NotificationItem } from "@/shared/lib/types";
@@ -45,10 +45,12 @@ interface AppStore {
   me: Me;
   data: AppData;
 
-  /** Reads everything again, e.g. after a change that touches many candidates. */
-  reload: () => Promise<void>;
-  /** Reads one candidate again after a change to them. */
+  /** Reads everything again, e.g. after a change that touches many candidates. Pass their ids. */
+  reload: (changedIds?: string[]) => Promise<void>;
+  /** Reads one candidate, and the to-do list, again after a change to them. */
   reloadCandidate: (id: string) => Promise<void>;
+  /** The candidates this person changed last. A new list after every change. */
+  changed: string[];
   /** Runs a change from a button: shows the message when it worked, or what went wrong. */
   run: (work: () => Promise<unknown>, done?: string) => Promise<boolean>;
   logOut: () => void;
@@ -85,6 +87,7 @@ const NO_DATA: AppData = {
   config: DEFAULT_CONFIG,
   jobs: [],
   candidates: [],
+  todo: [],
 };
 const NOTIFICATIONS_EVERY_MS = 60_000;
 /** Coming back to the tab after this long reads everything again. */
@@ -109,6 +112,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session>("checking");
   const [me, setMe] = useState(NOBODY);
   const [data, setData] = useState(NO_DATA);
+  const [changed, setChanged] = useState<string[]>([]);
   const [dialog, setDialog] = useState<ReactElement | null>(null);
   const [island, setIsland] = useState<IslandMessage | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -125,24 +129,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const dismissIsland = useCallback(() => setIsland(null), []);
 
   /* ---------- loading ---------- */
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (changedIds?: string[]) => {
     const { me: person, people } = await loadPeople();
     rememberPeople(people, { userId: person.userId, name: person.name, tone: toneOfMe(person, people) });
     const [choices, config, hiring] = await Promise.all([loadChoices(person), loadConfig(person), loadHiring(person)]);
     loadedAt.current = Date.now();
     setMe(person);
     setData({ people, config, ...choices, ...hiring });
+    if (changedIds) setChanged(changedIds);
   }, []);
 
   const reloadCandidate = useCallback(
     async (id: string) => {
-      const candidate = await loadCandidate(me, id);
+      const [candidate, todo] = await Promise.all([loadCandidate(me, id), loadTodo()]);
       setData((current) => ({
         ...current,
+        todo,
         candidates: candidate
           ? current.candidates.map((c) => (c.id === id ? candidate : c))
           : current.candidates.filter((c) => c.id !== id),
       }));
+      setChanged([id]);
     },
     [me],
   );
@@ -362,6 +369,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       data,
       reload,
       reloadCandidate,
+      changed,
       run,
       logOut,
       dialog,
@@ -379,7 +387,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       leavePage,
     }),
     [
-      session, start, me, data, reload, reloadCandidate, run, logOut, dialog, island, toast, dismissIsland,
+      session, start, me, data, reload, reloadCandidate, changed, run, logOut, dialog, island, toast, dismissIsland,
       notifications, markRead, checkNotifications, panelOpen, setUnsaved, leavePage,
     ],
   );

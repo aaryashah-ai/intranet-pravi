@@ -24,7 +24,7 @@ export const isStaff = (me: Me) => can(me, "candidates.manage");
 export const isSuperAdmin = (me: Me) => me.role === "super_admin";
 export const canLogCalls = (me: Me) => me.role === "hr" && can(me, "calls.log");
 export const usesRecruitment = (me: Me) =>
-  (["jobs.manage", "candidates.manage", "reviews.do", "interviews.take"] as const).some((p) => can(me, p));
+  (["jobs.manage", "candidates.manage", "reviews.do", "interviews.take", "interviews.schedule"] as const).some((p) => can(me, p));
 export const usesPeople = (me: Me) => can(me, "people.manage") || can(me, "departments.manage");
 
 /** HR and admins run every account except those of super admins. The backend checks this too. */

@@ -91,8 +91,8 @@ const toDepartment = (d: DepartmentOut): Department => ({ id: d.id, name: d.name
 export async function loadChoices(me: Me): Promise<Pick<AppData, "reviewers" | "interviewers" | "departments">> {
   const holders = (permission: string) => everyPage<WorkEmployee>(`${BASE}/directory/`, { permission });
   const [reviewers, interviewers, departments] = await Promise.all([
-    can(me, "reviews.assign") ? holders("reviews.do") : [],
-    can(me, "interviews.schedule") ? holders("interviews.take") : [],
+    can(me, "reviews.assign") || can(me, "candidates.manage") ? holders("reviews.do") : [],
+    can(me, "interviews.schedule") || can(me, "candidates.manage") ? holders("interviews.take") : [],
     can(me, "jobs.manage") || can(me, "departments.manage") || can(me, "people.manage") ? loadDepartments() : [],
   ]);
   return {
