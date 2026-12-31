@@ -235,6 +235,7 @@ function Details({ candidate: c }: { candidate: Candidate }) {
             ["Masters", orNone(c.masters)],
             ["Class 12", orNone(c.class12)],
             ["Class 10", orNone(c.class10)],
+            ["Skills", c.skills.length > 0 && c.skills.join(", "), "wide"],
           ]}
         />
       </InfoSection>

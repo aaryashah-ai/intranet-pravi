@@ -186,6 +186,7 @@ export interface Candidate {
   noticeDays: number | null;
   degree: string | null;
   masters: string | null;
+  skills: string[];
   class10: string | null;
   class12: string | null;
   /** Who has to act next: employees, or the account of the HR person in charge. Empty means all of HR. */

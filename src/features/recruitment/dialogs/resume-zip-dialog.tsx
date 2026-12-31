@@ -9,7 +9,8 @@ import { useSubmit } from "@/shared/lib/use-submit";
 import { errorText, useApp } from "@/shared/store/app-store";
 import { Checkbox } from "@/shared/ui/controls";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
-import { Field, inputClass, TextField } from "@/shared/ui/field";
+import { inputClass, TextField } from "@/shared/ui/field";
+import { FileDrop } from "@/shared/ui/file-drop";
 import { Select } from "@/shared/ui/select";
 import { PersonField } from "./person-field";
 import { chosen, NOBODY, orNobody } from "./shared";
@@ -19,22 +20,32 @@ const MAX_MB = 25;
 /** What a resume may also say, in the order it is shown. */
 const DETAILS = [
   { key: "city", label: "City", said: (v: string) => v },
-  { key: "experience_years", label: "Experience (years)", said: (v: string) => `${v} years` },
+  { key: "experience_years", label: "Experience (years)", said: (v: string) => plural(Number(v), "year") },
   { key: "notice_period_days", label: "Notice (days)", said: (v: string) => `Notice ${v} days` },
   { key: "class_10", label: "Class 10", said: (v: string) => `Class 10: ${v}` },
   { key: "class_12", label: "Class 12", said: (v: string) => `Class 12: ${v}` },
   { key: "degree", label: "Degree", said: (v: string) => v },
   { key: "masters", label: "Masters", said: (v: string) => v },
+  { key: "skills", label: "Skills, separated by commas", said: (v: string) => plural(skillsIn(v).length, "skill") },
 ] as const;
 type Detail = (typeof DETAILS)[number]["key"];
 type Details = Record<Detail, string>;
 
-const detailsOf = (resume: ZipResume) => Object.fromEntries(DETAILS.map(({ key }) => [key, String(resume[key] ?? "")])) as Details;
+const MAX_SKILLS = 50;
+/** A comma inside brackets belongs to the skill, as in "Power BI (DAX, M)". */
+const skillsIn = (text: string) => [...new Set(text.split(/,(?![^()]*\))/).map((s) => s.trim()).filter(Boolean))];
+
+const detailsOf = (resume: ZipResume) =>
+  ({
+    ...Object.fromEntries(DETAILS.map(({ key }) => [key, String(resume[key] ?? "")])),
+    skills: resume.skills.join(", "),
+  }) as Details;
 const isAmount = (text: string, most: number, pattern: RegExp) => !text.trim() || (pattern.test(text.trim()) && Number(text) <= most);
 /** The backend takes the same limits. */
 const detailProblem = (key: Detail, details: Details) => {
   if (key === "experience_years" && !isAmount(details[key], 100, /^\d+(\.\d{1,2})?$/)) return "Use a number, like 2.5.";
   if (key === "notice_period_days" && !isAmount(details[key], 1095, /^\d+$/)) return "Use a whole number of days.";
+  if (key === "skills" && skillsIn(details[key]).length > MAX_SKILLS) return `Use at most ${MAX_SKILLS} skills.`;
   return "";
 };
 
@@ -64,12 +75,11 @@ export function ResumeZipDialog({ job, referred = false }: { job: Job; /** They 
   const adding = usable.filter((r) => r.adding);
   const people = data.people.map((p) => ({ value: p.id, label: p.name, isPerson: true }));
 
-  const choose = async (next: File | null) => {
+  const choose = async (next: File) => {
     setFile(next);
     setRows([]);
     setTried(false);
     setError("");
-    if (!next) return;
     if (next.size > MAX_MB * 1024 * 1024) return setError(`The ZIP file must be smaller than ${MAX_MB} MB.`);
     setReading(true);
     try {
@@ -106,6 +116,7 @@ export function ResumeZipDialog({ job, referred = false }: { job: Job; /** They 
       class_12: r.details.class_12.trim() || null,
       degree: r.details.degree.trim() || null,
       masters: r.details.masters.trim() || null,
+      skills: skillsIn(r.details.skills),
       referred_by: referred ? chosen(r.referrer ?? everyone) : null,
     }));
     void submit(async () => {
@@ -132,18 +143,15 @@ export function ResumeZipDialog({ job, referred = false }: { job: Job; /** They 
         disabled={!adding.length}
         onSubmit={save}
       >
-        <Field label="ZIP file with the resumes" hint={`PDF or Word. Up to 50 resumes and ${MAX_MB} MB.`}>
-          {(id) => (
-            <input
-              id={id}
-              type="file"
-              accept=".zip"
-              disabled={reading || busy}
-              onChange={(e) => void choose(e.target.files?.[0] ?? null)}
-              className="text-[13px] file:mr-3 file:h-9 file:cursor-pointer file:rounded-[10px] file:border file:bg-background file:px-3 file:text-foreground"
-            />
-          )}
-        </Field>
+        <FileDrop
+          label="ZIP file with the resumes"
+          hint={`PDF or Word. Up to 50 resumes and ${MAX_MB} MB.`}
+          accept=".zip"
+          file={file}
+          disabled={reading || busy}
+          onFile={(next) => void choose(next)}
+          onProblem={setError}
+        />
         <p role="status" className="text-[13.5px] empty:hidden">
           {reading ? "Reading the resumes…" : null}
           {usable.length ? "Check each person against their resume before you add them. Nothing is saved yet." : null}
@@ -262,11 +270,11 @@ function OtherDetails({ name, details, editing, checked, onEdit, onChange }: Oth
     return (
       <div className="col-span-full mt-1 grid grid-cols-2 gap-x-2 gap-y-3 sm:grid-cols-10">
         {DETAILS.map(({ key, label }) => (
-          <div key={key} className={key === "degree" || key === "masters" ? "col-span-2 sm:col-span-5" : "sm:col-span-2"}>
+          <div key={key} className={key === "skills" ? "col-span-full" : key === "degree" || key === "masters" ? "col-span-2 sm:col-span-5" : "sm:col-span-2"}>
             <TextField
               label={label}
               aria-label={`${label} in ${name}`}
-              maxLength={200}
+              maxLength={key === "skills" ? 5000 : 200}
               value={details[key]}
               error={checked ? detailProblem(key, details) : ""}
               onChange={(value) => onChange(key, value)}
