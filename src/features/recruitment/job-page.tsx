@@ -44,6 +44,8 @@ import { Facts } from "./facts";
 import { PostingChips } from "./posting-chips";
 
 const [APPLICATION] = STAGES;
+/** Everyone who applied is one tab, whatever step they are at now. */
+const APPLIED: Place = { step: "applied", round: null };
 const byWaiting = (a: Candidate, b: Candidate) => a.stepSince.localeCompare(b.stepSince);
 
 /** One version of a job: six stages on top, the steps of the open stage under them, then the people. */
@@ -103,7 +105,7 @@ export function JobPage({ jobId, place: placeId }: { jobId: string; place?: stri
           <CandidateList candidates={onTheWay.sort(byWaiting)} at="approval_pending" sameStep empty="" />
         </section>
       ) : null}
-      <AnimatePresence>{open ? <CandidatePanel candidate={open} /> : null}</AnimatePresence>
+      <AnimatePresence>{open ? <CandidatePanel candidate={open} at={place ?? APPLIED} /> : null}</AnimatePresence>
     </>
   );
 }

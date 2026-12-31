@@ -11,7 +11,8 @@ import { showCandidate } from "@/shared/lib/candidate-panel";
 import { dayOf, formatDate, initials, plural, toneOf } from "@/shared/lib/format";
 import { nameOf } from "@/shared/lib/people";
 import { currentRound, isMyRound, needsFeedback, nextReviewId } from "@/shared/lib/selectors";
-import type { Candidate } from "@/shared/lib/types";
+import { placeOf, stageOf, type Place } from "@/shared/lib/stages";
+import type { Candidate, Me, Round } from "@/shared/lib/types";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
 import { ActionButtons } from "./action-buttons";
@@ -29,8 +30,27 @@ import { hasActions, useActions } from "./use-actions";
 type Tab = "resume" | "interviews" | "details";
 const close = () => showCandidate(null);
 
+/** The feedback to read first: of the round whose tab is open, otherwise the latest one this person may read. */
+const feedbackToRead = (rounds: Round[], at: Place) =>
+  rounds.find((r) => r.number === at.round && r.feedback) ?? rounds.findLast((r) => r.feedback);
+
+/** What opens first: the info in screening, the feedback in the interviews once there is some, otherwise the resume. */
+function firstTab(candidate: Candidate, rounds: Round[], at: Place, me: Me): Tab {
+  const stage = stageOf(at.step).id;
+  if (stage === "screening") return "details";
+  if (stage === "interviews") return feedbackToRead(rounds, at) ? "interviews" : "resume";
+  // HR decides about people on hold by the feedback
+  return at.step === "on_hold" && isStaff(me) && currentRound(candidate) ? "interviews" : "resume";
+}
+
+interface CandidatePanelProps {
+  candidate: Candidate;
+  /** The tab of the job they were opened from. It can list people who are further on by now. Left out where there are no tabs. */
+  at?: Place;
+}
+
 /** One candidate, beside the list: what to do next, then their resume, interviews and details. */
-export function CandidatePanel({ candidate }: { candidate: Candidate }) {
+export function CandidatePanel({ candidate, at = placeOf(candidate) }: CandidatePanelProps) {
   const { data, me } = useApp();
   const next = candidate.myReviewId ? null : nextReviewId(data, candidate);
   // the interview whose form has slid in over the resume
@@ -63,7 +83,7 @@ export function CandidatePanel({ candidate }: { candidate: Candidate }) {
           animate={{ x: round ? "-100%" : "0%" }}
           transition={{ duration: 0.32, ease: EASE }}
         >
-          <Loaded key={candidate.id} candidate={candidate} onGiveFeedback={setFeedbackFor} />
+          <Loaded key={candidate.id} candidate={candidate} at={at} onGiveFeedback={setFeedbackFor} />
         </motion.div>
         <AnimatePresence>
           {round ? (
@@ -84,12 +104,15 @@ export function CandidatePanel({ candidate }: { candidate: Candidate }) {
   );
 }
 
-function Loaded({ candidate, onGiveFeedback }: { candidate: Candidate; onGiveFeedback: (roundId: string) => void }) {
+interface LoadedProps {
+  candidate: Candidate;
+  at: Place;
+  onGiveFeedback: (roundId: string) => void;
+}
+
+function Loaded({ candidate, at, onGiveFeedback }: LoadedProps) {
   const { me } = useApp();
   const actionsFor = useActions({ onGiveFeedback });
-  // HR decides by the feedback, everyone else starts at the resume
-  const decides = isStaff(me) && (candidate.step === "feedback_submitted" || candidate.step === "on_hold") && !!currentRound(candidate);
-  const [tab, setTab] = useState<Tab>(decides ? "interviews" : "resume");
   // read again whenever something about the candidate changes
   const version = [
     candidate.id,
@@ -106,6 +129,10 @@ function Loaded({ candidate, onGiveFeedback }: { candidate: Candidate; onGiveFee
   if (value && value !== file) setFile(value);
   // the list leaves out the rounds of people who are past the interviews
   const rounds = candidate.rounds.length ? candidate.rounds : (file?.rounds ?? []);
+  // settled once the rounds are known, so that a later change does not switch the tab while someone reads
+  const [chosen, setTab] = useState<Tab | null>(null);
+  const tab = chosen ?? firstTab(candidate, rounds, at, me);
+  if (!chosen && file) setTab(tab);
   const facts = factsFor(candidate.step, [candidate], me);
   const actions = actionsFor([candidate], false, file, reload);
   const tabs: [id: Tab, label: string][] = [
@@ -148,7 +175,10 @@ function Loaded({ candidate, onGiveFeedback }: { candidate: Candidate; onGiveFee
         ) : tab === "resume" ? (
           <Documents files={file.resumes} />
         ) : tab === "interviews" ? (
-          <RoundsOverview candidate={{ ...candidate, rounds }} />
+          <RoundsOverview
+            candidate={{ ...candidate, rounds }}
+            first={stageOf(at.step).id === "interviews" ? feedbackToRead(rounds, at) : undefined}
+          />
         ) : (
           <div className="pv-info">
             <Details candidate={candidate} />

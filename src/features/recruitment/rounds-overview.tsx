@@ -20,8 +20,14 @@ import { RoundActions } from "./round-actions";
 
 const WAITING = "waiting";
 
+interface RoundsOverviewProps {
+  candidate: Candidate;
+  /** The round to start at. Left out, it is the one they are in. */
+  first?: Round;
+}
+
 /** The interview rounds of one candidate with their feedback, one at a time. The round they wait for comes last. */
-export function RoundsOverview({ candidate }: { candidate: Candidate }) {
+export function RoundsOverview({ candidate, first }: RoundsOverviewProps) {
   const { step, round, rounds } = candidate;
   const isWaiting = step === "schedule_pending" && !!round;
   const [chosen, setChosen] = useState<string | null>(null);
@@ -29,8 +35,8 @@ export function RoundsOverview({ candidate }: { candidate: Candidate }) {
     ...rounds.map((r) => ({ value: r.id, label: `Round ${r.number}` })),
     ...(isWaiting ? [{ value: WAITING, label: `Round ${round}` }] : []),
   ];
-  // the round they are in, until another one is picked. A round that was cancelled meanwhile is gone.
-  const usual = currentRound(candidate) ?? rounds.at(-1);
+  // the first round to show, until another one is picked. A round that was cancelled meanwhile is gone.
+  const usual = first ?? currentRound(candidate) ?? rounds.at(-1);
   const selected = options.some((o) => o.value === chosen) ? chosen! : (usual?.id ?? WAITING);
   const shown = rounds.find((r) => r.id === selected);
   return (
