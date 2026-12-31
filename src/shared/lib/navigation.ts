@@ -1,4 +1,4 @@
-import { LayoutDashboard, ListChecks, Settings2, Sparkles, UserSearch, Users } from "lucide-react";
+import { LayoutDashboard, ListChecks, Sparkles, UserSearch, Users } from "lucide-react";
 import type { ComponentType } from "react";
 import { BriefcaseIcon, CalendarIcon, HomeIcon, TreeIcon } from "@/shared/ui/icons";
 import { can, isSuperAdmin, seesBalances, usesPeople, usesRecruitment } from "./access";
@@ -55,9 +55,8 @@ function leaveItems(me: Me, people: AppData["people"]): NavItem[] {
     { label: "Dashboard", href: "/leave/dashboard", icon: LayoutDashboard },
     { label: "My leave", href: leaveHref("overview"), icon: CalendarIcon, alsoOn: ["/leave/requests"] },
     ...(seesTeamLeave(me, people) || hasTeam(me, people) ? [{ label: "My team", href: leaveHref("approvals"), icon: Users }] : []),
-    runsLeave(me)
-      ? { label: "Leave settings", short: "Settings", href: CONFIG, icon: Settings2 }
-      : { label: "Holidays and policy", short: "Holidays", href: CONFIG, icon: Sparkles },
+    // whoever runs leave has it behind the gear
+    ...(runsLeave(me) ? [] : [{ label: "Holidays and policy", short: "Holidays", href: CONFIG, icon: Sparkles }]),
   ];
 }
 
@@ -68,33 +67,41 @@ export const ATS_HOME = "/recruitment";
 
 /** Settings that apply to every job, for the people who may change them. */
 export const recruitmentSettings = (me: Me) => [
-  ...(isSuperAdmin(me) ? [{ label: "Hiring", href: "/recruitment/settings" }] : []),
-  ...(can(me, "forms.edit") || isSuperAdmin(me) ? [{ label: "Feedback forms", href: "/recruitment/feedback-forms" }] : []),
+  ...(isSuperAdmin(me) ? [{ label: "Hiring settings", href: "/recruitment/settings" }] : []),
+  ...(can(me, "forms.edit") || isSuperAdmin(me) ? [{ label: "Standard feedback form", href: "/recruitment/feedback-forms" }] : []),
   ...(can(me, "templates.edit") ? [{ label: "Email templates", href: "/recruitment/templates" }] : []),
 ];
 
 /** Only what does not belong to one job. Calls, interviews and requests are inside each job, and Candidates finds someone in any of them. */
-function recruitmentItems(me: Me): NavItem[] {
-  const items: NavItem[] = [
+function recruitmentItems(): NavItem[] {
+  return [
     { label: "Overview", href: ATS_HOME, icon: ListChecks },
     { label: "Jobs", href: "/recruitment/jobs", icon: BriefcaseIcon, alsoOn: ["/recruitment/applications", "/recruitment/interviews"] },
     { label: "Candidates", href: "/recruitment/candidates", icon: UserSearch },
   ];
-  const settings = recruitmentSettings(me).map((page) => page.href);
-  if (settings.length) items.push({ label: "Settings", href: settings[0], icon: Settings2, alsoOn: settings });
-  return items;
 }
 
 /* ---------- people ---------- */
 const peopleItems = (me: Me): NavItem[] => [
   ...(can(me, "people.manage") ? [{ label: "People", href: "/people", icon: Users }] : []),
   ...(can(me, "departments.manage") ? [{ label: "Teams", href: "/people/teams", icon: TreeIcon }] : []),
-  ...(isSuperAdmin(me) ? [{ label: "Settings", href: "/people/roles", icon: Settings2 }] : []),
 ];
+
+/* ---------- the gear beside the bell ---------- */
+export function settingsPages(pathname: string, me: Me): { label: string; href: string }[] {
+  const [, area, list, jobId] = pathname.split("/");
+  if (area === "recruitment") {
+    const isJob = list === "jobs" && !!jobId && can(me, "forms.edit");
+    return [...(isJob ? [{ label: "Feedback forms of this job", href: `/recruitment/jobs/${jobId}/settings` }] : []), ...recruitmentSettings(me)];
+  }
+  if (area === "leave" && runsLeave(me)) return [{ label: "Leave settings", href: CONFIG }];
+  if (area === "people" && isSuperAdmin(me)) return [{ label: "Role settings", href: "/people/roles" }];
+  return [];
+}
 
 /** Links for the top bar and the phone tab bar. */
 export function navItems(area: Area, me: Me, people: AppData["people"]): NavItem[] {
-  if (area === "recruitment") return recruitmentItems(me);
+  if (area === "recruitment") return recruitmentItems();
   if (area === "people") return peopleItems(me);
   if (area === "leave") return leaveItems(me, people);
   // the profile belongs to no portal, so it only links back home

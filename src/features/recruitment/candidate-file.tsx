@@ -1,34 +1,11 @@
-import { Download } from "lucide-react";
+import { History as HistoryIcon, Mail, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import { Markdown } from "@/shared/ui/markdown";
-import { Panel } from "@/shared/ui/panel";
 import { CALL_RESULTS } from "@/shared/config/options";
-import { resumeUrl, type CallOut, type CandidateFile, type ResumeFile } from "@/shared/api/recruitment";
-import { dayOf, formatDay, formatMoment, formatRupees, plural } from "@/shared/lib/format";
+import { type CallOut, type CandidateFile } from "@/shared/api/recruitment";
+import { dayOf, formatDate, formatDay, formatMoment, formatRupees, plural } from "@/shared/lib/format";
 import { nameOf } from "@/shared/lib/people";
-import { Facts } from "./facts";
-
-/** The uploaded file. The browser can show a PDF here; Word files have to be downloaded. */
-export function Documents({ files }: { files: ResumeFile[] }) {
-  if (!files.length) {
-    return <p className="px-4 py-3.5 text-[13.5px] text-foreground/55">No resume file is attached.</p>;
-  }
-  return files.map((file) => (
-    <figure key={file.id} className="pv-doc">
-      <figcaption className="mb-2 flex items-center justify-between gap-3 text-[13px]">
-        <span className="min-w-0 truncate font-medium">{file.file_name}</span>
-        <a href={resumeUrl(file, true)} download className="pv-link flex shrink-0 items-center gap-1.5">
-          <Download className="size-3.5" />
-          Download
-        </a>
-      </figcaption>
-      {file.mime_type === "application/pdf" ? (
-        // page width, without the strip of small pages
-        <iframe src={`${resumeUrl(file)}#navpanes=0&view=FitH`} title={`Resume: ${file.file_name}`} />
-      ) : null}
-    </figure>
-  ));
-}
+import { Facts, InfoSection } from "./facts";
 
 /** "₹9,00,000", with the split when HR noted one. */
 const pay = (total: number, variable: number | null) =>
@@ -37,7 +14,7 @@ const pay = (total: number, variable: number | null) =>
 export function Calls({ calls }: { calls: CallOut[] }) {
   if (!calls.length) return null;
   return (
-    <Panel title="Screening calls">
+    <InfoSection title="Screening calls" icon={Phone}>
       {calls.map((call) => (
         <Entry key={call.id} title={CALL_RESULTS.find((r) => r.value === call.outcome)?.label ?? "Call"} at={formatMoment(call.called_at)}>
           <Facts
@@ -46,26 +23,26 @@ export function Calls({ calls }: { calls: CallOut[] }) {
               ["Call back", call.callback_at && formatMoment(call.callback_at)],
               ["Expected pay", call.expected_pay !== null && pay(call.expected_pay, call.expected_pay_variable)],
               ["Current pay", call.current_pay !== null && pay(call.current_pay, call.current_pay_variable)],
-              ["Notice", call.notice_period_days !== null && plural(call.notice_period_days, "day")],
+              ["Notice period", call.notice_period_days !== null && plural(call.notice_period_days, "day")],
               ["Can join from", call.can_join_from && formatDay(call.can_join_from)],
               ["Work mode", call.work_mode],
               ["Relocation", call.willing_to_relocate === null ? null : call.willing_to_relocate ? "Willing to relocate" : "Not willing"],
-              ["Reason to move", call.reason_for_moving],
-              ["Other offers", call.other_offers],
-              ["Notes", call.notes && <Markdown text={call.notes} />],
+              ["Reason to move", call.reason_for_moving, "wide"],
+              ["Other offers", call.other_offers, "wide"],
+              ["Notes", call.notes && <Markdown text={call.notes} />, "wide"],
             ]}
           />
         </Entry>
       ))}
-    </Panel>
+    </InfoSection>
   );
 }
 
-/** One call, email or change: what it was, when, and the facts under it. */
+/** One call: how it went, when, and the facts under it. */
 function Entry({ title, at, children }: { title: string; at: string; children?: ReactNode }) {
   return (
     <div className="pv-entry">
-      <h3>{title}</h3>
+      <h4>{title}</h4>
       <time>{at}</time>
       {children}
     </div>
@@ -77,30 +54,34 @@ const EMAIL_STATUS: Record<string, string> = { queued: "On its way", sent: "Sent
 export function Emails({ emails }: { emails: CandidateFile["emails"] }) {
   if (!emails.length) return null;
   return (
-    <Panel title="Emails">
-      {emails.map((email) => (
-        <Entry key={email.id} title={email.subject} at={formatDay(dayOf(email.created_at))}>
-          <Facts rows={[["Status", EMAIL_STATUS[email.status] ?? email.status]]} />
-        </Entry>
-      ))}
-    </Panel>
+    <InfoSection title="Emails" icon={Mail}>
+      <ul className="lines">
+        {emails.map((email) => (
+          <li key={email.id}>
+            <b>{email.subject}</b>
+            <span data-bad={email.status === "failed" ? "" : undefined}>{EMAIL_STATUS[email.status] ?? email.status}</span>
+            <time>{formatDate(dayOf(email.created_at))}</time>
+          </li>
+        ))}
+      </ul>
+    </InfoSection>
   );
 }
 
 export function History({ items }: { items: CandidateFile["history"] }) {
   if (!items.length) return null;
   return (
-    <Panel title="History">
-      {items.map((entry, i) => (
-        <Entry key={i} title={entry.title} at={formatMoment(entry.at)}>
-          <Facts
-            rows={[
-              ["By", entry.by ? nameOf(entry.by) : "Automatic"],
-              ["Note", entry.note],
-            ]}
-          />
-        </Entry>
-      ))}
-    </Panel>
+    <InfoSection title="History" icon={HistoryIcon}>
+      <ol className="steps">
+        {items.map((entry, i) => (
+          <li key={i}>
+            <b>{entry.title}</b>
+            <time>{formatMoment(entry.at)}</time>
+            <span>{entry.by ? nameOf(entry.by) : "Automatic"}</span>
+            {entry.note ? <p>{entry.note}</p> : null}
+          </li>
+        ))}
+      </ol>
+    </InfoSection>
   );
 }

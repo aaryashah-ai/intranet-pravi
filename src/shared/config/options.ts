@@ -31,7 +31,7 @@ export const QUESTION_TYPES: { value: QuestionType; label: string }[] = [
 
 /** Forms made at the start. A round without its own form uses the last one. */
 export const ROUND_NAMES = ["Round 1", "Round 2", "Round 3"];
-/** Questions a new round starts with. They can be changed under Feedback forms. */
+/** Questions a new round starts with. They can be changed under Standard feedback form. */
 export const STARTER_QUESTIONS: { label: string; type: QuestionType }[] = [
   { label: "The candidate was able to communicate his/her thoughts clearly", type: "agreement" },
   { label: "The candidate was able to structure his/her thoughts", type: "agreement" },

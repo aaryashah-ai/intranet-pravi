@@ -1,0 +1,132 @@
+/* ---------- resume in the candidate panel ---------- */
+.pv-doc {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 280px;
+}
+.pv-doc > .tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 36px;
+  margin-bottom: 8px;
+  font-size: 13.5px;
+}
+.pv-doc .name {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.pv-doc .name > span {
+  overflow: hidden;
+  font-weight: 500;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pv-doc .name > small {
+  flex: none;
+  font-size: 13px;
+  color: var(--soft);
+}
+.pv-doc .zoom {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+/* the only part that scrolls */
+.pv-doc > .pages {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: safe center;
+  gap: 16px;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #c4c0b3 transparent;
+  background: var(--paper-deep);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  outline: none;
+}
+.pv-doc > .pages:focus-visible {
+  border-color: var(--orange);
+}
+.pv-doc .sheet {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: var(--lift);
+}
+.pv-doc .picture canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pv-doc .sheet > a {
+  position: absolute;
+  z-index: 2;
+  border-radius: 2px;
+}
+.pv-doc .sheet > a:is(:hover, :focus-visible) {
+  background: color-mix(in oklab, var(--blue) 14%, transparent);
+}
+/* see-through text over the picture, so it can be selected. pdf.js sets the variables of each piece */
+.pv-doc .text {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  letter-spacing: normal;
+  text-align: initial;
+  text-size-adjust: none;
+  transform-origin: 0 0;
+}
+.pv-doc .text :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+}
+.pv-doc .text > :not(.markedContent),
+.pv-doc .text .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.pv-doc .text .markedContent {
+  display: contents;
+}
+.pv-doc .text ::selection {
+  background: color-mix(in oklab, var(--blue) 28%, transparent);
+}
+@media (max-width: 767px) {
+  /* two fingers do this on a phone, and the name needs the room */
+  .pv-doc .zoom {
+    display: none;
+  }
+  .pv-doc > .pages {
+    gap: 8px;
+    padding: 8px;
+  }
+}

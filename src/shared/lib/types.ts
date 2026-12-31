@@ -260,9 +260,15 @@ export interface RoundConfig {
   questions: Question[];
 }
 
+/** The form a job uses for a round. */
+export interface JobRoundForm extends RoundConfig {
+  /** false while the job uses the standard form. */
+  own: boolean;
+}
+
 export interface Config {
   reviewHours: number;
-  /** The same rounds for every job. Empty until a super admin sets them up. */
+  /** The standard forms, which a job can replace with its own. Empty until a super admin sets them up. */
   rounds: RoundConfig[];
   /** HH:MM in India. */
   reminderTime: string;
