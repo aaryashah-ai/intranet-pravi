@@ -269,27 +269,44 @@ body:has(.pv-ask-panel[data-dragging]) iframe {
 .pv-ask-list .first > p {
   justify-self: start;
 }
-/* a few things to ask, until the first question */
+/* a few things to ask, until the first question. No boxes, so they never look like messages. */
 .pv-ask-list .ideas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  margin-top: 12px;
+}
+.pv-ask-list .ideas h3 {
+  padding: 0 14px 6px;
+  font: 600 13.5px/1.4 var(--sans);
+  color: var(--quiet);
+}
+.pv-ask-list .ideas li + li {
+  border-top: 1px solid var(--line);
 }
 .pv-ask-list .ideas button {
-  padding: 8px 13px;
-  font-size: 14.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
   font-weight: 500;
   text-align: left;
-  color: var(--blue-deep);
-  background: #fff;
-  border: 1px solid #a9bbe2;
-  border-radius: 18px;
+  color: var(--blue);
   cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s;
+  transition: background-color 0.15s;
 }
 .pv-ask-list .ideas button:hover {
   background: var(--blue-pale);
-  border-color: var(--blue);
+}
+.pv-ask-list .ideas button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.pv-ask-list .ideas svg {
+  flex: none;
+  transition: transform 0.15s;
+}
+.pv-ask-list .ideas button:hover svg {
+  transform: translateX(2px);
 }
 /* ---------- cards ---------- */
 .pv-ask-list .card {

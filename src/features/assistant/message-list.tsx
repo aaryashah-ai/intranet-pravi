@@ -1,6 +1,6 @@
 "use client";
 
-import { ThumbsDown, ThumbsUp } from "lucide-react";
+import { ArrowRight, ThumbsDown, ThumbsUp } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import ReactMarkdown from "react-markdown";
@@ -45,14 +45,20 @@ export function MessageList() {
     >
       <div className="answer first">
         <p className="pv-md">Hi {me.name.split(" ")[0]}, how can I help you?</p>
-        {messages.length ? null : (
-          <ul className="ideas">
-            {status?.suggestions.map((text) => (
-              <li key={text}>
-                <button type="button" onClick={() => ask(text)}>{text}</button>
-              </li>
-            ))}
-          </ul>
+        {messages.length || !status?.suggestions.length ? null : (
+          <div className="ideas">
+            <h3>Try asking</h3>
+            <ul>
+              {status.suggestions.map((text) => (
+                <li key={text}>
+                  <button type="button" onClick={() => ask(text)}>
+                    {text}
+                    <ArrowRight aria-hidden className="size-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
       {messages.map((message, i) => (
