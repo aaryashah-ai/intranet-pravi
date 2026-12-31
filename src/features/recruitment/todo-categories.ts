@@ -9,7 +9,7 @@ import { todoHref, todoTime, todoTitle } from "./todo-text";
  * In the order of hiring. A category keeps its colour when others are empty. Neighbours were checked to stay apart
  * for colour-blind people, so check again after changing a colour or the order.
  */
-const CATEGORIES = [
+export const CATEGORIES = [
   { id: "resumes", label: "Resumes", color: "#1a4fbd", kinds: ["applied", "shortlist"] },
   { id: "screening", label: "Screening calls", color: "#e0701f", kinds: ["screening", "callback"] },
   { id: "approvals", label: "Approvals", color: "#0f8f78", kinds: ["screened", "approval"] },

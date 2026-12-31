@@ -21,7 +21,7 @@ const savedWidth = (key: string) => clamp(Number(window.localStorage.getItem(key
 
 /** A press on any of these is meant for that thing, so the panel stays. A table row opens the next person. */
 const KEEPS_PANEL =
-  "a, button, input, select, textarea, label, tbody tr, [data-tick], .pv-island, [role=button], [role=tab], [role=checkbox]";
+  "a, button, input, select, textarea, label, tbody tr, [data-tick], .pv-island, [role=button], [role=tab], [role=checkbox], .pv-ask";
 /** Open over the page: the first press outside closes these and leaves the panel. */
 const POPUPS = "[role=dialog], [role=listbox], [role=menu]";
 
@@ -66,6 +66,8 @@ export function SidePanel({ label, onClose, top, children }: SidePanelProps) {
   // first in line, so that Escape closes only the pop-up when one is open over the panel
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
+      // Ask Sarthi closes itself
+      if ((event.target as Element).closest?.(".pv-ask-panel")) return;
       if (event.key === "Escape" && !document.querySelector(POPUPS)) onClose();
     };
     window.addEventListener("keydown", onKey, true);

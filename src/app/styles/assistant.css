@@ -1,0 +1,752 @@
+/* Ask Sarthi: the round button at the bottom right and the panel it opens. Over the page and the candidate panel, under dialogs. */
+.pv-ask-icon {
+  position: fixed;
+  z-index: 48;
+  right: calc(20px + env(safe-area-inset-right));
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--blue-deep);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 0 0 3px #fff, 0 10px 26px -8px rgba(11, 20, 48, 0.55);
+  transition: transform 0.2s var(--ease), background-color 0.2s;
+}
+.pv-ask-icon:hover {
+  background: var(--blue);
+  transform: translateY(-2px);
+}
+.pv-ask-icon:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 4px;
+}
+/* clear of a bar with buttons at the bottom of a form */
+body:has(.pv-side .send) .pv-ask-icon,
+body:has([data-floating-bar]) .pv-ask-icon {
+  bottom: calc(92px + env(safe-area-inset-bottom));
+}
+.pv-ask-panel {
+  --line: #d3daea;
+  --thin: #e6eaf3;
+  --tint: #f3f6fc;
+  --quiet: #465273;
+  position: fixed;
+  z-index: 49;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--w), 100vw - 40px);
+  height: min(var(--h), 100dvh - 40px);
+  background: var(--tint);
+  border: 1px solid #c3ccdf;
+  border-radius: 18px;
+  box-shadow: 0 24px 64px -20px rgba(11, 20, 48, 0.38), 0 4px 14px -6px rgba(11, 20, 48, 0.12);
+  font-size: 15px;
+  line-height: 1.5;
+  transform-origin: bottom right;
+  outline: none !important;
+}
+/* ---------- edges to drag ---------- */
+.pv-ask-panel > .edge {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+  outline: none !important;
+}
+.pv-ask-panel > .left {
+  inset: 18px auto 18px -7px;
+  width: 14px;
+  cursor: ew-resize;
+}
+.pv-ask-panel > .top {
+  inset: -7px 18px auto;
+  height: 14px;
+  cursor: ns-resize;
+}
+.pv-ask-panel > .corner {
+  top: -7px;
+  left: -7px;
+  width: 25px;
+  height: 25px;
+  cursor: nwse-resize;
+}
+.pv-ask-panel > .edge:not(.corner)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 5px;
+  height: 44px;
+  margin: auto;
+  border-radius: 4px;
+  background: #c9c9d1;
+  transition: background-color 0.2s;
+}
+.pv-ask-panel > .edge.top::after {
+  width: 44px;
+  height: 5px;
+}
+.pv-ask-panel > .edge:is(:hover, :focus-visible)::after,
+.pv-ask-panel[data-dragging="left"] > .left::after,
+.pv-ask-panel[data-dragging="top"] > .top::after,
+.pv-ask-panel:is([data-dragging="corner"], :has(> .corner:hover)) > .edge::after {
+  background: var(--orange);
+}
+body:has(.pv-ask-panel[data-dragging]) iframe {
+  pointer-events: none;
+}
+/* ---------- top ---------- */
+.pv-ask-panel > header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 12px 12px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  border-radius: 17px 17px 0 0;
+}
+.pv-ask-panel > header i {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--blue-deep);
+  color: #fff;
+}
+.pv-ask-panel > header h2 {
+  margin: 0 auto 0 10px;
+  font: 700 17px var(--sans);
+}
+.pv-ask-panel > header button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--quiet);
+  cursor: pointer;
+}
+.pv-ask-panel > header button:is(:hover, [aria-pressed="true"]) {
+  background: rgb(11 20 48 / 6%);
+  color: var(--ink);
+}
+.pv-ask-panel > header .new {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--blue-deep);
+  border: 1px solid var(--line);
+}
+/* ---------- conversation ---------- */
+.pv-ask-list {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* a wide panel keeps lines readable */
+.pv-ask-list > * {
+  max-width: 680px;
+  margin-inline: auto;
+}
+/* narrow, and without the arrows Windows adds */
+:is(.pv-ask-list, .pv-ask-list .options)::-webkit-scrollbar {
+  width: 10px;
+}
+:is(.pv-ask-list, .pv-ask-list .options)::-webkit-scrollbar-button {
+  display: none;
+}
+:is(.pv-ask-list, .pv-ask-list .options)::-webkit-scrollbar-thumb {
+  background: rgb(11 20 48 / 18%);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 8px;
+}
+.pv-ask-list .mine {
+  width: fit-content;
+  max-width: 82%;
+  margin: 14px 0 12px auto;
+  padding: 9px 14px;
+  font-weight: 500;
+  color: #fff;
+  background: var(--blue-deep);
+  border-radius: 14px 14px 4px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.pv-ask-list .answer {
+  display: grid;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.pv-ask-list .answer > * {
+  min-width: 0;
+}
+.pv-ask-list .answer > .pv-md {
+  padding: 11px 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.pv-ask-list .aside {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--quiet);
+}
+.pv-ask-list .step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--quiet);
+}
+.pv-ask-list .step i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--orange);
+  animation: pv-ask-pulse 0.8s ease-in-out infinite alternate;
+}
+@keyframes pv-ask-pulse {
+  to {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pv-ask-list .step i {
+    animation: none;
+  }
+}
+.pv-ask-list :is(.sources, .done, h3) a {
+  color: var(--blue);
+}
+.pv-ask-list :is(.sources, .done, h3) a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.pv-ask-list .sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.pv-ask-list .rate {
+  display: flex;
+  gap: 2px;
+  margin: -4px 0 0 -6px;
+}
+.pv-ask-list .rate button {
+  padding: 6px;
+  border-radius: 7px;
+  color: #66718f;
+  cursor: pointer;
+}
+.pv-ask-list .rate button:is(:hover, [aria-pressed="true"]) {
+  background: rgb(11 20 48 / 6%);
+  color: var(--ink);
+}
+.pv-ask-list .sources a {
+  padding: 5px 11px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.pv-ask-list .sources a:hover {
+  border-color: var(--blue);
+}
+.pv-ask-list .answer.first {
+  margin-top: 14px;
+}
+.pv-ask-list .first > p {
+  justify-self: start;
+}
+/* a few things to ask, until the first question */
+.pv-ask-list .ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pv-ask-list .ideas button {
+  padding: 8px 13px;
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--blue-deep);
+  background: #fff;
+  border: 1px solid #a9bbe2;
+  border-radius: 18px;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.pv-ask-list .ideas button:hover {
+  background: var(--blue-pale);
+  border-color: var(--blue);
+}
+/* ---------- cards ---------- */
+.pv-ask-list .card {
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.pv-ask-list .card > * {
+  margin-inline: 14px;
+}
+.pv-ask-list .card > :last-child:not(.links, .more, footer) {
+  margin-bottom: 13px;
+}
+.pv-ask-list .card > h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 10px 14px;
+  font: 700 15.5px/1.4 var(--sans);
+  background: #e9eef9;
+  border-bottom: 1px solid var(--line);
+}
+.pv-ask-list .card > h3 > span {
+  min-width: 26px;
+  padding: 1px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  color: #fff;
+  background: var(--blue-deep);
+  border-radius: 20px;
+}
+.pv-ask-list .card > h4 {
+  margin-block: 14px 4px;
+  font: 700 15px/1.4 var(--sans);
+}
+.pv-ask-list .card > .aside {
+  margin-top: 8px;
+}
+.pv-ask-list .card > .rows {
+  margin-block: 4px;
+}
+.pv-ask-list .card > .rows + .rows {
+  margin-top: -4px;
+  border-top: 1px solid var(--thin);
+}
+.pv-ask-list .rows > div + div {
+  border-top: 1px solid var(--thin);
+}
+.pv-ask-list .rows > div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+}
+.pv-ask-list .rows dt {
+  flex: 0 0 120px;
+  font-size: 14px;
+  color: var(--quiet);
+}
+.pv-ask-list .rows dd {
+  flex: 1;
+  font-weight: 500;
+  min-width: 0;
+  white-space: pre-wrap;
+}
+.pv-ask-list .rows button {
+  align-self: center;
+  margin: -4px -6px -4px 0;
+  padding: 6px;
+  border-radius: 7px;
+  color: #66718f;
+  cursor: pointer;
+}
+.pv-ask-list .rows button:hover {
+  background: rgb(11 20 48 / 6%);
+  color: var(--ink);
+}
+.pv-ask-list .card > .links {
+  margin-inline: 0;
+}
+.pv-ask-list .links li + li {
+  border-top: 1px solid var(--line);
+}
+.pv-ask-list .links a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 11px 12px 11px 14px;
+}
+.pv-ask-list .links a:hover {
+  background: var(--blue-pale);
+}
+.pv-ask-list .links b {
+  font-weight: 600;
+}
+.pv-ask-list .links span {
+  grid-row: 2;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--quiet);
+}
+.pv-ask-list .links svg {
+  grid-row: span 2;
+  color: #66718f;
+}
+/* pending work, in the categories of the to-do */
+.pv-ask-list .card > .group {
+  margin-inline: 0;
+}
+.pv-ask-list .card > .group:last-child {
+  margin-bottom: 0;
+}
+.pv-ask-list .group + .group {
+  border-top: 1px solid var(--line);
+}
+.pv-ask-list .group summary {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 12px 12px 14px;
+  list-style: none;
+  cursor: pointer;
+}
+.pv-ask-list .group summary:hover {
+  background: var(--blue-pale);
+}
+.pv-ask-list .group s {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+.pv-ask-list .group summary b {
+  flex: 1;
+  font-weight: 600;
+}
+.pv-ask-list .group strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+.pv-ask-list .group summary svg {
+  color: #66718f;
+  transition: transform 0.2s;
+}
+.pv-ask-list .group[open] summary svg {
+  transform: rotate(180deg);
+}
+.pv-ask-list .group .links {
+  background: #f8fafd;
+  border-top: 1px solid var(--line);
+}
+.pv-ask-list .group .links a {
+  padding-left: 37px;
+}
+.pv-ask-list .more {
+  padding: 4px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--blue);
+  cursor: pointer;
+}
+.pv-ask-list .more:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.pv-ask-list .card > .more {
+  width: 100%;
+  margin: 0;
+  padding: 11px 14px;
+  text-align: center;
+  border-top: 1px solid var(--line);
+}
+.pv-ask-list .points {
+  display: grid;
+}
+.pv-ask-list .points li {
+  padding: 11px 0;
+}
+.pv-ask-list .points li + li,
+.pv-ask-list .rows + .points {
+  border-top: 1px solid var(--thin);
+}
+.pv-ask-list .points b {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 700;
+}
+.pv-ask-list .points span {
+  padding: 1px 7px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--quiet);
+  background: #e9eef9;
+  border-radius: 6px;
+}
+.pv-ask-list .asked {
+  padding-left: 18px;
+  list-style: disc;
+}
+.pv-ask-list .note {
+  margin-top: 10px;
+  padding: 9px 12px;
+  font-size: 14px;
+  background: var(--orange-pale);
+  border: 1px solid #f0c79f;
+  border-radius: 9px;
+}
+.pv-ask-list .done {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 9px 11px;
+  font-weight: 500;
+  background: #e6f4ea;
+  border: 1px solid #a9d6b6;
+  border-radius: 9px;
+}
+.pv-ask-list .done span {
+  flex: 1;
+}
+.pv-ask-list .done svg {
+  flex: none;
+  margin-top: 3px;
+  color: #1d7a3e;
+}
+/* ---------- a question on a card ---------- */
+.pv-ask-list .question {
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+}
+.pv-ask-list .rows + .question {
+  border-top: 1px solid var(--line);
+}
+.pv-ask-list .question > p:first-child {
+  font-size: 16px;
+  font-weight: 700;
+}
+.pv-ask-list .question > button {
+  justify-self: start;
+}
+.pv-ask-list .search {
+  position: relative;
+}
+.pv-ask-list .search svg {
+  position: absolute;
+  top: 10px;
+  left: 11px;
+  color: var(--quiet);
+}
+.pv-ask-list .search input {
+  padding-left: 34px;
+}
+.pv-ask-list :is(.options, .chips, .times) button {
+  background: #fff;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.pv-ask-list :is(.options, .chips, .times) button:hover {
+  background: var(--blue-pale);
+}
+.pv-ask-list :is(.options, .chips, .times) button[aria-pressed="true"] {
+  background: var(--blue-pale);
+}
+.pv-ask-list :is(.options, .chips, .times) button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+/* one list with lines, for options that need a second line */
+.pv-ask-list .options {
+  max-height: 330px;
+  overflow-y: auto;
+  border: 1px solid #b4bed5;
+  border-radius: 11px;
+}
+.pv-ask-list .options button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 13px;
+  font-weight: 600;
+  text-align: left;
+}
+.pv-ask-list .options button + button {
+  border-top: 1px solid var(--line);
+}
+.pv-ask-list .options button > span:not([aria-hidden]) {
+  flex: 1;
+  min-width: 0;
+}
+.pv-ask-list .options svg {
+  flex: none;
+  color: var(--blue);
+}
+.pv-ask-list .options small {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--quiet);
+}
+.pv-ask-list .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.pv-ask-list .times {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 7px;
+}
+.pv-ask-list :is(.chips, .times) button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 13px;
+  font-size: 14.5px;
+  font-weight: 500;
+  border: 1px solid #b4bed5;
+  border-radius: 10px;
+}
+.pv-ask-list :is(.chips, .times) button:is(:hover, [aria-pressed="true"]) {
+  border-color: var(--blue);
+}
+.pv-ask-list .own {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+}
+.pv-ask-list .own > :first-child {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+}
+.pv-ask-list .card footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  background: #f8fafd;
+  border-top: 1px solid var(--line);
+}
+.pv-ask-list .card footer button {
+  font-size: 14.5px;
+}
+/* ---------- writing ---------- */
+.pv-ask-bottom {
+  padding: 12px 14px 0;
+  background: #fff;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 17px 17px;
+}
+.pv-ask-error {
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--st-danger);
+  background: color-mix(in oklab, var(--st-danger) 7%, #fff);
+  border-radius: 9px;
+}
+.pv-ask-write {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 6px 6px 6px 14px;
+  background: #fff;
+  border: 1.5px solid #a9b4cd;
+  border-radius: 14px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.pv-ask-write:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--blue) 12%, transparent);
+}
+.pv-ask-write textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 140px;
+  padding: 7px 0;
+  resize: none;
+  field-sizing: content;
+  line-height: 20px;
+  /* the box around it shows the focus */
+  outline: none !important;
+}
+.pv-ask-write textarea::placeholder {
+  color: #66718f;
+}
+.pv-ask-write button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--blue-deep);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.pv-ask-write button:disabled {
+  background: #e3e8f2;
+  color: #66718f;
+  cursor: default;
+}
+.pv-ask-foot {
+  padding: 7px 0 10px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--quiet);
+}
+/* beside the tabs of a candidate */
+.pv-ask-sum {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto !important;
+  color: var(--blue) !important;
+}
+@media (max-width: 1023px) {
+  /* above the tab bar */
+  .pv-ask-icon {
+    right: 14px;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+  body:has(.fixed.inset-0 > [role="dialog"]) .pv-ask-icon {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .pv-ask-panel {
+    inset: 0;
+    width: auto;
+    height: auto;
+    border: 0;
+    border-radius: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .pv-ask-panel > header,
+  .pv-ask-bottom {
+    border-radius: 0;
+  }
+  .pv-ask-panel > .edge {
+    display: none;
+  }
+  /* smaller text makes phones zoom in */
+  .pv-ask-write textarea,
+  .pv-ask-list :is(input, textarea) {
+    font-size: 16px;
+  }
+}

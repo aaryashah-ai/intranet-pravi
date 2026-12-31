@@ -18,6 +18,7 @@
 @import "./styles/settings.css";
 @import "./styles/notifications.css";
 @import "./styles/careers.css";
+@import "./styles/assistant.css";
 
 @theme inline {
   --color-background: var(--background);

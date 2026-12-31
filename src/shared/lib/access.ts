@@ -20,7 +20,9 @@ export type Permission =
   | "leave.approve"
   | "leave.manage"
   | "leave.types"
-  | "holidays.manage";
+  | "holidays.manage"
+  | "ai.use"
+  | "ai.manage";
 
 export const can = (me: Me, permission: Permission) => me.permissions.includes(permission);
 
@@ -85,6 +87,7 @@ export const PERMISSION_GROUPS: { title: string; note: string; powers: Permissio
   },
   { title: "HRMS", note: "Everyone can ask for leave. This is for running it.", powers: ["leave.requests", "leave.approve", "leave.view", "leave.manage", "leave.types", "holidays.manage"] },
   { title: "General", note: "Accounts, departments and teams.", powers: ["people.manage", "departments.manage"] },
+  { title: "Assistant", note: "Ask सारथी only shows what the person may see anyway.", powers: ["ai.use", "ai.manage"] },
 ];
 
 export const PERMISSION_NAMES: Record<Permission, string> = {
@@ -107,4 +110,6 @@ export const PERMISSION_NAMES: Record<Permission, string> = {
   "leave.manage": "Change leave balances and the leave policy",
   "leave.types": "Add leave types",
   "holidays.manage": "Add, change and remove holidays",
+  "ai.use": "Use Ask सारथी",
+  "ai.manage": "See how often Ask सारथी is used",
 };
