@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { can } from "@/shared/lib/access";
 import { showCandidate, useOpenCandidate } from "@/shared/lib/candidate-panel";
 import { currentRound, isMyRound } from "@/shared/lib/selectors";
 import { placeOf, samePlace } from "@/shared/lib/stages";
@@ -55,6 +56,8 @@ export function useOpenNext(candidates: Candidate[], sorted: Candidate[]) {
     if (!done) return;
     const now = data.candidates.find((c) => c.id === openId);
     if (now && now.jobId === done.jobId && isSameTask(done, now, me)) return;
+    // the accepted pop-up opens them again, because onboarding starts next
+    if (now?.step === "accepted" && done.step === "offer_sent" && can(me, "onboarding.manage")) return;
 
     const at = before.sorted.findIndex((c) => c.id === openId);
     const order = [...before.sorted.slice(at + 1), ...before.sorted.slice(0, Math.max(at, 0))];

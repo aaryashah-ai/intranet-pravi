@@ -68,7 +68,7 @@ function TodoList() {
     key: [todo.kind, todo.jobId, todo.step, todo.round, todo.interviewId].join(),
     href: todoHref(todo),
     title: todoTitle(todo),
-    job: todo.versions > 1 ? `${todo.jobTitle}, version ${todo.versionNo}` : todo.jobTitle,
+    job: !todo.jobId && todo.count > 1 ? "New joiners" : todo.versions > 1 ? `${todo.jobTitle}, version ${todo.versionNo}` : todo.jobTitle,
     time: todoTime(todo),
   }));
   if (can(me, "feedback.confidential")) {

@@ -14,6 +14,7 @@ export type Permission =
   | "forms.edit"
   | "templates.edit"
   | "people.manage"
+  | "onboarding.manage"
   | "departments.manage"
   | "leave.view"
   | "leave.requests"
@@ -30,7 +31,7 @@ export const isSuperAdmin = (me: Me) => me.role === "super_admin";
 export const canLogCalls = (me: Me) => me.role === "hr" && can(me, "calls.log");
 export const usesRecruitment = (me: Me) =>
   (["jobs.manage", "candidates.manage", "reviews.do", "interviews.take", "interviews.schedule"] as const).some((p) => can(me, p));
-export const usesPeople = (me: Me) => can(me, "people.manage") || can(me, "departments.manage");
+export const usesPeople = (me: Me) => can(me, "people.manage") || can(me, "departments.manage") || can(me, "onboarding.manage");
 
 /** Access that is of no use without the other one. The backend checks this too. */
 const NEEDS: Partial<Record<Permission, Permission>> = { "calls.log": "pay.view", "leave.approve": "leave.requests", "leave.types": "leave.manage" };
@@ -84,7 +85,7 @@ export const PERMISSION_GROUPS: { title: string; note: string; powers: Permissio
     ],
   },
   { title: "HRMS", note: "Everyone can ask for leave. This is for running it.", powers: ["leave.requests", "leave.approve", "leave.view", "leave.manage", "leave.types", "holidays.manage"] },
-  { title: "General", note: "Accounts, departments and teams.", powers: ["people.manage", "departments.manage"] },
+  { title: "General", note: "Accounts, departments and teams.", powers: ["people.manage", "onboarding.manage", "departments.manage"] },
 ];
 
 export const PERMISSION_NAMES: Record<Permission, string> = {
@@ -100,6 +101,7 @@ export const PERMISSION_NAMES: Record<Permission, string> = {
   "forms.edit": "Edit feedback forms",
   "templates.edit": "Edit email templates",
   "people.manage": "Add people and edit their records",
+  "onboarding.manage": "Onboard new joiners and edit their forms",
   "departments.manage": "Manage departments and teams",
   "leave.view": "See everyone's leave balance",
   "leave.requests": "View everyone's leave requests",

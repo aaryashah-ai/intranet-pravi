@@ -110,6 +110,39 @@
   border-radius: 12px;
   box-shadow: var(--lift);
 }
+/* the title of a card, with a pencil that opens its fields */
+.pv-cardhead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+}
+.pv-pencil {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--soft);
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+.pv-pencil:hover {
+  border-color: var(--orange);
+  color: var(--orange-deep);
+}
+.pv-pencil svg {
+  width: 16px;
+  height: 16px;
+}
+.pv-f > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .pv-f {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);

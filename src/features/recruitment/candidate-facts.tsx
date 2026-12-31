@@ -1,3 +1,4 @@
+import { joinerStep } from "@/features/onboarding/status";
 import { can } from "@/shared/lib/access";
 import { dayOf, formatDay, formatMoment, formatRupees, plural } from "@/shared/lib/format";
 import { nameOf, namesOf } from "@/shared/lib/people";
@@ -162,6 +163,7 @@ const FACTS: Partial<Record<Step, Fact[]>> = {
         return joiningOn ? formatDay(joiningOn) : "No date yet";
       },
     },
+    { label: "Onboarding", width: 130, value: ({ onboarding }) => onboarding && joinerStep(onboarding.status) },
   ],
   rejected: [LEFT_AT],
   withdrawn: [LEFT_AT],

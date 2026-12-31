@@ -1,4 +1,4 @@
-import { LayoutDashboard, ListChecks, Sparkles, UserSearch, Users } from "lucide-react";
+import { LayoutDashboard, ListChecks, Sparkles, UserPlus, UserSearch, Users } from "lucide-react";
 import type { ComponentType } from "react";
 import { BriefcaseIcon, CalendarIcon, HomeIcon, TreeIcon } from "@/shared/ui/icons";
 import { can, isSuperAdmin, seesBalances, usesPeople, usesRecruitment } from "./access";
@@ -84,6 +84,7 @@ function recruitmentItems(): NavItem[] {
 /* ---------- people ---------- */
 const peopleItems = (me: Me): NavItem[] => [
   ...(can(me, "people.manage") ? [{ label: "People", href: "/people", icon: Users }] : []),
+  ...(can(me, "onboarding.manage") ? [{ label: "New joiners", href: "/people/joiners", icon: UserPlus }] : []),
   ...(can(me, "departments.manage") ? [{ label: "Teams", href: "/people/teams", icon: TreeIcon }] : []),
 ];
 

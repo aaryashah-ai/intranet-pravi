@@ -15,7 +15,7 @@ import {
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { api, ApiError, onSignedOut, onUserChanged, showingUser } from "@/shared/api/client";
 import { loadNotifications, markNotificationRead } from "@/shared/api/notifications";
-import { loadChoices, loadPeople, loadUserId, toneOfMe } from "@/shared/api/people";
+import { loadChoices, loadPeople, loadSignedIn, loadUserId, toneOfMe } from "@/shared/api/people";
 import { DEFAULT_CONFIG, loadCandidate, loadConfig, loadHiring, loadTodo } from "@/shared/api/recruitment";
 import { rememberPeople } from "@/shared/lib/people";
 import { isPublicPath, LOGIN_PATH, LOGOUT_URL, rememberPage, takeRememberedPage } from "@/shared/lib/session";
@@ -34,9 +34,9 @@ export interface IslandMessage {
 
 /**
  * "checking" until the backend says who is signed in, "out" when nobody is,
- * "failed" when the backend cannot be reached.
+ * "failed" when the backend cannot be reached. "joining" is a new joiner, who only gets the onboarding forms.
  */
-type Session = "checking" | "in" | "out" | "failed";
+type Session = "checking" | "in" | "joining" | "out" | "failed";
 
 interface AppStore {
   session: Session;
@@ -129,15 +129,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const dismissIsland = useCallback(() => setIsland(null), []);
 
   /* ---------- loading ---------- */
-  const reload = useCallback(async (changedIds?: string[]) => {
-    const { me: person, people } = await loadPeople();
+  /** false for a new joiner, for whom nothing else can be read. */
+  const load = useCallback(async (changedIds?: string[]) => {
+    const account = await loadSignedIn();
+    if (account.is_joining) {
+      setMe({ ...account, userId: account.id, id: "" });
+      setSession("joining");
+      return false;
+    }
+    const { me: person, people } = await loadPeople(account);
     rememberPeople(people, { userId: person.userId, name: person.name, tone: toneOfMe(person, people) });
     const [choices, config, hiring] = await Promise.all([loadChoices(person), loadConfig(person), loadHiring(person)]);
     loadedAt.current = Date.now();
     setMe(person);
     setData({ people, config, ...choices, ...hiring });
     if (changedIds) setChanged(changedIds);
+    return true;
   }, []);
+  const reload = useCallback<AppStore["reload"]>(async (changedIds) => void (await load(changedIds)), [load]);
 
   const reloadCandidate = useCallback(
     async (id: string) => {
@@ -171,13 +180,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   /* ---------- session ---------- */
   const open = useCallback(async () => {
     try {
-      await reload();
+      if (!(await load())) return;
       setSession("in");
       setNotifications(await loadNotifications());
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 401)) setSession((s) => (s === "in" ? s : "failed"));
     }
-  }, [reload]);
+  }, [load]);
   const start = useCallback(async () => {
     setSession("checking");
     await open();
@@ -187,7 +196,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     onSignedOut(() =>
       setSession((current) => {
         // only someone who was working needs to hear that their session ended
-        if (current === "in") leftWith.current = "?error=session_expired";
+        if (current === "in" || current === "joining") leftWith.current = "?error=session_expired";
         return "out";
       }),
     );
@@ -206,6 +215,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       router.replace(LOGIN_PATH + leftWith.current);
       leftWith.current = "";
     }
+    if (session === "joining" && pathname !== "/") router.replace("/");
     // Google always brings people back to the home page, so continue to the page they wanted
     if (session === "in") {
       const wanted = takeRememberedPage();
@@ -245,7 +255,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       window.setTimeout(() => window.location.reload(), 3000);
     });
   }, []);
-  useEffect(() => showingUser(session === "in" ? me.userId : ""), [session, me.userId]);
+  useEffect(() => showingUser(session === "in" || session === "joining" ? me.userId : ""), [session, me.userId]);
 
   // Coming back to this tab: do not wait for a click, open again as the person who is signed in now.
   useEffect(() => {
