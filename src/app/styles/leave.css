@@ -344,6 +344,13 @@
 .lc-bar.before.after {
   border-radius: 0;
 }
+/* leave from or until midday begins or ends in the middle of that day */
+.lc-bar[data-starts-midday] {
+  margin-left: calc(50% / var(--days) + 1px);
+}
+.lc-bar[data-ends-midday] {
+  margin-right: calc(50% / var(--days) + 1px);
+}
 /* one person is chosen in the list of team members */
 .lc-bar,
 .lt tr {
@@ -693,6 +700,23 @@
 .lc-pick .in.clash:is(.first, .last) button:hover:not(:disabled) {
   background: var(--st-danger);
 }
+/* only half of the first or last day */
+.lc-pick .in[data-half]:is(.first, .last) button,
+.lc-pick .in[data-half]:is(.first, .last) button:hover:not(:disabled) {
+  --edge: var(--orange-deep);
+  --taken: #f0a873;
+  background: linear-gradient(90deg, #fff 50%, var(--taken) 50%);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--ink);
+}
+.lc-pick .in[data-half="first_half"]:is(.first, .last) button,
+.lc-pick .in[data-half="first_half"]:is(.first, .last) button:hover:not(:disabled) {
+  background: linear-gradient(90deg, var(--taken) 50%, #fff 50%);
+}
+.lc-pick .in.clash[data-half]:is(.first, .last) button {
+  --edge: var(--st-danger);
+  --taken: #eda39e;
+}
 .lc-pick .lc-key {
   padding: 9px 16px;
   font-size: 12px;
@@ -1030,6 +1054,25 @@
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
+/* two pages side by side, together as wide as one */
+.lq-two {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  width: 60px;
+}
+.lq-two .lq-tile {
+  flex: 1;
+  width: auto;
+  border-radius: 7px;
+}
+.lq-two span {
+  font-size: 9.5px;
+  letter-spacing: 0;
+}
+.lq-two b {
+  font-size: 15px;
+}
 .lq-body {
   flex: 1;
   min-width: 0;
@@ -1109,6 +1152,18 @@
   padding: 0;
   background: none;
 }
+.lc-ends {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.lc-ends > div + div {
+  padding-left: 16px;
+  border-left: 1px solid var(--rule);
+}
+.lc-ends [role="radiogroup"] {
+  grid-template-columns: 1fr;
+}
 .lc-part [role="radio"] {
   height: 42px;
   border: 1px solid var(--rule);
@@ -1150,7 +1205,8 @@
 .lc-part [role="radio"]:nth-child(n + 2) > span:last-child::before {
   background-size: 50% 100%;
 }
-.lc-part [role="radio"]:nth-child(3) > span:last-child::before {
+.lc-part [role="radio"]:nth-child(3) > span:last-child::before,
+.lc-ends > :first-child [role="radio"]:nth-child(2) > span:last-child::before {
   background-position: right;
 }
 

@@ -1,14 +1,14 @@
 "use client";
 
 import { Cake, Sparkles } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { loadCalendar, type CalendarFeed, type DayPart } from "@/shared/api/leave";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { loadCalendar, type CalendarFeed } from "@/shared/api/leave";
 import { cn } from "@/shared/lib/cn";
 import { today } from "@/shared/lib/format";
 import { isWeekend, monthOf, weeksOf } from "@/shared/lib/month";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
-import { asksToWithdraw, leaveDates, leaveDays, PARTS, SPECIAL_DAYS } from "./leave-row";
+import { asksToWithdraw, leaveDates, leaveDays, PARTS, SPECIAL_DAYS, type Dates } from "./leave-row";
 import { MonthHead } from "./month-head";
 
 /** Colours for people in the team calendar, see leave.css. */
@@ -25,8 +25,8 @@ interface Mark {
   /** Said on hover and to screen readers. The dates are added to it. */
   about?: string;
   waiting?: boolean;
-  /** Set when it is not a whole day. */
-  part?: DayPart | null;
+  /** Which halves of its days are leave. */
+  halves?: Omit<Dates, "from_day" | "to_day">;
   /** Number of the person's colour. Own leave has none. */
   tone?: number;
   /** Stands out, or steps back, while people are chosen. */
@@ -112,7 +112,7 @@ export function LeaveCalendar({ month, onMonth, feed, error, team = false, chose
         [l.day_part && l.day_part !== "full" ? PARTS[l.day_part] : "", team ? (l.status === "pending" ? "Pending" : "Approved") : "", asksToWithdraw(l) ? "cancellation pending" : ""]
           .filter(Boolean)
           .join(" · ") || undefined,
-      part: l.day_part,
+      halves: l,
       about: `${team ? `${l.employee_name}: ` : ""}${l.status === "pending" ? "leave pending approval" : asksToWithdraw(l) ? "approved leave, and asks to cancel it" : "approved leave"}${[
         l.leave_type_name,
         Number(l.unpaid_days ?? 0) ? leaveDays({ days: l.days ?? "0", unpaid_days: l.unpaid_days }) : "",
@@ -230,7 +230,7 @@ function Week({ week, month, all, bars, low }: WeekProps) {
       {placed.map(({ mark, line }) => {
         const start = mark.from < week[0] ? 0 : week.indexOf(mark.from);
         const end = mark.to > week[6] ? 6 : week.indexOf(mark.to);
-        const dates = leaveDates({ from_day: mark.from, to_day: mark.to, day_part: mark.part });
+        const dates = leaveDates({ ...mark.halves, from_day: mark.from, to_day: mark.to });
         return (
           <div
             key={mark.id}
@@ -239,7 +239,9 @@ function Week({ week, month, all, bars, low }: WeekProps) {
             // the text over a bar near the right edge opens to the left, so it stays on the screen
             data-end={start > 3 || undefined}
             className={cn("lc-bar", mark.kind, mark.look, mark.waiting && "wait", mark.from < week[0] && "before", mark.to > week[6] && "after")}
-            style={{ gridColumn: `${start + 1} / ${end + 2}`, gridRow: line + 1 }}
+            data-starts-midday={(mark.halves?.starts_midday && mark.from >= week[0]) || undefined}
+            data-ends-midday={(mark.halves?.ends_midday && mark.to <= week[6]) || undefined}
+            style={{ gridColumn: `${start + 1} / ${end + 2}`, gridRow: line + 1, "--days": end - start + 1 } as CSSProperties}
           >
             {mark.kind === "birthday" ? <Cake aria-hidden="true" /> : mark.kind === "holiday" ? <Sparkles aria-hidden="true" /> : null}
             <span className="name">
@@ -268,7 +270,7 @@ function More({ marks, low, end }: { marks: Mark[]; low: boolean; end: boolean }
         {marks.map((mark) => (
           <span key={mark.id}>
             <b>{mark.about ?? mark.text}</b>
-            {leaveDates({ from_day: mark.from, to_day: mark.to, day_part: mark.part })}
+            {leaveDates({ ...mark.halves, from_day: mark.from, to_day: mark.to })}
           </span>
         ))}
       </span>

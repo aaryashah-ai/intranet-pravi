@@ -15,7 +15,7 @@ import { stampOf } from "./leave-panel";
 import { askedFor, asksToWithdraw, leaveDays, leaveName, PARTS, SPECIAL_DAYS, statusOf } from "./leave-row";
 import { MonthHead } from "./month-head";
 
-interface Row extends Pick<CalendarLeave, "id" | "employee_id" | "from_day" | "to_day" | "day_part" | "days"> {
+interface Row extends Pick<CalendarLeave, "id" | "employee_id" | "from_day" | "to_day" | "day_part" | "starts_midday" | "ends_midday" | "days"> {
   employee_name: string | null;
   status: LeaveStatus;
   /** Set for a birthday or anniversary, which nobody asked for. */
@@ -120,9 +120,13 @@ function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = fa
                   </td>
                   <td>
                     {dayName(r.from_day)}
+                    {r.starts_midday ? <small>Second half</small> : null}
                     {past && r.requested_at && !r.special ? <small>Asked on {formatDay(dayOf(r.requested_at))}</small> : null}
                   </td>
-                  <td>{dayName(r.to_day)}</td>
+                  <td>
+                    {dayName(r.to_day)}
+                    {r.ends_midday ? <small>First half</small> : null}
+                  </td>
                   <td>
                     {r.special ? "None" : leaveDays({ days: r.days ?? "0" })}
                     {r.day_part && r.day_part !== "full" ? <small>{PARTS[r.day_part]}</small> : null}
@@ -172,6 +176,8 @@ export function LeaveTable({ month, onMonth, feed, error, chosen, ...rest }: Lea
       from_day: b.day,
       to_day: b.day,
       day_part: "full" as const,
+      starts_midday: false,
+      ends_midday: false,
       days: null,
       status: "approved" as const,
       special: b.leave_type,

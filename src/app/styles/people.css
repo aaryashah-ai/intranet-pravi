@@ -371,6 +371,7 @@ main .pp-table .pp-group th {
 
 /* team tree */
 .tt {
+  --branch: #6f7894; /* the lines between people */
   overflow-x: auto;
   padding: 8px 2px 14px;
 }
@@ -392,19 +393,44 @@ main .pp-table .pp-group th {
   align-items: center;
 }
 .tt .card {
+  --edge: #c3cadb;
+  position: relative;
   display: flex;
   align-items: center;
-  width: 236px;
+  width: 252px;
   min-height: 66px;
-  padding: 11px 14px;
+  padding: 12px 14px;
   background: #fff;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--edge);
   border-radius: 12px;
-  box-shadow: var(--lift);
+  box-shadow: 0 1px 2px rgba(11, 20, 48, 0.06), 0 10px 22px -14px rgba(11, 20, 48, 0.35);
+}
+/* a super admin and the team's manager have their role in a band on top */
+.tt .card[data-level] {
+  padding-top: 37px;
+}
+.tt .card[data-level="super_admin"] {
+  --edge: var(--blue-deep);
+}
+.tt .card[data-level="manager"] {
+  --edge: var(--orange-deep);
+}
+.tt .card:has(+ button) {
+  padding-bottom: 19px; /* the arrow sits on the edge */
 }
 .tt .card[data-you] {
-  border-color: var(--orange);
-  background: #fff8f0;
+  background: #f1f5fd;
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.tt .card i {
+  align-self: flex-start;
+  margin-left: auto;
+  padding: 0 8px;
+  border-radius: 99px;
+  background: var(--blue);
+  color: #fff;
+  font: 600 11px/19px var(--sans);
 }
 .tt .card > span {
   min-width: 0;
@@ -429,11 +455,13 @@ main .pp-table .pp-group th {
   color: var(--soft);
 }
 .tt .card em {
-  font-size: 12.5px;
-  font-style: normal;
-  font-weight: 600;
-  line-height: 18px;
-  color: var(--orange-deep);
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 0 14px;
+  border-radius: 10px 10px 0 0;
+  background: var(--edge);
+  color: #fff;
+  font: 600 12px/25px var(--sans);
 }
 .tt li > button {
   position: relative;
@@ -473,10 +501,10 @@ main .pp-table .pp-group th {
     top: 0;
     left: 50%;
     height: 20px;
-    border-left: 1.5px solid #cfc6ab;
+    border-left: 2px solid var(--branch);
   }
   .tt li li {
-    padding: 0 9px;
+    padding: 0 14px;
   }
   .tt li li::before {
     content: "";
@@ -484,7 +512,7 @@ main .pp-table .pp-group th {
     top: -20px;
     left: 50%;
     height: 20px;
-    border-left: 1.5px solid #cfc6ab;
+    border-left: 2px solid var(--branch);
   }
   .tt li li:not(:only-child)::after {
     content: "";
@@ -492,7 +520,7 @@ main .pp-table .pp-group th {
     top: -20px;
     right: 0;
     left: 0;
-    border-top: 1.5px solid #cfc6ab;
+    border-top: 2px solid var(--branch);
   }
   .tt li li:first-child:not(:only-child)::after {
     left: 50%;
@@ -520,7 +548,7 @@ main .pp-table .pp-group th {
     left: -12px;
     width: 12px;
     height: 0;
-    border-top: 1.5px solid #cfc6ab;
+    border-top: 2px solid var(--branch);
     border-left: 0;
   }
   .tt .stack li::after {
@@ -550,7 +578,7 @@ main .pp-table .pp-group th {
     margin-top: 4px;
     margin-left: 8px;
     padding-left: 12px;
-    border-left: 1.5px solid #cfc6ab;
+    border-left: 2px solid var(--branch);
   }
 }
 
