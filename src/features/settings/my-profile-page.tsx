@@ -131,7 +131,7 @@ function ProfileForm({ employee }: { employee: Employee }) {
         setDraft(next);
         await reload();
       } catch (problem) {
-        toast(errorText(problem), { durationMs: 7000 });
+        toast(errorText(problem), { kind: "error" });
         throw problem;
       }
     },

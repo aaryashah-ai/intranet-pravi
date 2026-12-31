@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Dialog } from "@/shared/ui/dialog";
 import { PLATFORM_NAMES, setChannel } from "@/shared/api/recruitment";
@@ -17,7 +16,6 @@ const STATUS_TEXT: Record<Channel["status"], string> = {
 /** Where a job is advertised, with a tracking link for each platform. */
 export function PostingDialog({ job: { id } }: { job: Job }) {
   const { data, run, reload, toast } = useApp();
-  const [busy, setBusy] = useState(false);
   const job = findJob(data, id);
 
   const copyLink = async (channel: Channel) => {
@@ -26,16 +24,14 @@ export function PostingDialog({ job: { id } }: { job: Job }) {
       await navigator.clipboard.writeText(link);
       toast("Tracking link copied");
     } catch {
-      toast(link);
+      toast("Copy this link by hand", { kind: "info", detail: link, durationMs: 15_000 });
     }
   };
   const change = async ({ platform }: Channel, status: Channel["status"], done: string) => {
-    setBusy(true);
     await run(async () => {
       await setChannel(id, platform, status);
       await reload();
     }, done);
-    setBusy(false);
   };
 
   return (
@@ -52,16 +48,16 @@ export function PostingDialog({ job: { id } }: { job: Job }) {
                 <b>{name}</b>
                 <small>{STATUS_TEXT[channel.status]}</small>
               </span>
-              {channel.status === "closed" ? null : <Button onClick={() => void copyLink(channel)}>Copy link</Button>}
+              {channel.status === "closed" ? null : <Button onClick={() => copyLink(channel)}>Copy link</Button>}
               {channel.status === "live" ? (
-                <Button disabled={busy} onClick={() => void change(channel, "closed", `${name} link switched off`)}>
+                <Button onClick={() => change(channel, "closed", `${name} link switched off`)}>
                   Switch off
                 </Button>
               ) : (
                 <Button
                   variant="primary"
-                  disabled={busy || job.status !== "open"}
-                  onClick={() => void change(channel, "live", `${name} is live`)}
+                  disabled={job.status !== "open"}
+                  onClick={() => change(channel, "live", `${name} is live`)}
                 >
                   {channel.platform === "career_page" ? "Publish" : "Mark as posted"}
                 </Button>

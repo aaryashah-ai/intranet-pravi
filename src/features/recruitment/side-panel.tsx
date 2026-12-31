@@ -21,7 +21,7 @@ const savedWidth = (key: string) => clamp(Number(window.localStorage.getItem(key
 
 /** A press on any of these is meant for that thing, so the panel stays. A table row opens the next person. */
 const KEEPS_PANEL =
-  "a, button, input, select, textarea, label, tbody tr, [data-tick], .pv-island, [role=button], [role=tab], [role=checkbox], .pv-ask";
+  "a, button, input, select, textarea, label, tbody tr, [data-tick], .pv-toasts, [role=button], [role=tab], [role=checkbox], .pv-ask";
 /** Open over the page: the first press outside closes these and leaves the panel. */
 const POPUPS = "[role=dialog], [role=listbox], [role=menu]";
 

@@ -33,12 +33,10 @@ export function FeedbackFormsView() {
 /** Interviews cannot be booked until the rounds exist. Only a super admin creates them. */
 function SetUpRounds() {
   const { data, me, run, reload } = useApp();
-  const [busy, setBusy] = useState(false);
   if (!isSuperAdmin(me)) {
     return <EmptyState title="No interview rounds yet" note="A super admin sets them up before the first interview." />;
   }
   const create = async () => {
-    setBusy(true);
     const rounds = ROUND_NAMES.map((name) => ({
       name,
       questions: STARTER_QUESTIONS.map((question): Question => ({ ...question, id: newRequestId() })),
@@ -46,8 +44,7 @@ function SetUpRounds() {
     await run(async () => {
       await saveInterviewSettings({ rounds, reminderTime: data.config.reminderTime });
       await reload();
-    }, "Rounds are ready");
-    setBusy(false);
+    }, "Rounds are ready", "Creating the rounds…");
   };
   return (
     <>
@@ -56,7 +53,7 @@ function SetUpRounds() {
         note={`Creates ${ROUND_NAMES.join(", ")} for every job, each with ${STARTER_QUESTIONS.length} questions you can change.`}
       />
       <div className="mt-4 text-center">
-        <Button variant="primary" busy={busy} onClick={() => void create()}>
+        <Button variant="primary" onClick={create}>
           Create the rounds
         </Button>
       </div>
@@ -83,7 +80,7 @@ function FormsEditor({ saved }: { saved: RoundConfig[] }) {
         }
         await reload();
       } catch (problem) {
-        toast(errorText(problem), { durationMs: 7000 });
+        toast(errorText(problem), { kind: "error" });
         throw problem;
       }
     },

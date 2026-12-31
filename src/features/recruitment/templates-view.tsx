@@ -75,7 +75,7 @@ function TemplateList({ title, templates, onEdit, onChanged }: TemplateListProps
   const { run } = useApp();
   if (!templates.length) return null;
   const toggle = ({ id, is_active }: Template) =>
-    void run(
+    run(
       async () => {
         await updateTemplate(id, { is_active: !is_active });
         await onChanged();

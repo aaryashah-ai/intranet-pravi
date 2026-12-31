@@ -157,7 +157,7 @@ function Loaded({ candidate, at, onGiveFeedback }: LoadedProps) {
         </div>
         {hasActions(actions) ? (
           <div className="acts">
-            <ActionButtons actions={actions} />
+            <ActionButtons key={candidate.id} actions={actions} />
           </div>
         ) : null}
       </header>

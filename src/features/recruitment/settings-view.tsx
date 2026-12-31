@@ -44,7 +44,7 @@ function SettingsForm() {
       if (changed(["reminderTime"])) await saveInterviewSettings({ rounds: config.rounds, reminderTime: next.reminderTime });
       await reload();
     } catch (problem) {
-      toast(errorText(problem), { durationMs: 7000 });
+      toast(errorText(problem), { kind: "error" });
       throw problem;
     }
   };

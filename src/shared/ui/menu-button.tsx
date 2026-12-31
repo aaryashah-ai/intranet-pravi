@@ -5,12 +5,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/cn";
 import { Button, type ButtonProps } from "./button";
+import { useWork } from "./one-at-a-time";
 import { moveMenuFocus, useAnchoredPosition, useIsClient, useOutsidePress } from "./popover";
 import { EASE, POPOVER_SHADOW } from "./styles";
 
 export interface MenuItem {
   label: string;
-  onClick: () => void;
+  /** May return the promise of what it starts, so the button shows that it is working. */
+  onClick: () => unknown;
 }
 
 interface MenuButtonProps extends Pick<ButtonProps, "variant" | "className"> {
@@ -26,6 +28,7 @@ export function MenuButton({ label, items, variant, className, children }: MenuB
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const isClient = useIsClient();
+  const { working, track } = useWork();
   useAnchoredPosition(open, button, panel, { minWidth: 190, alignEnd: true });
   useOutsidePress(open, [button, panel], () => setOpen(false));
   useEffect(() => {
@@ -37,6 +40,7 @@ export function MenuButton({ label, items, variant, className, children }: MenuB
       <Button
         ref={button}
         variant={variant}
+        busy={working}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}
@@ -77,7 +81,7 @@ export function MenuButton({ label, items, variant, className, children }: MenuB
                       onClick={(event) => {
                         event.stopPropagation();
                         setOpen(false);
-                        item.onClick();
+                        track(item.onClick());
                       }}
                       className="flex h-10 w-full cursor-pointer items-center rounded-[8px] px-3 text-left text-[13.5px] whitespace-nowrap outline-none hover:bg-foreground/[0.05] focus-visible:bg-foreground/[0.05]"
                     >

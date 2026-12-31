@@ -128,7 +128,7 @@ export function CandidateList({ candidates, at, sameStep, withActions = sameStep
             aria-label={`${act.label}: ${c.name}`}
             onClick={(event) => {
               event.stopPropagation();
-              act.onClick();
+              return act.onClick();
             }}
           >
             {act.label}

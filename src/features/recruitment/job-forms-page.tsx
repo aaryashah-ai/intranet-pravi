@@ -68,7 +68,7 @@ function Editor({ jobId, loaded }: { jobId: string; loaded: JobRoundForm[] }) {
         setSaved(latest);
         setRounds(latest);
       } catch (problem) {
-        toast(errorText(problem), { durationMs: 7000 });
+        toast(errorText(problem), { kind: "error" });
         throw problem;
       }
     },
@@ -84,7 +84,7 @@ function Editor({ jobId, loaded }: { jobId: string; loaded: JobRoundForm[] }) {
         note="The questions written for this job are removed. Interviews that are already booked keep theirs."
         confirmLabel="Use standard form"
         onConfirm={() =>
-          void run(async () => {
+          run(async () => {
             const latest = await dropJobForm(jobId, at + 1);
             setSaved(latest);
             // what is being changed in the other rounds stays

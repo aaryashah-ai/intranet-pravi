@@ -52,11 +52,11 @@ function Editor({ email, onSaved }: { email: AutomaticEmail; onSaved: () => Prom
     });
   };
   const save = () =>
-    void run(async () => {
+    run(async () => {
       await saveAutomaticEmail(email.key, { ...draft, is_active: email.is_active });
       await onSaved();
     }, "Email saved");
-  const test = () => void run(() => testAutomaticEmail(email.key, draft), "A test is on its way to you");
+  const test = () => run(() => testAutomaticEmail(email.key, draft), "A test is on its way to you", "Sending a test…");
 
   return (
     <>

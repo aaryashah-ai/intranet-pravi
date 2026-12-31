@@ -163,13 +163,16 @@ function FeedbackSheet({ feedback, onFullScreen }: { feedback: Feedback; onFullS
 /** The hiring manager and the interviewer's manager may ask to read confidential feedback. */
 function AskForAccess({ candidate, round }: { candidate: Candidate; round: Round }) {
   const { data, me, run } = useApp();
+  const [asked, setAsked] = useState(false);
   const isManager =
     data.jobs.find((j) => j.id === candidate.jobId)?.managerId === me.id ||
     round.interviewerIds.some((id) => personOf(id)?.managerId === me.id);
   if (!isManager) return <p className="note">Only HR and the interviewers can read this feedback.</p>;
+  if (asked) return <p className="note">You asked HR to read this feedback. They will let you know.</p>;
+  const ask = async () => setAsked(await run(() => askForAccess(round), "Request sent to HR", "Sending your request…"));
   return (
     <div className="note">
-      <Button onClick={() => void run(() => askForAccess(round), "Request sent to HR")}>Ask HR to read it</Button>
+      <Button onClick={ask}>Ask HR to read it</Button>
     </div>
   );
 }

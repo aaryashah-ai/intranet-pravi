@@ -10,8 +10,8 @@ import { useApp } from "@/shared/store/app-store";
 import { Logo } from "@/shared/ui/logo";
 import { AssistantProvider } from "@/features/assistant/assistant-provider";
 import { AssistantPanel } from "@/features/assistant/assistant-panel";
-import { Island } from "../notifications/island";
 import { NotificationPanel } from "../notifications/notification-panel";
+import { Toaster } from "../notifications/toaster";
 import { Button } from "@/shared/ui/button";
 import { MobileTabs } from "./mobile-tabs";
 import { TopBar } from "./top-bar";
@@ -84,7 +84,7 @@ function Frame({ children }: { children: ReactNode }) {
       {isHome ? null : <MobileTabs />}
       <NotificationPanel />
       <AssistantPanel />
-      <Island />
+      <Toaster />
     </AssistantProvider>
   );
 }

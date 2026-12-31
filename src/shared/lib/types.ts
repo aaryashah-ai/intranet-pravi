@@ -297,6 +297,8 @@ export interface AppData {
 /* ---------- notifications ---------- */
 export interface NotificationItem {
   id: string;
+  /** "recruitment", or what happened to leave, such as "leave.approved". */
+  kind: string;
   title: string;
   /** Page it is about. */
   href: string;

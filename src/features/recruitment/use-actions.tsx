@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef } from "react";
 import { can, canLogCalls, isStaff, isSuperAdmin } from "@/shared/lib/access";
 import { newRequestId } from "@/shared/api/client";
 import { answerApproval, confirmInterview, decideReview, moveCandidates, type CandidateFile, type EmailKind, type Move } from "@/shared/api/recruitment";
@@ -56,17 +55,8 @@ interface Options {
 
 /** Works out the buttons for one candidate, or for several people at the same step. */
 export function useActions({ onGiveFeedback }: Options) {
-  const { me, run: runNow, reload, openDialog } = useApp();
+  const { me, run, reload, openDialog } = useApp();
   const router = useRouter();
-  const running = useRef(false);
-  /** A second click while the first is still being saved does nothing. */
-  const run: typeof runNow = async (work, done) => {
-    if (running.current) return false;
-    running.current = true;
-    const worked = await runNow(work, done);
-    running.current = false;
-    return worked;
-  };
   const refresh = useRefresh();
   const staff = isStaff(me);
   const mayAssign = can(me, "reviews.assign");
@@ -89,7 +79,7 @@ export function useActions({ onGiveFeedback }: Options) {
   const explain = (people: Candidate[], to: ExplainedMove) => openDialog(<MoveDialog people={people} move={to} />);
 
   const decide = (candidate: Candidate, shortlist: boolean) =>
-    void run(
+    run(
       async () => {
         await decideReview(candidate.myReviewId!, shortlist ? "shortlist" : "not_shortlist");
         await refresh([candidate]);
@@ -118,7 +108,7 @@ export function useActions({ onGiveFeedback }: Options) {
     };
     const interviewAgain = (label: string) => ({
       label,
-      onClick: () => void move(people, "schedule_pending", `${who} waiting to be scheduled`),
+      onClick: () => move(people, "schedule_pending", `${who} waiting to be scheduled`),
     });
     const sendTo = (label: string) => ({ label, onClick: () => openDialog(<AssignDialog candidates={people} />) });
     const askTo = (label: string) => ({ label, onClick: () => openDialog(<ApprovalDialog people={people} />) });
@@ -180,7 +170,7 @@ export function useActions({ onGiveFeedback }: Options) {
             main: {
               label: "Approve",
               onClick: () =>
-                void run(async () => {
+                run(async () => {
                   await answerApproval(newRequestId(), single.id, "approved");
                   await refresh([single]);
                 }, `${name} approved for round 1`),

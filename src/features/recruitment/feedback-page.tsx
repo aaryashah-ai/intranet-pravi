@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
+import { OneAtATime } from "@/shared/ui/one-at-a-time";
 import { Markdown } from "@/shared/ui/markdown";
 import { MarkdownField } from "@/shared/ui/markdown-field";
 import { Tick } from "@/shared/ui/tick";
@@ -55,15 +56,11 @@ function NextFeedback({ jobId, round }: { jobId: string; round: number }) {
 /** The form opens once the interviewer says that the interview took place. */
 function ConfirmFirst({ candidate, round }: { candidate: Candidate; round: Round }) {
   const { run, reloadCandidate, openDialog } = useApp();
-  const [busy, setBusy] = useState(false);
-  const confirm = async () => {
-    setBusy(true);
-    await run(async () => {
+  const confirm = () =>
+    run(async () => {
       await confirmInterview(newRequestId(), round, true);
       await reloadCandidate(candidate.id);
     });
-    setBusy(false);
-  };
   return (
     <div className="pv-form">
       <Link href={candidateHref(candidate)} className="pv-back">
@@ -74,12 +71,12 @@ function ConfirmFirst({ candidate, round }: { candidate: Candidate; round: Round
         {candidate.name}, round {round.number}, {formatMoment(round.startsAt)}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" busy={busy} onClick={() => void confirm()}>
-          It took place
-        </Button>
-        <Button disabled={busy} onClick={() => openDialog(<NotHeldDialog candidate={candidate} round={round} />)}>
-          It did not
-        </Button>
+        <OneAtATime>
+          <Button variant="primary" onClick={confirm}>
+            It took place
+          </Button>
+          <Button onClick={() => openDialog(<NotHeldDialog candidate={candidate} round={round} />)}>It did not</Button>
+        </OneAtATime>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
-/* Bell panel and the island message at the top of the screen. */
-/* notification panel */
+/* The bell, its panel, and the messages at the top of the screen. */
+/* ---------- bell ---------- */
 header button[aria-label^="Notifications"] {
   border: 1px solid var(--rule);
   background: #fff;
@@ -25,40 +25,7 @@ header button[data-count] svg {
   animation: pv-ring 1.1s ease-in-out 0.8s 2;
   transform-origin: 50% 10%;
 }
-.pv-np {
-  position: fixed;
-  z-index: 70;
-  top: 62px;
-  right: 16px;
-  width: min(420px, calc(100vw - 24px));
-  max-height: min(660px, calc(100dvh - 80px));
-  display: flex;
-  flex-direction: column;
-  background: #fff;
-  color: var(--ink);
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-  box-shadow: 0 24px 56px -20px rgba(11, 20, 48, 0.35);
-  overflow: hidden;
-  transform-origin: top right;
-  animation: pv-drop 0.32s var(--ease);
-  font-family: var(--sans);
-}
-.pv-np button {
-  font-family: var(--sans);
-  cursor: pointer;
-}
-.pv-nh {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 14px 12px 18px;
-  border-bottom: 1px solid var(--rule);
-}
-.pv-nh h2 {
-  margin: 0 auto 0 0;
-  font: 700 17px var(--sans);
-}
+/* a text button, used on many pages */
 .pv-link {
   border: 0;
   background: none;
@@ -72,47 +39,7 @@ header button[data-count] svg {
   background: var(--paper-deep);
   color: var(--ink);
 }
-.pv-nt {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  border-bottom: 1px solid var(--rule);
-}
-.pv-nt button {
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: none;
-  padding: 11px 0 8px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--soft);
-  transition:
-    color 0.2s,
-    border-color 0.25s;
-}
-.pv-nt button + button {
-  border-left: 1px solid var(--rule);
-}
-.pv-nt button[aria-selected="true"] {
-  color: var(--ink);
-  border-bottom-color: var(--orange);
-}
-.pv-nl {
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-.pv-day {
-  padding: 12px 18px 4px;
-  font-size: 13px;
-  color: var(--soft);
-}
-.pv-row {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  gap: 12px;
-  padding: 12px 18px 14px;
-  border-bottom: 1px solid var(--rule);
-  animation: pv-up 0.4s var(--ease) both;
-}
+/* the square with initials on the profile page */
 .pv-ava {
   width: 44px;
   height: 44px;
@@ -121,170 +48,404 @@ header button[data-count] svg {
   place-items: center;
   font: 700 14px var(--sans);
 }
-.pv-ava.x {
-  background: #fbe6e4;
-  color: #b42318;
-  font-size: 20px;
+/* spinner in the colour of the text around it */
+.pv-wheel {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: pv-spin 0.7s linear infinite;
 }
-.pv-row p {
-  margin: 0;
-  font-size: 14.5px;
-  line-height: 1.4;
+
+/* ---------- panel of the bell ---------- */
+.pv-np-place {
+  position: fixed;
+  z-index: 70;
+  top: 62px;
+  right: 16px;
+  width: min(430px, calc(100vw - 24px));
+}
+.pv-np {
+  display: flex;
+  flex-direction: column;
+  max-height: min(680px, calc(100dvh - 80px));
+  overflow: hidden;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  box-shadow: 0 2px 6px rgba(11, 20, 48, 0.05), 0 28px 60px -22px rgba(11, 20, 48, 0.38);
+  font-family: var(--sans);
+  outline: none !important;
+  transform-origin: top right;
+  animation: pv-drop 0.28s var(--ease);
+}
+.pv-nh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 10px 10px 18px;
+}
+.pv-nh h2 {
+  margin: 0 auto 0 0;
+  font: 700 17px var(--sans);
+}
+.pv-nt {
+  padding: 0 14px 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.pv-nl {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 8px 8px;
+}
+.pv-nl h3 {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  margin: 0 -8px;
+  padding: 12px 18px 6px;
+  background: linear-gradient(#fff 78%, rgba(255, 255, 255, 0));
+  font: 600 12.5px var(--sans);
   color: var(--soft);
 }
-.pv-row p b {
-  color: var(--ink);
-  font-weight: 600;
+
+/* the look of what happened, the same colours as the leave pages */
+.pv-nr,
+.pv-toast {
+  --tone: var(--blue-pale);
+  --tone-ink: var(--blue);
 }
-.pv-row p + p {
-  margin-top: 3px;
-  font-size: 13.5px;
+.pv-nr[data-tone="wait"] { --tone: #fdf0cd; --tone-ink: #7a4a00; }
+.pv-nr[data-tone="ok"],
+.pv-toast[data-kind="done"] { --tone: #dcf3e5; --tone-ink: #14663a; }
+.pv-nr[data-tone="no"],
+.pv-toast[data-kind="error"] { --tone: #fce4e1; --tone-ink: #b0332a; }
+.pv-nr[data-tone="off"],
+.pv-toast[data-kind="working"] { --tone: #eceef3; --tone-ink: #4a567a; }
+.pv-toast[data-kind="news"] { --tone: var(--orange-pale); --tone-ink: var(--orange-deep); }
+.pv-nr .mark,
+.pv-toast .mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--tone);
+  color: var(--tone-ink);
+  transition:
+    background-color 0.3s,
+    color 0.3s;
 }
-.pv-when {
+.pv-nr .mark svg,
+.pv-toast .mark svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* one notification */
+.pv-nr {
+  position: relative;
   display: flex;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 10px;
+  border-radius: 11px;
+  transition: background-color 0.18s;
+  animation: pv-up 0.32s var(--ease) both;
+}
+.pv-nr:not(.wait):hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.pv-nr .say {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 13.5px/1.4 var(--sans);
+  color: var(--soft);
+  text-align: left;
+  cursor: pointer;
+}
+.pv-nr .say:disabled {
+  cursor: default;
+}
+/* a click anywhere on the row opens it */
+.pv-nr .say::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 11px;
+}
+.pv-nr .say b {
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.pv-nr.new .say b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.pv-nr small {
+  display: inline-flex;
   align-items: center;
-  align-self: start;
+  gap: 4px;
+  margin-top: 3px;
   font-size: 12.5px;
+  font-weight: 500;
+  color: var(--soft);
+}
+.pv-nr.new small {
+  color: var(--blue);
+}
+.pv-nr small svg {
+  width: 13px;
+  height: 13px;
+  transition: transform 0.2s var(--ease);
+}
+.pv-nr:hover small svg {
+  transform: translateX(3px);
+}
+.pv-nr .when {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 20px;
   color: var(--soft);
   white-space: nowrap;
 }
-.pv-when i {
-  width: 8px;
-  height: 8px;
+/* the dot of an unread one, which turns into the button that marks it as read */
+.pv-nr .when button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -2px -6px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.pv-nr .when button::before {
+  content: "";
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--orange);
 }
-.pv-acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
+.pv-nr .when button svg {
+  display: none;
+  width: 15px;
+  height: 15px;
 }
-.pv-b {
-  border: 1px solid transparent;
-  border-radius: 8px;
-  padding: 7px 14px;
-  font-size: 13.5px;
-  font-weight: 600;
-  background: var(--paper-deep);
-  color: var(--ink);
-  transition:
-    transform 0.15s var(--ease),
-    background-color 0.2s;
+.pv-nr .when button:is(:hover, :focus-visible) {
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--rule);
 }
-.pv-b.p {
-  background: var(--ink);
-  color: #fff;
+.pv-nr .when button:is(:hover, :focus-visible)::before {
+  display: none;
 }
-.pv-b.p:hover {
-  background: var(--blue);
-}
-.pv-b:active {
-  transform: scale(0.95);
-}
-.pv-done {
-  margin-top: 10px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--blue);
-  animation: pv-up 0.3s var(--ease);
-}
-.pv-empty {
-  text-align: center;
-  color: var(--soft);
-  padding: 40px 16px;
-  font-size: 14px;
-}
-@media (max-width: 640px) {
-  .pv-np {
-    top: auto;
-    bottom: 0;
-    right: 0;
-    left: 0;
-    width: auto;
-    max-height: 82dvh;
-    border-radius: 14px 14px 0 0;
-    animation-name: pv-from-bottom;
-  }
-}
-/* island notification */
-.pv-island {
-  display: flex !important;
-  align-items: center;
-  gap: 12px;
-  background: var(--ink) !important;
-  color: #fff !important;
-  border-radius: 28px !important;
-  padding: 9px 22px 9px 9px !important;
-  min-height: 52px;
-  box-sizing: border-box;
-  box-shadow: 0 18px 40px -14px rgba(11, 20, 48, 0.55) !important;
-  font: 600 14.5px/1.3 var(--sans) !important;
-  animation: pv-island 0.6s cubic-bezier(0.34, 1.4, 0.5, 1) both;
+.pv-nr .when button:is(:hover, :focus-visible) svg {
+  display: block;
 }
 
-.pv-island > i {
-  content: "";
-  flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 4.5 4.5L19 7'/%3E%3C/svg%3E")
-    center/16px no-repeat;
+/* while they load */
+.pv-nr.wait .mark,
+.pv-nr.wait i {
+  background: linear-gradient(100deg, #eef0f4 35%, #f8f9fb 50%, #eef0f4 65%) 0 0 / 300% 100%;
+  animation: pv-shimmer 1.3s linear infinite;
 }
-.pv-island {
+.pv-nr.wait .say {
+  gap: 9px;
+  padding-top: 4px;
+  cursor: default;
+}
+.pv-nr.wait i {
+  height: 11px;
+  border-radius: 6px;
+}
+@keyframes pv-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+}
+
+/* nothing to show, or it could not be loaded */
+.pv-ne {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 44px 28px 48px;
+  text-align: center;
+  animation: pv-up 0.32s var(--ease);
+}
+.pv-ne > span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--soft);
+}
+.pv-ne > span svg {
+  width: 21px;
+  height: 21px;
+}
+.pv-ne b {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.pv-ne p {
+  max-width: 270px;
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--soft);
+}
+.pv-ne button {
+  margin-top: 16px;
+}
+
+/* ---------- messages at the top of the screen ---------- */
+.pv-toasts {
   position: fixed;
   z-index: 1200;
-  top: 14px;
-  left: 0;
-  right: 0;
-  margin: 0 auto;
-  width: max-content;
-  max-width: calc(100vw - 24px);
-  border: 0;
-  cursor: pointer;
-  text-align: left;
+  /* over the top bar, so it hides neither a page heading nor the name in the candidate panel */
+  top: calc(8px + env(safe-area-inset-top));
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(400px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  pointer-events: none;
 }
-.pv-island > i.n {
-  background: var(--tone-bg, var(--guest-bg));
-  color: var(--tone-ink, var(--guest-ink));
-  font: 700 12px/34px var(--sans);
-  text-align: center;
-  font-style: normal;
-}
-.pv-island small {
-  display: block;
-  font-weight: 400;
-  font-size: 12.5px;
-  color: #c6cde0;
-}
-.pv-island.out {
-  animation: pv-island-out 0.35s ease forwards;
-}
-.pv-island {
-  padding-right: 9px !important;
-  cursor: default !important;
+.pv-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  box-sizing: border-box;
+  padding: 10px 10px 10px 11px;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  box-shadow: 0 2px 5px rgba(11, 20, 48, 0.05), 0 18px 40px -16px rgba(11, 20, 48, 0.36);
+  font-family: var(--sans);
+  pointer-events: auto;
   touch-action: none;
 }
-.pv-island.tap {
-  cursor: pointer !important;
+.pv-toast .say {
+  flex: 1;
+  min-width: 0;
 }
-.pv-x {
+.pv-toast p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.pv-toast p b {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: var(--tone);
+  color: var(--tone-ink);
+  font-size: 12px;
+  line-height: 19px;
+}
+.pv-toast small {
+  display: block;
+  margin-top: 1px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--soft);
+}
+.pv-toast .rings {
+  transform-origin: 50% 10%;
+  animation: pv-ring 1.1s ease-in-out 0.2s 1;
+}
+.pv-toast button {
   flex: none;
+  border: 0;
+  cursor: pointer;
+}
+.pv-toast .do {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: #fff;
+  font: 600 13px var(--sans);
+  transition: background-color 0.2s;
+}
+.pv-toast .do:hover {
+  background: var(--blue);
+}
+.pv-toast .do:disabled {
+  background: var(--ink);
+  opacity: 0.75;
+  cursor: default;
+}
+.pv-toast .do .pv-wheel {
+  width: 13px;
+  height: 13px;
+}
+.pv-toast .shut {
+  display: grid;
+  place-items: center;
   width: 30px;
   height: 30px;
-  margin-left: 4px;
   padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-  font: 400 20px/1 var(--sans);
-  cursor: pointer;
-  transition: background 0.2s;
+  border-radius: 9px;
+  background: none;
+  color: var(--soft);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
 }
-.pv-x:hover {
-  background: rgba(255, 255, 255, 0.28);
+.pv-toast .shut:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink);
+}
+.pv-toast .shut svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-width: 640px) {
+  .pv-np-place {
+    inset: auto 0 0;
+    width: auto;
+  }
+  .pv-np {
+    max-height: 82dvh;
+    border-radius: 18px 18px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation-name: pv-from-bottom;
+  }
 }

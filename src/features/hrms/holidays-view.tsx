@@ -61,10 +61,10 @@ export function HolidaysView() {
         note="Leave that was already asked for keeps its number of days."
         confirmLabel="Remove holiday"
         onConfirm={() =>
-          void run(async () => {
+          run(async () => {
             await deleteHoliday(h.id);
             await reload();
-          }, "Holiday removed")
+          }, "Holiday removed", "Removing the holiday…")
         }
       />,
     );

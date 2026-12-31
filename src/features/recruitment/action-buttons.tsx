@@ -1,12 +1,13 @@
 import { ChevronDown, Ellipsis } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { MenuButton } from "@/shared/ui/menu-button";
+import { OneAtATime } from "@/shared/ui/one-at-a-time";
 import type { Actions } from "./use-actions";
 
 /** Draws the choices for a candidate. The way forward is the only filled button. */
 export function ActionButtons({ actions: { main, other, no, away = [], more = [] } }: { actions: Actions }) {
   return (
-    <>
+    <OneAtATime>
       {main ? (
         <Button variant="primary" onClick={main.onClick}>
           {main.label}
@@ -30,6 +31,6 @@ export function ActionButtons({ actions: { main, other, no, away = [], more = []
           <Ellipsis className="size-4" />
         </MenuButton>
       ) : null}
-    </>
+    </OneAtATime>
   );
 }
