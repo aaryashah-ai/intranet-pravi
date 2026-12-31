@@ -123,13 +123,14 @@ function JobHeader({ job, people }: { job: Job; people: Candidate[] }) {
         <div>
           <h1>{job.title}</h1>
           <Facts
-            className="strip"
+            look="strip"
             rows={[
               ["Department", job.department],
               ["Location", job.location],
               ["Manager", job.managerId && nameOf(job.managerId)],
               ["HR", job.hrOwnerId && nameOf(job.hrOwnerId)],
-              [statusOf(job), jobDates(job)],
+              ["Status", statusOf(job)],
+              ["Dates", jobDates(job)],
             ]}
           />
           {lost ? (

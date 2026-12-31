@@ -1,14 +1,14 @@
 "use client";
 
+import { Contact, FileText, GraduationCap } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { LoadState } from "@/shared/ui/load-state";
-import { Panel } from "@/shared/ui/panel";
 import { EASE } from "@/shared/ui/styles";
 import { isStaff } from "@/shared/lib/access";
 import { loadFile } from "@/shared/api/recruitment";
 import { showCandidate } from "@/shared/lib/candidate-panel";
-import { dayOf, formatDay, initials, plural, toneOf } from "@/shared/lib/format";
+import { dayOf, formatDate, initials, plural, toneOf } from "@/shared/lib/format";
 import { nameOf } from "@/shared/lib/people";
 import { currentRound, isMyRound, needsFeedback, nextReviewId } from "@/shared/lib/selectors";
 import type { Candidate } from "@/shared/lib/types";
@@ -16,11 +16,12 @@ import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
 import { ActionButtons } from "./action-buttons";
 import { StepBadge } from "./badges";
-import { Calls, Documents, Emails, History } from "./candidate-file";
+import { Calls, Emails, History } from "./candidate-file";
 import { factsFor, Holder } from "./candidate-facts";
 import { CandidateRequests } from "./candidate-requests";
-import { Facts } from "./facts";
+import { Facts, InfoSection, orNone } from "./facts";
 import { FeedbackForm } from "./feedback-page";
+import { Documents } from "./resume-viewer";
 import { RoundsOverview } from "./rounds-overview";
 import { SidePanel } from "./side-panel";
 import { hasActions, useActions } from "./use-actions";
@@ -132,7 +133,7 @@ function Loaded({ candidate, onGiveFeedback }: { candidate: Candidate; onGiveFee
           </div>
         ) : null}
       </header>
-      {facts.length ? <Facts className="strip" rows={facts.map(({ label, value }) => [label, value(candidate, me)])} /> : null}
+      {facts.length ? <Facts look="strip" rows={facts.map(({ label, value }) => [label, value(candidate, me)])} /> : null}
       <CandidateRequests candidate={candidate} />
       <div role="tablist" aria-label={candidate.name} className="pv-sub">
         {tabs.map(([id, label]) => (
@@ -149,7 +150,7 @@ function Loaded({ candidate, onGiveFeedback }: { candidate: Candidate; onGiveFee
         ) : tab === "interviews" ? (
           <RoundsOverview candidate={{ ...candidate, rounds }} />
         ) : (
-          <div className="info">
+          <div className="pv-info">
             <Details candidate={candidate} />
             <Calls calls={file.calls} />
             <Emails emails={file.emails} />
@@ -163,29 +164,43 @@ function Loaded({ candidate, onGiveFeedback }: { candidate: Candidate; onGiveFee
 
 const APPROVAL = { pending: "Waiting", approved: "Approved", declined: "Not approved" };
 
-/** What the candidate filled in when they applied. */
+/** What the candidate filled in when they applied, and who looks after the application. */
 function Details({ candidate: c }: { candidate: Candidate }) {
   return (
-    <Panel title="Contact and background">
-      <Facts
-        rows={[
-          ["Reviewer", c.reviewerId && nameOf(c.reviewerId)],
-          ["Approver", c.approverId && c.approval && nameOf(c.approverId)],
-          ["Approval", c.approval && APPROVAL[c.approval]],
-          ["Email", c.email],
-          ["Phone", c.phone],
-          ["City", c.city],
-          ["Experience", c.experience === null ? null : plural(c.experience, "year")],
-          ["Notice", c.noticeDays === null ? null : plural(c.noticeDays, "day")],
-          ["Degree", c.degree],
-          ["Masters", c.masters],
-          ["Class 12", c.class12],
-          ["Class 10", c.class10],
-          ["Applied on", formatDay(dayOf(c.appliedAt))],
-          ["Applied through", c.source],
-          ["Referred by", c.referredBy && nameOf(c.referredBy)],
-        ]}
-      />
-    </Panel>
+    <>
+      <InfoSection title="Contact" icon={Contact}>
+        <Facts
+          rows={[
+            ["Email", <a key="email" href={`mailto:${c.email}`} className="pv-link">{c.email}</a>],
+            ["Phone", orNone(c.phone && <a href={`tel:${c.phone}`} className="pv-link">{c.phone}</a>)],
+            ["City", orNone(c.city)],
+          ]}
+        />
+      </InfoSection>
+      <InfoSection title="Application" icon={FileText}>
+        <Facts
+          rows={[
+            ["Applied on", formatDate(dayOf(c.appliedAt))],
+            ["Source", c.source],
+            ["Referred by", c.referredBy && nameOf(c.referredBy)],
+            ["Reviewer", c.reviewerId && nameOf(c.reviewerId)],
+            ["Approver", c.approverId && c.approval && nameOf(c.approverId)],
+            ["Approval", c.approval && APPROVAL[c.approval]],
+          ]}
+        />
+      </InfoSection>
+      <InfoSection title="Experience and education" icon={GraduationCap}>
+        <Facts
+          rows={[
+            ["Experience", orNone(c.experience === null ? null : plural(c.experience, "year"))],
+            ["Notice period", orNone(c.noticeDays === null ? null : plural(c.noticeDays, "day"))],
+            ["Degree", orNone(c.degree)],
+            ["Masters", orNone(c.masters)],
+            ["Class 12", orNone(c.class12)],
+            ["Class 10", orNone(c.class10)],
+          ]}
+        />
+      </InfoSection>
+    </>
   );
 }

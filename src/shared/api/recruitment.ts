@@ -10,6 +10,7 @@ import type {
   Job,
   JobStatus,
   InterviewEmail,
+  JobRoundForm,
   Me,
   MeetingProvider,
   PersonId,
@@ -453,6 +454,18 @@ export const saveInterviewSettings = ({ rounds, reminderTime }: Pick<Config, "ro
 
 export const saveQuestions = (round: number, questions: Question[]) =>
   api.put(`${BASE}/interview-rounds/${round}/questions/`, { questions: questions.map(fromQuestion) });
+
+/* ---------- feedback forms of one job ---------- */
+type JobRoundOut = { name: string; questions: QuestionOut[]; own: boolean }[];
+const toJobForms = (rounds: JobRoundOut): JobRoundForm[] =>
+  rounds.map((r) => ({ name: r.name, questions: r.questions.map(toQuestion), own: r.own }));
+const formsPath = (jobId: string) => `${BASE}/jobs/${jobId}/feedback-forms/`;
+
+export const loadJobForms = async (jobId: string) => toJobForms(await api.get<JobRoundOut>(formsPath(jobId)));
+export const saveJobForm = async (jobId: string, round: number, questions: Question[]) =>
+  toJobForms(await api.put<JobRoundOut>(`${formsPath(jobId)}${round}/`, { questions: questions.map(fromQuestion) }));
+export const dropJobForm = async (jobId: string, round: number) =>
+  toJobForms(await api.delete<JobRoundOut>(`${formsPath(jobId)}${round}/`));
 
 /* ---------- jobs ---------- */
 export interface JobDraft {

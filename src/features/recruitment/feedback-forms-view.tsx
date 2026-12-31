@@ -1,34 +1,28 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
-import { inputClass } from "@/shared/ui/field";
 import { SaveBar, useDraft } from "@/shared/ui/floating-bar";
 import { PageHeader } from "@/shared/ui/page-header";
-import { Panel } from "@/shared/ui/panel";
 import { PillGroup } from "@/shared/ui/pill-group";
-import { Select } from "@/shared/ui/select";
-import { QUESTION_TYPES, ROUND_NAMES, STARTER_QUESTIONS } from "@/shared/config/options";
+import { ROUND_NAMES, STARTER_QUESTIONS } from "@/shared/config/options";
 import { can, isSuperAdmin } from "@/shared/lib/access";
 import { newRequestId } from "@/shared/api/client";
 import { saveInterviewSettings, saveQuestions } from "@/shared/api/recruitment";
-import { cn } from "@/shared/lib/cn";
-import type { Question, QuestionType, RoundConfig } from "@/shared/lib/types";
+import type { Question, RoundConfig } from "@/shared/lib/types";
 import { errorText, useApp } from "@/shared/store/app-store";
+import { QuestionsPanel } from "./questions-panel";
 import { SettingsTabs } from "./settings-tabs";
 
-const MAX_QUESTIONS = 20;
-
-/** Editor for the questions interviewers answer in each round. */
+/** The form a job starts with. Each job can change its own under its settings. */
 export function FeedbackFormsView() {
   const { data } = useApp();
   return (
     <>
       <PageHeader
-        title="Feedback forms"
-        note="One form for each round. Interviews that are already booked keep the questions they were booked with."
+        title="Standard feedback form"
+        note="Jobs use this until they get their own questions, with the settings icon inside the job. Interviews that are already booked keep theirs."
       />
       <SettingsTabs />
       {data.config.rounds.length ? <FormsEditor saved={data.config.rounds} /> : <SetUpRounds />}
@@ -80,8 +74,6 @@ function FormsEditor({ saved }: { saved: RoundConfig[] }) {
 
   const setQuestions = (next: Question[]) =>
     setRounds(rounds.map((round, i) => (i === at ? { ...round, questions: next } : round)));
-  const editQuestion = (index: number, change: Partial<Question>) =>
-    setQuestions(questions.map((q, i) => (i === index ? { ...q, ...change } : q)));
 
   const onSave = useCallback(
     async (draft: RoundConfig[]) => {
@@ -111,45 +103,7 @@ function FormsEditor({ saved }: { saved: RoundConfig[] }) {
             options={rounds.map((_, i) => ({ value: String(i), label: `Round ${i + 1}` }))}
           />
         </div>
-        <Panel title={`Round ${at + 1}`} footer="Every form also ends with Overall, the verdict and the confidential choice.">
-          {questions.map((question, i) => (
-            <div key={question.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
-              <input
-                aria-label={`Question ${i + 1}`}
-                value={question.label}
-                placeholder="Question"
-                readOnly={!mayEdit}
-                className={cn(inputClass(!question.label.trim()), "min-w-[200px] flex-1")}
-                onChange={(event) => editQuestion(i, { label: event.target.value })}
-              />
-              <span className="w-44">
-                <Select
-                  label={`Answer type of question ${i + 1}`}
-                  value={question.type}
-                  options={QUESTION_TYPES}
-                  onChange={(type) => editQuestion(i, { type: type as QuestionType })}
-                />
-              </span>
-              <Button
-                variant="ghost"
-                aria-label={`Remove question ${i + 1}`}
-                className="px-2"
-                onClick={() => setQuestions(questions.filter((_, x) => x !== i))}
-              >
-                <X className="size-4" />
-              </Button>
-            </div>
-          ))}
-          <div className="px-4 py-3">
-            <Button
-              disabled={questions.length >= MAX_QUESTIONS}
-              onClick={() => setQuestions([...questions, { id: newRequestId(), label: "", type: "agreement" }])}
-            >
-              <Plus className="size-4" />
-              Add question
-            </Button>
-          </div>
-        </Panel>
+        <QuestionsPanel title={`Round ${at + 1}`} questions={questions} readOnly={!mayEdit} onChange={setQuestions} />
       </div>
       <SaveBar state={state} invalid={invalid} noun="question" onSave={save} onDiscard={() => setRounds(saved)} />
     </>

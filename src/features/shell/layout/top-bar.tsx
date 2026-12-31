@@ -9,9 +9,10 @@ import { useApp } from "@/shared/store/app-store";
 import { Logo } from "@/shared/ui/logo";
 import { FOCUS_RING } from "@/shared/ui/styles";
 import { NavLink } from "./nav-link";
+import { SettingsButton } from "./settings-button";
 import { UserMenu } from "./user-menu";
 
-/** Logo, page links, bell and account. On phones the links move to the tab bar at the bottom. */
+/** Logo, page links, settings, bell and account. On phones the links move to the tab bar at the bottom. */
 export function TopBar({ isHome }: { isHome: boolean }) {
   const { me, data, unreadCount, panelOpen, setPanelOpen } = useApp();
   const pathname = usePathname();
@@ -29,6 +30,7 @@ export function TopBar({ isHome }: { isHome: boolean }) {
           ))}
         </nav>
       )}
+      <SettingsButton />
       <button
         type="button"
         data-bell

@@ -13,8 +13,11 @@ const NORMAL = 62;
 const LARGE = 94;
 const STEP = 4;
 const SAVED_AS = "pravi.candidate-panel-width";
+/** The width to go back to after full size. */
+const BEFORE = "pravi.candidate-panel-width-before";
 
 const clamp = (width: number) => Math.min(LARGE, Math.max(SMALL, width));
+const savedWidth = (key: string) => clamp(Number(window.localStorage.getItem(key)) || NORMAL);
 
 /** A press on any of these is meant for that thing, so the panel stays. A table row opens the next person. */
 const KEEPS_PANEL =
@@ -37,13 +40,22 @@ interface SidePanelProps {
  */
 export function SidePanel({ label, onClose, top, children }: SidePanelProps) {
   const panel = useRef<HTMLElement>(null);
-  const [width, setWidth] = useState(() => clamp(Number(window.localStorage.getItem(SAVED_AS)) || NORMAL));
+  const [width, setWidth] = useState(() => savedWidth(SAVED_AS));
   const [dragging, setDragging] = useState(false);
-  const isLarge = width > (NORMAL + LARGE) / 2;
+  const isLarge = width >= LARGE;
 
   const resize = (next: number) => {
     setWidth(clamp(next));
     window.localStorage.setItem(SAVED_AS, String(clamp(next)));
+  };
+  const rememberWidth = () => {
+    if (!isLarge) window.localStorage.setItem(BEFORE, String(width));
+  };
+  /** Full size, and from there back to the width it had. */
+  const toggleSize = () => {
+    rememberWidth();
+    const before = savedWidth(BEFORE);
+    resize(isLarge ? (before < LARGE ? before : NORMAL) : LARGE);
   };
 
   useEffect(() => {
@@ -90,6 +102,7 @@ export function SidePanel({ label, onClose, top, children }: SidePanelProps) {
     const next = { ArrowLeft: width + STEP, ArrowRight: width - STEP, Home: SMALL, End: LARGE }[event.key];
     if (next === undefined) return;
     event.preventDefault();
+    rememberWidth();
     resize(next);
   };
 
@@ -119,19 +132,21 @@ export function SidePanel({ label, onClose, top, children }: SidePanelProps) {
         onPointerDown={(event) => {
           event.preventDefault();
           event.currentTarget.setPointerCapture(event.pointerId);
+          rememberWidth();
           setDragging(true);
         }}
         onPointerMove={onDrag}
         onLostPointerCapture={() => setDragging(false)}
-        onDoubleClick={() => resize(isLarge ? NORMAL : LARGE)}
+        onDoubleClick={toggleSize}
         onKeyDown={onLineKey}
       />
       <div className="bar">
         <div className="min-w-0 flex-1">{top}</div>
         <Button
           variant="ghost"
-          aria-label={isLarge ? "Make the panel smaller" : "Make the panel larger"}
-          onClick={() => resize(isLarge ? NORMAL : LARGE)}
+          aria-label={isLarge ? "Back to the previous size" : "Full size"}
+          title={isLarge ? "Back to the previous size" : "Full size"}
+          onClick={toggleSize}
           className="px-2 max-md:hidden!"
         >
           {isLarge ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
