@@ -7,11 +7,12 @@ import { TextField } from "@/shared/ui/field";
 import { SelectField } from "@/shared/ui/select";
 import { PillGroup } from "@/shared/ui/pill-group";
 import { DocumentPicker } from "./leave-documents";
-import { clashesOn, LeaveRange, type Range } from "./leave-range";
+import { clashesOn, LeaveRange, type Halves, type Range } from "./leave-range";
 import { PARTS } from "./leave-row";
 import { PeopleChecklist } from "@/features/recruitment/dialogs/people-checklist";
 import { loadApprover, loadBalance, loadMine, ORDINARY, previewDays, requestLeave, type DayPart } from "@/shared/api/leave";
 import { addDays, formatDay, formatNumber, plural, today, withInitials } from "@/shared/lib/format";
+import { isWeekend, shortDay } from "@/shared/lib/month";
 import type { PersonId } from "@/shared/lib/types";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
@@ -23,13 +24,16 @@ const earliestStart = () => {
   const newYear = `${today().slice(0, 4)}-01-01`;
   return weekAgo > newYear ? weekAgo : newYear;
 };
-const PART_OPTIONS = Object.entries(PARTS).map(([value, label]) => ({ value, label }));
+const optionsFor = (...parts: DayPart[]) => parts.map((value) => ({ value, label: PARTS[value] }));
 
 export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
   const { data, me, checkNotifications } = useApp();
   const { busy, error, setError, submit } = useSubmit();
   const [range, setRange] = useState<Range | null>(null);
   const [half, setHalf] = useState<DayPart>("full");
+  // the days themselves, so that picking other days starts with whole ones
+  const [startsMidday, setStartsMidday] = useState<string | null>(null);
+  const [endsMidday, setEndsMidday] = useState<string | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [reason, setReason] = useState("");
   const [cc, setCc] = useState<PersonId[]>([]);
@@ -53,15 +57,21 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
   const left = mine && Math.max(0, Number((chosen ?? mine.balance).remaining_after_pending));
   const from = range?.from ?? "";
   const to = range?.to ?? from;
-  // half a day only goes with a single day
-  const part = from === to ? half : "full";
-  const { value: preview } = useLoaded(`${from}-${to}-${part}-${type}`, async () =>
-    from && type ? previewDays(from, to, part, chosen?.leave_type_id ?? null) : null,
-  );
+  const single = from === to;
+  const halves: Halves = {
+    part: single ? half : "full",
+    starts_midday: !single && startsMidday === from,
+    ends_midday: !single && endsMidday === to,
+  };
+  const { part, ...middays } = halves;
+  const asked = { from_day: from, to_day: to, day_part: part, ...middays, leave_type_id: chosen?.leave_type_id ?? null };
+  const { value: preview } = useLoaded(JSON.stringify([asked, type]), async () => (from && type ? previewDays(asked) : null));
   const days = preview ? Number(preview.working_days) : 0;
-  const clash = !!from && !!mine && clashesOn(mine.leaves, from, to, part).length > 0;
+  const clash = !!from && !!mine && clashesOn(mine.leaves, from, to, halves).length > 0;
   const unpaid = preview ? Number(preview.unpaid_days) : 0;
   const holidays = preview?.excluded_days.filter((d) => d.reason === "holiday").map((d) => `${d.name} (${formatDay(d.day)})`) ?? [];
+
+  const dayOff = (day: string) => isWeekend(day) || !!preview?.excluded_days.some((d) => d.day === day);
 
   const people = atOnce ? [] : data.people.filter((p) => p.id !== me.id && p.id !== approver?.employee_id);
 
@@ -73,12 +83,9 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
     void submit(async () => {
       await requestLeave(
         {
-          from_day: from,
-          to_day: to,
-          day_part: part,
+          ...asked,
           reason: reason.trim(),
           cc_employee_ids: cc,
-          leave_type_id: chosen?.leave_type_id ?? null,
           accept_unpaid: preview.unpaid_days,
         },
         files,
@@ -99,11 +106,30 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
         onSubmit={save}
       >
         {types.length > 1 || (types.length && chosen) ? <SelectField label="Leave type" value={type} options={types} onChange={setPicked} /> : null}
-        <LeaveRange value={range} onChange={setRange} min={earliestStart()} leaves={mine?.leaves ?? []} part={part} />
-        {from && from === to ? (
+        <LeaveRange value={range} onChange={setRange} min={earliestStart()} leaves={mine?.leaves ?? []} halves={halves} />
+        {from && single ? (
           <div className="lc-part">
             <p className="mb-2 text-[13px] font-medium">How much of the day</p>
-            <PillGroup label="How much of the day" value={half} options={PART_OPTIONS} onChange={(value) => setHalf(value as DayPart)} />
+            <PillGroup label="How much of the day" value={half} options={optionsFor("full", "first_half", "second_half")} onChange={(value) => setHalf(value as DayPart)} />
+          </div>
+        ) : from ? (
+          <div className="lc-part lc-ends">
+            <EndDay
+              title="First day"
+              day={from}
+              half="second_half"
+              chosen={middays.starts_midday}
+              off={dayOff(from)}
+              onChange={(yes) => setStartsMidday(yes ? from : null)}
+            />
+            <EndDay
+              title="Last day"
+              day={to}
+              half="first_half"
+              chosen={middays.ends_midday}
+              off={dayOff(to)}
+              onChange={(yes) => setEndsMidday(yes ? to : null)}
+            />
           </div>
         ) : null}
         <div>
@@ -149,5 +175,37 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
         ) : null}
       </DialogForm>
     </Dialog>
+  );
+}
+
+interface EndDayProps {
+  title: string;
+  day: string;
+  /** The half that is leave when it is not the whole day. */
+  half: DayPart;
+  chosen: boolean;
+  /** A weekend or holiday, which nobody can take half of. */
+  off: boolean;
+  onChange: (half: boolean) => void;
+}
+
+/** How much of the first or the last day of longer leave. The days between them are always whole. */
+function EndDay({ title, day, half, chosen, off, onChange }: EndDayProps) {
+  return (
+    <div>
+      <p className="mb-2 text-[13px] font-medium">
+        {title} <span className="font-normal text-foreground/55">{shortDay(day)}</span>
+      </p>
+      {off ? (
+        <p className="text-[13px] text-foreground/55">Already a day off</p>
+      ) : (
+        <PillGroup
+          label={`How much of the ${title.toLowerCase()}`}
+          value={chosen ? half : "full"}
+          options={optionsFor("full", half)}
+          onChange={(value) => onChange(value === half)}
+        />
+      )}
+    </div>
   );
 }

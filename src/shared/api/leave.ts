@@ -5,8 +5,14 @@ const BASE = "/api/v1/hrms";
 
 export type LeaveStatus = "pending" | "approved" | "rejected" | "cancelled";
 
-/** Leave is for whole days, or for one half of a single day. */
+/** How much of a single day. Longer leave has Middays. */
 export type DayPart = "full" | "first_half" | "second_half";
+
+/** Leave of more than one day can leave out the first half of its first day, and the second half of its last. */
+export interface Middays {
+  starts_midday: boolean;
+  ends_midday: boolean;
+}
 
 /** Days off on the date itself. They are credited, never asked for. */
 export type SpecialDay = "birthday" | "anniversary";
@@ -27,7 +33,7 @@ export interface Withdrawal {
   escalated_at: string | null;
   decision_note: string | null;
 }
-export interface Leave {
+export interface Leave extends Middays {
   id: string;
   employee_id: string;
   employee_name: string | null;
@@ -163,6 +169,8 @@ export interface CalendarLeave {
   from_day: string;
   to_day: string;
   day_part: DayPart | null;
+  starts_midday: boolean | null;
+  ends_midday: boolean | null;
   days: string | null;
   leave_type_name: string | null;
   unpaid_days: string | null;
@@ -245,15 +253,16 @@ export const loadRequest = (id: string) => api.get<LeaveDetail>(`${BASE}/leave/r
 export const acceptFromEmail = (id: string, key: string) => api.post(`${BASE}/leave/approvals/${id}/accept-from-email`, { key });
 export const loadApproval = (id: string) => api.get<LeaveDetail>(`${BASE}/leave/approvals/${id}`);
 
-export const previewDays = (from: string, to: string, part: DayPart, typeId: string | null) =>
-  api.post<Preview>(`${BASE}/leave/calculate-days`, { from_day: from, to_day: to, day_part: part, leave_type_id: typeId });
-interface NewLeave {
+interface NewDays extends Middays {
   from_day: string;
   to_day: string;
   day_part: DayPart;
+  leave_type_id: string | null;
+}
+export const previewDays = (days: NewDays) => api.post<Preview>(`${BASE}/leave/calculate-days`, days);
+interface NewLeave extends NewDays {
   reason: string;
   cc_employee_ids: string[];
-  leave_type_id: string | null;
   /** The unpaid days the person was shown and agreed to. */
   accept_unpaid: string;
 }
@@ -261,7 +270,7 @@ interface NewLeave {
 export function requestLeave({ cc_employee_ids, ...values }: NewLeave, files: File[]) {
   if (!files.length) return api.post<Leave>(`${BASE}/leave/requests`, { ...values, cc_employee_ids });
   const form = new FormData();
-  Object.entries(values).forEach(([name, value]) => value !== null && form.set(name, value));
+  Object.entries(values).forEach(([name, value]) => value !== null && form.set(name, String(value)));
   cc_employee_ids.forEach((id) => form.append("cc_employee_ids", id));
   files.forEach((file) => form.append("files", file));
   return api.post<Leave>(`${BASE}/leave/requests/with-documents`, form);

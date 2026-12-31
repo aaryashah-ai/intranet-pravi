@@ -2,7 +2,7 @@
 
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import type { DayPart, Leave } from "@/shared/api/leave";
+import type { DayPart, Leave, Middays } from "@/shared/api/leave";
 import { cn } from "@/shared/lib/cn";
 import { addDays, today } from "@/shared/lib/format";
 import { isWeekend, longDay, monthOf, shortDay, weeksOf } from "@/shared/lib/month";
@@ -17,15 +17,30 @@ export interface Range {
   to: string | null;
 }
 
+/** How much of the picked days is leave: part for a single day, the others for more days. */
+export interface Halves extends Middays {
+  part: DayPart;
+}
+const WHOLE: Halves = { part: "full", starts_midday: false, ends_midday: false };
+
 /** Leave that is waiting or approved on any of these days. The two halves of one day do not clash. */
-export const clashesOn = (leaves: Leave[], from: string, to: string, part: DayPart = "full") =>
+export const clashesOn = (leaves: Leave[], from: string, to: string, { part, starts_midday, ends_midday } = WHOLE) =>
   leaves.filter(
     (l) =>
       (l.status === "pending" || l.status === "approved") &&
       l.from_day <= to &&
       l.to_day >= from &&
-      (part === "full" || l.day_part === "full" || l.day_part === part),
+      // on a day that both touch, one ends at midday and the other starts then
+      !(l.to_day === from && (l.ends_midday || l.day_part === "first_half") && (starts_midday || part === "second_half")) &&
+      !(l.from_day === to && (l.starts_midday || l.day_part === "second_half") && (ends_midday || part === "first_half")),
   );
+
+/** Which half of this day is leave, when it is not the whole day. */
+const halfOf = (day: string, from: string | null, to: string | null, { part, starts_midday, ends_midday }: Halves) => {
+  if (from === to) return day === from && part !== "full" ? part : undefined;
+  if (day === from && starts_midday) return "second_half";
+  return day === to && ends_midday ? "first_half" : undefined;
+};
 
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
@@ -36,12 +51,11 @@ interface LeaveRangeProps {
   min: string;
   /** Own leave, to warn about days that are already taken. */
   leaves: Leave[];
-  /** Half of a single day, or whole days. */
-  part: DayPart;
+  halves: Halves;
 }
 
 /** Calendar for picking the first and the last day. It warns about own leave while the days are being picked. */
-export function LeaveRange({ value, onChange, min, leaves, part }: LeaveRangeProps) {
+export function LeaveRange({ value, onChange, min, leaves, halves }: LeaveRangeProps) {
   const { me } = useApp();
   const [month, setMonth] = useState(() => monthOf(today()));
   const [over, setOver] = useState<string | null>(null);
@@ -54,7 +68,15 @@ export function LeaveRange({ value, onChange, min, leaves, part }: LeaveRangePro
   const from = value?.from ?? null;
   // until the last day is picked, the range follows the pointer
   const to = value && (value.to ?? (over && over > value.from ? over : value.from));
-  const clashes = from && to ? clashesOn(leaves, from, to, from === to ? part : "full") : [];
+  const clashes = from && to ? clashesOn(leaves, from, to, halves) : [];
+  // the same days fit when only half of the first or the last one is taken
+  const fitsInHalves =
+    clashes.length > 0 &&
+    !!from &&
+    !!to &&
+    (from === to
+      ? (["first_half", "second_half"] as const).some((part) => !clashesOn(leaves, from, to, { ...WHOLE, part }).length)
+      : !clashesOn(leaves, from, to, { part: "full", starts_midday: true, ends_midday: true }).length);
 
   const pick = (day: string) => {
     setCursor(day);
@@ -111,7 +133,8 @@ export function LeaveRange({ value, onChange, min, leaves, part }: LeaveRangePro
                 return (
                   <div
                     key={day}
-                    className={cn(inRange && "in", day === from && "first", day === to && "last", inRange && own && "clash")}
+                    className={cn(inRange && "in", day === from && "first", day === to && "last", inRange && clashes.some((l) => l.from_day <= day && l.to_day >= day) && "clash")}
+                    data-half={halfOf(day, from, to, halves)}
                   >
                     <button
                       type="button"
@@ -149,7 +172,7 @@ export function LeaveRange({ value, onChange, min, leaves, part }: LeaveRangePro
             <span>
               You already have leave on{" "}
               {clashes.map((l) => `${leaveDates(l)} (${l.status === "pending" ? "pending" : "approved"})`).join(" and ")}. Pick other
-              days{clashes.every((l) => l.day_part !== "full") && from === to ? " or the other half" : ""}.
+              days{fitsInHalves ? (from === to ? " or the other half" : " or only half of the first or last day") : ""}.
             </span>
           </p>
         ) : null}

@@ -47,16 +47,19 @@ export const askedFor = (leave: Pick<Leave, "asked_from_day" | "asked_to_day" | 
 /** What the days off on a date of one's own are called. */
 export const SPECIAL_DAYS: Record<SpecialDay, string> = { birthday: "Birthday", anniversary: "Wedding anniversary" };
 export const PARTS: Record<DayPart, string> = { full: "Full day", first_half: "First half", second_half: "Second half" };
-interface Dates extends Pick<Leave, "from_day" | "to_day"> {
+export interface Dates extends Pick<Leave, "from_day" | "to_day"> {
   day_part?: DayPart | null;
+  starts_midday?: boolean | null;
+  ends_midday?: boolean | null;
 }
 /** withYear is for lists that go back more than a year. */
-export const leaveDates = ({ from_day, to_day, day_part }: Dates, withYear = false) => {
+export const leaveDates = ({ from_day, to_day, day_part, starts_midday, ends_midday }: Dates, withYear = false) => {
   const [fromYear, toYear] = [from_day.slice(0, 4), to_day.slice(0, 4)];
   const last = formatDay(to_day) + (withYear ? ` ${toYear}` : "");
   if (day_part && day_part !== "full") return `${last}, ${PARTS[day_part].toLowerCase()}`;
   if (from_day === to_day) return last;
-  return `${formatDay(from_day)}${withYear && fromYear !== toYear ? ` ${fromYear}` : ""} to ${last}`;
+  const first = formatDay(from_day) + (withYear && fromYear !== toYear ? ` ${fromYear}` : "");
+  return `${first}${starts_midday ? " (second half)" : ""} to ${last}${ends_midday ? " (first half)" : ""}`;
 };
 
 interface LeaveRowProps {
@@ -92,12 +95,13 @@ export function DateTile({ from_day, to_day }: Dates) {
   );
 }
 
-/** "Thu to Fri", with the half of the day, and the year it starts in when that is not this one. */
-const weekdays = ({ from_day, to_day, day_part }: Dates) => {
+/** "Thu to Fri", with the days that are only half, and the year it starts in when that is not this one. */
+const weekdays = ({ from_day, to_day, day_part, starts_midday, ends_midday }: Dates) => {
   const [first, last] = [from_day, to_day].map((day) => shortDay(day).split(" ")[0]);
   const half = day_part && day_part !== "full" ? `, ${PARTS[day_part].toLowerCase()}` : "";
+  const halves = [starts_midday ? `${first} second half` : "", ends_midday ? `${last} first half` : ""].filter(Boolean).join(", ");
   const year = from_day.slice(0, 4);
-  return `${from_day === to_day ? first : `${first} to ${last}`}${half}${year === today().slice(0, 4) ? "" : `, ${year}`}`;
+  return `${from_day === to_day ? first : `${first} to ${last}`}${half}${year === today().slice(0, 4) ? "" : `, ${year}`}${halves && ` · ${halves}`}`;
 };
 
 /** One leave request, led by its dates. Whose it is stands above the list or in the heading of the page. */
