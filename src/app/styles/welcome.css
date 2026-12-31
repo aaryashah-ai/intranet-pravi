@@ -1,0 +1,634 @@
+/* What a new joiner sees: how to sign in, the two forms, and that HR is checking them. Works on a phone too. */
+.wl {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  font: 15px/1.5 var(--sans);
+  color: var(--ink);
+}
+.wl > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--rule);
+  background: #fff;
+}
+.wl > header img {
+  width: 120px;
+  height: auto;
+}
+.wl > header > span {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.wl > main {
+  flex: 1;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 40px 24px 72px;
+  box-sizing: border-box;
+}
+.wl > main[data-narrow] {
+  max-width: 580px;
+}
+.wl > footer {
+  padding: 20px 24px;
+  border-top: 1px solid var(--rule);
+  font-size: 13px;
+  color: var(--soft);
+  text-align: center;
+}
+.wl h1 {
+  font: 400 clamp(30px, 4.4vw, 42px) / 1.12 var(--serif);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.wl h2 {
+  font: 400 26px/1.15 var(--serif);
+  color: var(--blue);
+}
+.wl h3 {
+  font: 600 16px var(--sans);
+}
+.wl .lead {
+  margin-top: 8px;
+  font-size: 16px;
+  color: var(--soft);
+}
+.wl :focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.wl-card {
+  padding: 28px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--lift);
+}
+.wl-gap {
+  margin-top: 28px;
+}
+.wl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 20px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.wl-btn:hover {
+  border-color: #cfc6aa;
+  background: #fffdf8;
+}
+.wl-btn.go {
+  border-color: #b34d0a;
+  background: #b34d0a;
+  color: #fff;
+}
+.wl-btn.go:hover {
+  background: #983f05;
+}
+.wl-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.wl-btn.s {
+  min-height: 34px;
+  padding: 0 13px;
+  border-radius: 8px;
+  font-size: 13.5px;
+}
+.wl-link {
+  padding: 4px 0;
+  color: var(--blue);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.wl-err {
+  margin-top: 6px;
+  font-size: 13.5px;
+  color: var(--st-danger);
+}
+.wl-err:empty,
+.wl-saved:empty {
+  display: none;
+}
+.wl-saved {
+  font-size: 13.5px;
+  color: var(--soft);
+}
+.wl-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.wl-note svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.wl-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+.wl-foot .wl-saved {
+  margin-left: auto;
+}
+
+/* steps beside the form */
+.wl-layout {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  align-items: start;
+  gap: 36px;
+  margin-top: 32px;
+}
+.wl-steps {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 4px;
+}
+.wl-steps button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-weight: 500;
+  color: var(--soft);
+  text-align: left;
+  cursor: pointer;
+}
+.wl-steps button:hover:not(:disabled) {
+  background: rgba(26, 79, 189, 0.06);
+}
+.wl-steps button:disabled {
+  cursor: default;
+}
+.wl-steps i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid #cfc6aa;
+  border-radius: 50%;
+  background: #fff;
+  font: 600 12.5px var(--sans);
+}
+.wl-steps i svg {
+  width: 14px;
+  height: 14px;
+}
+.wl-steps button[aria-current] {
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--lift);
+}
+.wl-steps button[aria-current] i {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #fff;
+}
+.wl-steps button[data-done] i {
+  border-color: #1d6b45;
+  background: #1d6b45;
+  color: #fff;
+}
+
+/* questions */
+.wl-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 22px;
+  margin-top: 22px;
+}
+.wl-field[data-wide] {
+  grid-column: 1 / -1;
+}
+.wl-field :is(label[for], legend) {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.wl em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--soft);
+}
+.wl-field > :is(input, textarea) {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d9d0b6;
+  border-radius: 9px;
+  background: #fff;
+  font: 15px/1.4 var(--sans);
+}
+.wl-field > textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+.wl-field > [aria-invalid] {
+  border-color: var(--st-danger);
+}
+.wl-field > small {
+  display: block;
+  margin-top: 5px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.wl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wl-chips label {
+  position: relative;
+}
+.wl-chips input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.wl-chips span {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 1px solid #d9d0b6;
+  border-radius: 9px;
+  background: #fff;
+  font-weight: 500;
+}
+.wl-chips input:checked + span {
+  border-color: var(--blue);
+  background: var(--blue-pale);
+  color: var(--blue-deep);
+  font-weight: 600;
+}
+.wl-chips input:focus-visible + span {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* documents */
+.wl-doc:last-child {
+  border-bottom: 0;
+}
+.wl-docs {
+  margin-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+.wl-doc {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.wl-doc[data-over] {
+  border-radius: 10px;
+  background: var(--blue-pale);
+  outline: 2px dashed var(--blue);
+  outline-offset: -2px;
+}
+.wl-doc > i {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--soft);
+}
+.wl-doc > i svg {
+  width: 18px;
+  height: 18px;
+}
+.wl-doc[data-state="has"] > i {
+  background: #dcefe3;
+  color: #1d6b45;
+}
+.wl-doc[data-state="bad"] > i {
+  background: #fbe9e7;
+  color: var(--st-danger);
+}
+.wl-doc[data-state="wait"] > i {
+  background: var(--orange-pale);
+  color: #b34d0a;
+}
+.wl-doc b {
+  display: block;
+  font-weight: 600;
+}
+.wl-doc small {
+  display: block;
+  font-size: 13.5px;
+  color: var(--soft);
+}
+.wl-doc .acts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+.wl-doc > :is(.wl-err, .file, .when) {
+  grid-column: 2 / -1;
+  margin-top: 4px;
+}
+.wl-doc .file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.wl-doc .file span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wl-doc .file em {
+  flex: none;
+  font-size: 13px;
+}
+.wl-doc .when {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.wl-doc .when input {
+  padding: 6px 10px;
+  border: 1px solid #d9d0b6;
+  border-radius: 8px;
+}
+
+/* check and send */
+.wl-sum {
+  margin-top: 24px;
+}
+.wl-sum > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.wl-sum dl {
+  margin-top: 6px;
+  font-size: 14.5px;
+}
+.wl-sum dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: 4px 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.wl-sum dt {
+  font-weight: 600;
+}
+.wl-sum dd {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.wl-sum dd[data-missing] {
+  color: var(--st-danger);
+}
+.wl-agree {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.wl-agree input {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  margin-top: 2px;
+}
+
+/* code, thank you, account */
+.wl-practice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.wl-practice b {
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.wl-done {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  background: #dcefe3;
+  color: #1d6b45;
+}
+.wl-done[data-wait] {
+  background: #fdf0c2;
+  color: #6f4a00;
+}
+.wl-track {
+  margin-top: 26px;
+}
+.wl-track li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 14px;
+  align-items: start;
+  padding-bottom: 20px;
+  color: var(--soft);
+}
+.wl-track li:last-child {
+  padding-bottom: 0;
+}
+.wl-track li > :is(svg, i) {
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border: 2px solid var(--rule);
+  border-radius: 50%;
+}
+.wl-track li[data-done] > svg {
+  padding: 3px;
+  border: 0;
+  background: #dcefe3;
+  color: #1d6b45;
+}
+.wl-track li[aria-current] > i {
+  border-color: #d9a400;
+  background: #fdf0c2;
+}
+.wl-track li[aria-current] {
+  font-weight: 600;
+  color: var(--ink);
+}
+.wl-track small {
+  display: block;
+  font-size: 13px;
+}
+.wl > header small {
+  font-size: 13.5px;
+  color: var(--soft);
+}
+.wl-how {
+  margin-top: 18px;
+  counter-reset: step;
+}
+.wl-how li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  counter-increment: step;
+}
+.wl-how li + li {
+  border-top: 1px solid var(--rule);
+}
+.wl-how li::before {
+  content: counter(step);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--blue-pale);
+  font-weight: 600;
+  color: var(--blue);
+}
+.wl-how span {
+  flex: 1;
+  font-size: 14px;
+  color: var(--soft);
+}
+.wl-how b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.wl-how .wl-btn {
+  flex: none;
+}
+.wl-cred {
+  margin: 22px 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+.wl-cred > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+  min-height: 60px;
+  padding: 10px 18px;
+}
+.wl-cred > div + div {
+  border-top: 1px solid var(--rule);
+}
+.wl-cred dt {
+  font-size: 14px;
+  color: var(--soft);
+}
+.wl-cred dd {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.wl-cred code {
+  font: 600 15px ui-monospace, Consolas, monospace;
+}
+
+@media (max-width: 760px) {
+  .wl > main {
+    padding: 26px 16px 56px;
+  }
+  .wl-card {
+    padding: 20px 18px;
+  }
+  .wl-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    margin-top: 22px;
+  }
+  .wl-steps {
+    position: static;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+  .wl-steps button {
+    flex-direction: column;
+    gap: 5px;
+    padding: 9px 2px;
+    font-size: 12.5px;
+    text-align: center;
+  }
+  .wl-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* smaller text makes iPhones zoom in */
+  .wl-field > :is(input, textarea) {
+    font-size: 16px;
+  }
+  .wl-doc {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .wl-doc .acts {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+  .wl-sum dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.wl-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}

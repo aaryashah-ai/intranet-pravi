@@ -1,0 +1,685 @@
+/* New joiners: the pop-up after an accepted offer, the list, the check by HR, and the form editor. */
+.jn-practice {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px 0 7px;
+  border-radius: 7px;
+  background: #fdf0c2;
+  color: #6f4a00;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.jn-practice svg {
+  width: 14px;
+  height: 14px;
+}
+.jn-practice-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.jn-would {
+  margin-top: 14px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+.jn-would li {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  font-size: 13.5px;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.jn-would li + li {
+  border-top: 1px solid var(--rule);
+}
+.jn-would i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: #dcefe3;
+  color: #1d6b45;
+}
+.jn-would i svg {
+  width: 13px;
+  height: 13px;
+}
+.jn-would b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* fresher or experienced */
+.jn-kind {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+}
+.jn-kind legend {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.jn-kind label {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+.jn-kind input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.jn-kind span {
+  display: block;
+  height: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--soft);
+}
+.jn-kind b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.jn-kind label:hover span {
+  border-color: #cfc6aa;
+}
+.jn-kind input:checked + span {
+  border-color: var(--blue);
+  background: var(--blue-pale);
+}
+.jn-kind input:focus-visible + span {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+/* the company account */
+.jn-google {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+.jn-google[data-on] {
+  border-color: color-mix(in srgb, var(--blue) 45%, white);
+  background: var(--blue-pale);
+}
+.jn-google > label {
+  display: flex;
+  gap: 12px;
+  font-size: 13.5px;
+  color: var(--soft);
+  cursor: pointer;
+}
+.jn-google > label input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--blue);
+}
+.jn-google b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* the list */
+.jn-start {
+  margin-bottom: 20px;
+}
+.jn-start > div {
+  display: flex;
+  align-items: center;
+  padding: 10px 20px;
+}
+.jn-start > div + div {
+  border-top: 1px solid var(--rule);
+}
+.jn-start span {
+  flex: 1;
+  min-width: 0;
+}
+.jn-start b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.jn-start small,
+.jn-table td small {
+  display: block;
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--soft);
+  text-overflow: ellipsis;
+}
+.jn-table table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.jn-table :is(td, th) {
+  padding: 0 20px;
+  text-align: left;
+}
+.jn-table thead th {
+  height: 40px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.jn-table tbody tr:not(.jn-group) {
+  height: 60px;
+  cursor: pointer;
+}
+.jn-table tbody tr + tr td {
+  border-top: 1px solid var(--rule);
+}
+.jn-table td {
+  overflow: hidden;
+  color: var(--soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jn-table .c-day {
+  width: 18%;
+}
+.jn-table .c-form {
+  width: 22%;
+}
+.jn-table .c-status {
+  width: 27%;
+}
+main .jn-table .jn-group th {
+  height: 38px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+  background: var(--paper) !important;
+}
+.jn-count {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.jn-count > i {
+  width: 72px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--paper-deep);
+}
+.jn-count > i > i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--blue);
+}
+.jn-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: var(--paper-deep);
+  color: var(--soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.jn-badge[data-tone="act"] {
+  background: var(--orange-pale);
+  color: #8a3b06;
+}
+.jn-badge[data-tone="bad"] {
+  background: #fbe4e2;
+  color: #a02c25;
+}
+.jn-badge[data-tone="good"] {
+  background: #dcefe3;
+  color: #1d6b45;
+}
+.jn-badge[data-tone="wait"] {
+  background: var(--blue-pale);
+  color: var(--blue-deep);
+}
+.jn-table .pp-who small {
+  display: block !important;
+}
+
+/* one new joiner */
+.jn-back {
+  display: inline-block;
+  margin-bottom: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--blue);
+}
+.jn-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.jn-head > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.jn-head p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.jn-head p a {
+  font-weight: 500;
+  color: var(--blue);
+}
+.jn-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  align-items: start;
+  gap: 24px;
+}
+.jn-cols:has(.jn-view) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+}
+.jn-cols > aside {
+  position: sticky;
+  top: 88px;
+  display: grid;
+  gap: 20px;
+}
+.jn-sec {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+.jn-answers > div + div .jn-sec {
+  border-top: 1px solid var(--rule);
+}
+.jn-answer {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 16px;
+  padding: 12px 20px;
+  font-size: 14px;
+}
+.jn-answer + .jn-answer {
+  border-top: 1px solid var(--rule);
+}
+.jn-answer .q {
+  padding: 4px 0;
+  font-size: 13.5px;
+  color: var(--soft);
+}
+.jn-answer .a {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 4px 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.jn-answer .a small {
+  font-size: 13px;
+  font-weight: 400;
+  color: #a02c25;
+}
+.jn-answer .none {
+  font-weight: 400;
+  color: var(--soft);
+}
+.jn-answer .a button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
+  color: var(--blue);
+  text-align: left;
+  cursor: pointer;
+}
+.jn-answer .a button:hover,
+.jn-answer .a button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.jn-answer svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.jn-answer .tick {
+  margin-top: 7px;
+  color: #1d6b45;
+}
+.jn-answer .c {
+  display: flex;
+  gap: 6px;
+}
+.jn-answer .c button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--soft);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.jn-answer .c button:hover {
+  border-color: #cfc6aa;
+  color: var(--ink);
+}
+.jn-answer .c .ok[aria-pressed="true"] {
+  border-color: #1d6b45;
+  background: #dcefe3;
+  color: #1d6b45;
+}
+.jn-answer .c .again[aria-pressed="true"] {
+  border-color: #a02c25;
+  background: #fbe4e2;
+  color: #a02c25;
+}
+.jn-cols:has(.jn-view) .jn-answer {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.jn-cols:has(.jn-view) .jn-answer .q {
+  grid-column: 1;
+  padding-bottom: 0;
+}
+.jn-cols:has(.jn-view) .jn-answer .a {
+  grid-column: 1;
+  padding-top: 0;
+}
+.jn-cols:has(.jn-view) .jn-answer :is(.c, .tick) {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: center;
+}
+.jn-side {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  font-size: 14px;
+}
+.jn-side > p {
+  color: var(--soft);
+}
+.jn-side li {
+  padding: 8px 0;
+  color: var(--soft);
+}
+.jn-side li + li {
+  border-top: 1px solid var(--rule);
+}
+.jn-side li b {
+  display: block;
+  font-weight: 600;
+  color: var(--ink);
+}
+.jn-side dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+}
+.jn-side dl > div + div {
+  border-top: 1px solid var(--rule);
+}
+.jn-side dt {
+  flex: none;
+  color: var(--soft);
+}
+.jn-side dd {
+  min-width: 0;
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.jn-side .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.jn-mail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.jn-mail input {
+  flex: 1;
+  min-width: 0;
+}
+.jn-mail span {
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  font-size: 13.5px;
+  color: var(--soft);
+  text-overflow: ellipsis;
+}
+.jn-hand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.jn-view {
+  overflow: hidden;
+}
+.jn-view > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 13.5px;
+}
+.jn-view b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jn-view a {
+  font-weight: 500;
+  color: var(--blue);
+}
+.jn-view > div button {
+  cursor: pointer;
+}
+.jn-view :is(iframe, img) {
+  display: block;
+  width: 100%;
+  background: var(--paper);
+}
+.jn-view iframe {
+  height: 60vh;
+  border: 0;
+}
+.jn-view img {
+  max-height: 60vh;
+  object-fit: contain;
+}
+
+/* the form editor */
+.jn-form {
+  display: grid;
+  gap: 20px;
+}
+.jn-form section {
+  overflow: hidden;
+}
+.jn-form section > p {
+  padding: 18px 20px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.jn-form li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 58px;
+  padding: 8px 14px 8px 20px;
+}
+.jn-form li + li {
+  border-top: 1px solid var(--rule);
+}
+.jn-form li > span {
+  flex: 1;
+  min-width: 0;
+}
+.jn-form li b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.jn-form li small {
+  font-size: 13px;
+  color: var(--soft);
+}
+.jn-form li em {
+  width: 84px;
+  margin-right: 12px;
+  font-size: 13px;
+  font-style: normal;
+  color: var(--soft);
+}
+.jn-form li em[data-on] {
+  font-weight: 600;
+  color: var(--ink);
+}
+.jn-form li button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--soft);
+  cursor: pointer;
+}
+.jn-form li button:hover:not(:disabled) {
+  background: var(--paper);
+  color: var(--ink);
+}
+.jn-form li button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.jn-form li svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* practice mode: invented details with one click */
+.jn-fill {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border: 1px dashed #c79a2b;
+  border-radius: 8px;
+  background: #fffaea;
+  color: #6f4a00;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.jn-fill:hover:not(:disabled) {
+  background: #fdf0c2;
+}
+.jn-fill:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.jn-fill svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* documents of people who work here already */
+.jn-staffdocs {
+  margin-top: 28px;
+}
+.jn-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.jn-files span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.jn-files a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--blue);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.jn-files a:hover {
+  text-decoration: underline;
+}
+.jn-files svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.jn-files span button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  color: var(--soft);
+  cursor: pointer;
+}
+.jn-files span button:hover {
+  background: var(--paper);
+  color: var(--st-danger);
+}

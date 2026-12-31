@@ -17,6 +17,8 @@
 @import "./styles/settings.css";
 @import "./styles/notifications.css";
 @import "./styles/careers.css";
+@import "./styles/onboarding.css";
+@import "./styles/welcome.css";
 
 @theme inline {
   --color-background: var(--background);

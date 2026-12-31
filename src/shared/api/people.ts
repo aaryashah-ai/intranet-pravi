@@ -11,6 +11,8 @@ interface MeOut {
   name: string;
   role: AccountRole;
   permissions: string[];
+  /** A new joiner. Only their onboarding forms open until HR has verified them. */
+  is_joining: boolean;
 }
 interface ColleagueOut {
   id: string;
@@ -26,9 +28,9 @@ interface ColleagueOut {
 }
 const TONES = { hr: "hr", admin: "admin", manager: "mgr", employee: "emp" } as const;
 
-/** Who is signed in, with their colleagues. */
-export async function loadPeople(): Promise<{ me: Me; people: Colleague[] }> {
-  const account = await api.get<MeOut>("/api/v1/me/");
+export const loadSignedIn = () => api.get<MeOut>("/api/v1/me/");
+/** The signed-in person with their colleagues. */
+export async function loadPeople(account: MeOut): Promise<{ me: Me; people: Colleague[] }> {
   const colleagues = await api.get<ColleagueOut[]>(`${BASE}/colleagues/`);
   const people = colleagues.map((c) => ({
     id: c.id,
@@ -48,7 +50,7 @@ export async function loadPeople(): Promise<{ me: Me; people: Colleague[] }> {
   };
 }
 /** Only who is signed in, to notice when that changes. */
-export const loadUserId = async () => (await api.get<MeOut>("/api/v1/me/")).id;
+export const loadUserId = async () => (await loadSignedIn()).id;
 export const toneOfMe = (me: Me, people: Colleague[]) => people.find((p) => p.userId === me.userId)?.tone ?? roleTone(me.role);
 
 /* ---------- my own record ---------- */
