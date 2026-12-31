@@ -28,6 +28,7 @@ import { keepPlaceholders } from "@/shared/lib/formatting";
 import { withoutTags, withTags, type Piece } from "@/shared/lib/variables";
 import { Button } from "./button";
 import { useFocusTrap } from "./dialog";
+import { ListsOnAnyLine } from "./lists-on-any-line";
 import { useVariables, Variable } from "./variables";
 
 interface MarkdownFieldProps {
@@ -82,6 +83,7 @@ const EXTENSIONS = [
   HardBreak.extend({ renderMarkdown: () => "<br>" }),
   MarkdownText,
   PasteMarkdown,
+  ListsOnAnyLine,
 ];
 
 const WITH_VARIABLES = [...EXTENSIONS, Variable];

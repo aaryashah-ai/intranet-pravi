@@ -1,0 +1,53 @@
+"use client";
+
+import Link from "next/link";
+import { Button } from "@/shared/ui/button";
+import { LoadState } from "@/shared/ui/load-state";
+import { Panel } from "@/shared/ui/panel";
+import { Tag } from "@/shared/ui/tag";
+import { loadAutomaticEmails, saveAutomaticEmail, type AutomaticEmail } from "@/shared/api/recruitment";
+import { useLoaded } from "@/shared/lib/use-loaded";
+import { useApp } from "@/shared/store/app-store";
+
+export const READERS: Record<AutomaticEmail["reader"], string> = { candidate: "Candidate", interviewer: "Interviewer", hr: "HR" };
+
+/** The emails that go out by themselves, one row each. */
+export function AutomaticEmails() {
+  const { run } = useApp();
+  const { value: emails, error, reload } = useLoaded("automatic-emails", loadAutomaticEmails);
+  if (!emails) return <LoadState error={error} onRetry={reload} />;
+  const toggle = ({ key, subject, html, is_active }: AutomaticEmail) =>
+    void run(
+      async () => {
+        await saveAutomaticEmail(key, { subject, html, is_active: !is_active });
+        await reload();
+      },
+      is_active ? "This email is no longer sent" : "This email is sent again",
+    );
+  return (
+    <Panel
+      title="Automatic emails"
+      description="Sent by themselves: when an interview is booked, moved or cancelled, and each working morning while feedback is pending."
+    >
+      {emails.map((email) => (
+        <div key={email.key} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+          <div className="min-w-0 flex-1 basis-[280px]">
+            <p className="flex flex-wrap items-center gap-2 text-[14px] font-medium">
+              {email.name}
+              <Tag>{READERS[email.reader]}</Tag>
+              {email.is_custom ? <Tag>Your design</Tag> : null}
+              {email.is_active ? null : <Tag className="text-(--st-danger)">Not sent</Tag>}
+            </p>
+            <p className="mt-0.5 text-[13px] text-foreground/55">{email.subject}</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <Link href={`/recruitment/templates/${email.key}`} className="pv-link" aria-label={`Edit ${email.name}, ${READERS[email.reader]}`}>
+              Edit
+            </Link>
+            <Button onClick={() => toggle(email)}>{email.is_active ? "Switch off" : "Switch on"}</Button>
+          </div>
+        </div>
+      ))}
+    </Panel>
+  );
+}

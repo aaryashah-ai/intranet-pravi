@@ -16,7 +16,7 @@ export const needsFeedback = (round: Round) => !!round.tookPlace && !round.compl
 export const currentRound = (candidate: Candidate) => candidate.rounds.find((r) => r.number === candidate.round);
 /** Feedback is in, but this person may not read it. */
 export const isPrivate = (round: Round) =>
-  isOver(round) && round.complete && !round.feedback && !["approved", "excused"].includes(round.skip?.status ?? "");
+  isOver(round) && round.feedbackNeeded && round.complete && !round.feedback && !["approved", "excused"].includes(round.skip?.status ?? "");
 export const isSkipPending = (round: Round) => round.skip?.status === "pending";
 export const sharedWith = (round: Round) => round.access.filter((a) => a.status === "granted").map((a) => a.managerId);
 

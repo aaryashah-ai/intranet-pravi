@@ -9,6 +9,7 @@ import type {
   Feedback,
   Job,
   JobStatus,
+  InterviewEmail,
   Me,
   MeetingProvider,
   PersonId,
@@ -129,13 +130,15 @@ interface InterviewOut {
   panel_ids: string[];
   took_place: boolean | null;
   feedback_complete: boolean;
+  feedback_required: boolean;
+  emails: InterviewEmail[];
 }
 interface FeedbackOut {
   answers: { question_id: string; value: boolean | number | string }[];
   questions: QuestionOut[];
   additional_answers: { question: QuestionOut; answer: boolean | number | string | null }[];
   note: string | null;
-  result: "cleared" | "rejected";
+  result: "cleared" | "rejected" | "clarified";
   confidential: boolean;
 }
 export interface CallOut {
@@ -238,13 +241,14 @@ const toCandidate = (a: ApplicationOut): Candidate => ({
   rounds: [],
 });
 
+const VERDICT_NAMES = { cleared: "Cleared", rejected: "Rejected", clarified: "Clarified, yes" } as const;
 function toFeedback(f: FeedbackOut): Feedback {
   const shown = (value: boolean | number | string | null) =>
     value === true ? "Yes" : value === false ? "No" : value === null ? "" : String(value);
   const valueOf = new Map(f.answers.map((a) => [a.question_id, a.value]));
   const ratings = f.questions.filter((q) => q.kind === "rating").map((q) => Number(valueOf.get(q.id)));
   return {
-    result: f.result === "cleared" ? "Cleared" : "Rejected",
+    result: VERDICT_NAMES[f.result],
     note: f.note ?? "",
     average: ratings.length ? Math.round((ratings.reduce((sum, r) => sum + r, 0) / ratings.length) * 10) / 10 : null,
     answers: [
@@ -289,9 +293,11 @@ async function toRound(me: Me, i: InterviewOut): Promise<Round> {
     link: i.meeting_link,
     revision: i.revision,
     invite: i.integration_status,
+    emails: i.emails,
     questions: i.form_snapshot.map(toQuestion),
     tookPlace: i.took_place,
     complete: i.feedback_complete,
+    feedbackNeeded: i.feedback_required,
     feedback: feedback && toFeedback(feedback),
     skip: skips.at(-1) ?? null,
     access: access.map((a) => ({ managerId: a.manager_id, status: a.status })),
@@ -558,14 +564,15 @@ export interface Slot {
   starts_at: string;
   ends_at: string;
 }
-export const scheduleInterview = (requestId: string, id: string, round: number, panel: string[], slot: Slot) =>
-  api.post(`${BASE}/applications/${id}/interviews/`, { request_id: requestId, round, panel_ids: panel, ...slot });
-export const moveInterview = (requestId: string, round: Round, panel: string[], slot: Slot, reason: string) =>
+export const scheduleInterview = (requestId: string, id: string, round: number, panel: string[], slot: Slot, feedbackNeeded: boolean) =>
+  api.post(`${BASE}/applications/${id}/interviews/`, { request_id: requestId, round, panel_ids: panel, feedback_needed: feedbackNeeded, ...slot });
+export const moveInterview = (requestId: string, round: Round, panel: string[], slot: Slot, feedbackNeeded: boolean, reason: string) =>
   api.post(`${BASE}/interviews/${round.id}/reschedule/`, {
     request_id: requestId,
     expected_revision: round.revision,
     reason,
     panel_ids: panel,
+    feedback_needed: feedbackNeeded,
     ...slot,
   });
 export const cancelInterview = (requestId: string, round: Round, reason: string) =>
@@ -581,7 +588,7 @@ export const applicationOfInterview = async (id: string) =>
 export interface FeedbackDraft {
   answers: { question_id: string; value: boolean | number | string }[];
   note: string;
-  result: "cleared" | "rejected";
+  result: "cleared" | "rejected" | "clarified";
   confidential: boolean;
 }
 export const sendFeedback = (requestId: string, round: Round, feedback: FeedbackDraft) =>
@@ -685,7 +692,47 @@ const EMAIL_PATHS: Record<EmailKind, string> = { rejection: "rejection-email", o
 export const sendCandidateEmail = (kind: EmailKind, requestId: string, id: string, templateId: string, values: Record<string, string>) =>
   api.post(`${BASE}/applications/${id}/${EMAIL_PATHS[kind]}/`, { request_id: requestId, template_id: templateId, values });
 
-/* ---------- referred candidates ---------- */
+/** An email the system sends by itself. The key says when and to whom, like "scheduled_candidate". */
+export interface AutomaticEmail extends EmailDraft {
+  key: string;
+  name: string;
+  reader: "candidate" | "interviewer" | "hr";
+  is_active: boolean;
+  is_custom: boolean;
+  updated_at: string | null;
+  default_subject: string;
+  default_html: string;
+  placeholders: { name: string; label: string; in_subject: boolean }[];
+}
+export interface EmailDraft {
+  subject: string;
+  html: string;
+}
+const AUTOMATIC = `${BASE}/automatic-emails`;
+export const loadAutomaticEmails = () => api.get<AutomaticEmail[]>(`${AUTOMATIC}/`);
+export const saveAutomaticEmail = (key: string, email: EmailDraft & { is_active: boolean }) => api.put(`${AUTOMATIC}/${key}/`, email);
+let logo: Promise<string> | undefined;
+const logoData = () =>
+  (logo ??= fetch("/pravi-logo.png")
+    .then((response) => response.blob())
+    .then(
+      (blob) =>
+        new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.readAsDataURL(blob);
+        }),
+    ));
+/** The logo travels inside a sent email. The preview gets it written in, because its frame may not load it from this site. */
+export async function previewAutomaticEmail(key: string, draft: EmailDraft): Promise<EmailDraft> {
+  const page = await api.post<EmailDraft>(`${AUTOMATIC}/${key}/preview/`, draft);
+  return page.html.includes("cid:logo@pravi") ? { ...page, html: page.html.replaceAll("cid:logo@pravi", await logoData()) } : page;
+}
+export const testAutomaticEmail = (key: string, draft: EmailDraft) => api.post(`${AUTOMATIC}/${key}/test/`, draft);
+export const sendInterviewEmailAgain = (round: Round, emailId: string) =>
+  api.post(`${BASE}/interviews/${round.id}/emails/${emailId}/send-again/`);
+
+/* ---------- candidates from a ZIP of resumes ---------- */
 export interface ZipResume {
   /** Its path in the ZIP. */
   file: string;
@@ -704,7 +751,7 @@ export interface ZipResume {
   was_read: boolean;
   already_applied: boolean;
 }
-export interface ReferredPerson {
+export interface ZipPerson {
   file: string;
   full_name: string;
   email: string;
@@ -726,10 +773,11 @@ export async function readResumeZip(jobId: string, file: File) {
   return (await api.post<{ resumes: ZipResume[] }>(`${BASE}/resume-zips/read/`, form)).resumes;
 }
 /** The same ZIP again, with the list HR checked. */
-export function addReferred(requestId: string, jobId: string, file: File, people: ReferredPerson[]) {
+export function addFromZip(requestId: string, jobId: string, channel: "referral" | "import", file: File, people: ZipPerson[]) {
   const form = new FormData();
   form.set("job_id", jobId);
   form.set("request_id", requestId);
+  form.set("channel", channel);
   form.set("people", JSON.stringify(people));
   form.set("file", file);
   return api.post<{ added: number; already_applied: string[] }>(`${BASE}/resume-zips/`, form);

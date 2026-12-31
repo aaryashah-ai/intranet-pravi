@@ -98,6 +98,8 @@ const CHOICES: Record<Exclude<QuestionType, "written">, Choice[]> = {
 const VERDICTS: Choice[] = [
   { value: "cleared", label: "Yes, cleared" },
   { value: "rejected", label: "No, rejected" },
+  // not sure
+  { value: "clarified", label: "Clarified, yes" },
 ];
 
 const answerOf = ({ type }: Question, value: string) =>
@@ -266,7 +268,7 @@ export function FeedbackForm({ candidate, round, embedded = false }: { candidate
               </Button>
             ) : null}
             <Button type="submit" variant="primary" busy={busy}>
-              {preview ? "Submit feedback" : "Preview feedback"}
+              {preview ? "Submit feedback" : "Preview and submit"}
             </Button>
           </div>
         </div>

@@ -101,7 +101,8 @@ export interface Question {
 }
 
 export interface Feedback {
-  result: "Cleared" | "Rejected";
+  /** "Clarified, yes" means the interviewer is not sure. */
+  result: "Cleared" | "Rejected" | "Clarified, yes";
   note: string;
   /** Average of the rating questions, out of 5. null when the form has none. */
   average: number | null;
@@ -120,6 +121,18 @@ export interface Access {
   status: "pending" | "granted" | "declined" | "withdrawn";
 }
 
+/** An email about an interview. Only people who see every interview get these. */
+export interface InterviewEmail {
+  id: string;
+  kind: "scheduled" | "rescheduled" | "cancelled";
+  /** A name, or "Candidate". */
+  recipient: string;
+  status: "queued" | "sent" | "failed";
+  error: string | null;
+  sent_at: string | null;
+  can_resend: boolean;
+}
+
 /** One booked interview. Cancelled ones are left out. */
 export interface Round {
   id: string;
@@ -134,12 +147,15 @@ export interface Round {
   /** The backend refuses a change made against an older revision. */
   revision: number;
   invite: "pending" | "synced" | "failed";
+  emails: InterviewEmail[];
   /** The form as it was when the interview was booked. */
   questions: Question[];
   /** null until the interviewer says whether it happened. */
   tookPlace: boolean | null;
   /** Feedback is in, or nobody has to give it. */
   complete: boolean;
+  /** HR can book a round without asking for feedback. */
+  feedbackNeeded: boolean;
   feedback: Feedback | null;
   /** Latest request to skip feedback. */
   skip: Skip | null;

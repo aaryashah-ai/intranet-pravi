@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Checkbox } from "@/shared/ui/controls";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
 import { TextAreaField, TextField } from "@/shared/ui/field";
 import { SelectField } from "@/shared/ui/select";
@@ -41,6 +42,7 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
     const length = moving && (new Date(moving.endsAt).getTime() - new Date(moving.startsAt).getTime()) / 60_000;
     return DURATIONS.some((d) => d.value === String(length)) ? String(length) : "60";
   });
+  const [noFeedback, setNoFeedback] = useState(moving ? !moving.feedbackNeeded : false);
   const [reason, setReason] = useState("");
 
   const panel = [firstId, chosen(secondId)].filter((id): id is string => !!id && id !== NOBODY);
@@ -61,12 +63,12 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
     if (!isAhead(start)) return setError("Choose a time that is still to come.");
     if (moving && !reason.trim()) return setError("Say why it changes.");
     const slot = { starts_at, ends_at: new Date(start + Number(minutes) * 60_000).toISOString() };
-    const id = requestId([panel, slot, reason.trim()]);
+    const id = requestId([panel, slot, noFeedback, reason.trim()]);
     void submit(
       async () => {
         await (moving
-          ? moveInterview(id, moving, panel, slot, reason.trim())
-          : scheduleInterview(id, candidate.id, number, panel, slot));
+          ? moveInterview(id, moving, panel, slot, !noFeedback, reason.trim())
+          : scheduleInterview(id, candidate.id, number, panel, slot, !noFeedback));
         await reloadCandidate(candidate.id);
       },
       moving
@@ -98,6 +100,17 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
           <TextField label="Time (IST)" type="time" value={time} onChange={setTime} />
           <SelectField label="Length" value={minutes} options={DURATIONS} onChange={setMinutes} />
         </div>
+        <label className="flex cursor-pointer items-start gap-3 rounded-[12px] border px-3.5 py-2.5 text-[14px]">
+          <span className="mt-px">
+            <Checkbox label="No feedback needed" checked={noFeedback} onChange={setNoFeedback} />
+          </span>
+          <span>
+            No feedback needed
+            <span className="block text-[12.5px] text-foreground/55">
+              {namesOf(panel) || "The interviewer"} will not be asked for feedback on round {number}. HR decides without it.
+            </span>
+          </span>
+        </label>
         {onLeave.length ? (
           <p role="status" className="text-[13px] text-(--st-danger)">
             {onLeave.map(nameOf).join(" and ")} {onLeave.length === 1 ? "is" : "are"} on approved leave that day.
@@ -107,7 +120,7 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
           <p className="text-[13px] text-foreground/55">
             {provider === "in_person" ? "In person" : `On ${MEETING_NAMES[provider]}`}
             {moving ? "" : `, as ${nameOf(panel[0] ?? "")} prefers`}. The
-            candidate and the interviewers get a calendar invitation.
+            candidate, the interviewers and HR get an email, and it is put in their calendars.
           </p>
         ) : null}
         {moving ? <TextAreaField label="Why does it change?" rows={2} value={reason} onChange={setReason} /> : null}
