@@ -9,7 +9,7 @@ import { Avatar } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { DateField } from "@/shared/ui/date-field";
 import { inputClass, textareaClass } from "@/shared/ui/field";
-import { useAssistant } from "../assistant-provider";
+import { useAssistant, useDraft } from "../assistant-provider";
 import { Rows } from "./data-cards";
 
 const ENDED = { cancelled: "Cancelled. Nothing was changed.", expired: "This was open for too long. Start again." };
@@ -68,6 +68,7 @@ export function TaskView({ card }: { card: TaskCard }) {
         <QuestionView
           key={`${question.key} ${card.version}`}
           cardId={card.id}
+          draft={`${card.id} ${question.key} ${card.version}`}
           question={question}
           busy={busy !== null}
           onAnswer={(value) => void during("answer", () => answer(card, question.key, value))}
@@ -89,17 +90,19 @@ export function TaskView({ card }: { card: TaskCard }) {
 
 interface QuestionProps {
   cardId: string;
+  /** The name its unsent answer is kept under. */
+  draft: string;
   question: Question;
   busy: boolean;
   onAnswer: (value: string | string[]) => void;
 }
 
-function QuestionView({ cardId, question, busy, onAnswer }: QuestionProps) {
+function QuestionView({ cardId, draft, question, busy, onAnswer }: QuestionProps) {
   const { key, kind, most, options, more } = question;
-  const [chosen, setChosen] = useState<string[]>([]);
-  const [text, setText] = useState("");
+  const [chosen, setChosen] = useDraft<string[]>(`${draft} chosen`, []);
+  const [text, setText] = useDraft(`${draft} text`, "");
   // a day or time that is not among the suggestions
-  const [own, setOwn] = useState(!options.length);
+  const [own, setOwn] = useState(!options.length || !!text);
   const [search, setSearch] = useState("");
   const [found, setFound] = useState<Option[] | null>(null);
   useEffect(() => {
@@ -117,7 +120,8 @@ function QuestionView({ cardId, question, busy, onAnswer }: QuestionProps) {
   const shown = search.trim() && found ? found : options;
   const pick = (value: string) => {
     if (most === 1) return onAnswer(value);
-    setChosen((all) => (all.includes(value) ? all.filter((v) => v !== value) : all.length < most ? [...all, value] : all));
+    if (chosen.includes(value)) setChosen(chosen.filter((v) => v !== value));
+    else if (chosen.length < most) setChosen([...chosen, value]);
   };
   return (
     <div className="question" role="group" aria-label={question.question}>

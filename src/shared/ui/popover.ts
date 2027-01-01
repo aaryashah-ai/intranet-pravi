@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useSyncExternalStore, type RefObject } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useSyncExternalStore, type RefObject } from "react";
 
 const subscribeNever = () => () => {};
 
@@ -66,6 +66,35 @@ export function useOutsidePress(open: boolean, refs: Ref[], onOutside: () => voi
     document.addEventListener("pointerdown", onPress);
     return () => document.removeEventListener("pointerdown", onPress);
   });
+}
+
+/** Open over the page: the first press outside closes these and leaves the panel behind them. */
+export const POPUPS = "[role=dialog], [role=listbox], [role=menu]";
+
+/**
+ * For panels that stay beside the page: calls onOutside after a click that started outside.
+ * A click, not the press alone, so that the scrollbar and selecting text leave the panel open.
+ */
+export function useOutsideClick(isOutside: (target: Element) => boolean, onOutside: () => void) {
+  // judged when the press starts, while a pop-up that this press closes is still there
+  const judge = useEffectEvent((target: Element) => !document.querySelector(POPUPS) && isOutside(target));
+  const close = useEffectEvent(onOutside);
+  useEffect(() => {
+    let outside = false;
+    const onPress = (event: PointerEvent) => {
+      outside = judge(event.target as Element);
+    };
+    const onClick = () => {
+      if (outside && !window.getSelection()?.toString()) close();
+      outside = false;
+    };
+    window.addEventListener("pointerdown", onPress, true);
+    window.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("pointerdown", onPress, true);
+      window.removeEventListener("click", onClick, true);
+    };
+  }, []);
 }
 
 /** Arrow-key movement between the items of an open menu. Returns true when it used the key. */

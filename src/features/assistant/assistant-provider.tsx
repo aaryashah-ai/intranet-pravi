@@ -26,6 +26,8 @@ interface Assistant {
   rate: (message: Message, helpful: boolean) => void;
   /** Deletes this conversation and starts an empty one. */
   startNew: () => Promise<void>;
+  /** What is typed or picked but not sent yet, so that closing the panel does not lose it. */
+  drafts: Map<string, unknown>;
 }
 
 const AssistantContext = createContext<Assistant | null>(null);
@@ -34,6 +36,17 @@ export function useAssistant() {
   const value = useContext(AssistantContext);
   if (!value) throw new Error("useAssistant must be used inside <AssistantProvider>");
   return value;
+}
+
+/** Like useState, but the value is still there when the panel is opened again. */
+export function useDraft<T>(key: string, empty: T) {
+  const { drafts } = useAssistant();
+  const [value, setValue] = useState(() => (drafts.has(key) ? (drafts.get(key) as T) : empty));
+  const change = (next: T) => {
+    drafts.set(key, next);
+    setValue(next);
+  };
+  return [value, change] as const;
 }
 
 let lastKey = 0;
@@ -55,6 +68,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const [conversationId, setConversationId] = useState<string>();
   const running = useRef<AbortController | null>(null);
+  const [drafts] = useState(() => new Map<string, unknown>());
 
   useEffect(() => {
     if (!allowed) return;
@@ -167,7 +181,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Assistant>(
     () => ({
       status: allowed ? status : null,
-      open, setOpen, messages, step, error, stop, startNew,
+      open, setOpen, messages, step, error, stop, startNew, drafts,
       ask: (message) => void send(message, { message, application_id: candidateOnScreen() }),
       summarise: (applicationId, kind) => {
         setOpen(true);
@@ -198,7 +212,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         void assistant.rate(message.id, next).catch(() => {});
       },
     }),
-    [allowed, status, open, messages, step, error, stop, startNew, send, update, toast, checkNotifications, reload, reloadCandidate],
+    [allowed, status, open, messages, step, error, stop, startNew, drafts, send, update, toast, checkNotifications, reload, reloadCandidate],
   );
   return <AssistantContext.Provider value={value}>{children}</AssistantContext.Provider>;
 }

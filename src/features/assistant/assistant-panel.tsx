@@ -3,13 +3,17 @@
 import { Sparkles, SquarePen, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef } from "react";
+import { useOutsideClick } from "@/shared/ui/popover";
 import { EASE } from "@/shared/ui/styles";
 import { useAssistant } from "./assistant-provider";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
 import { useResize } from "./use-resize";
 
-/** The small round button at the bottom right, and the conversation it opens. The page beside it stays usable. */
+/** A click on these leaves it open: a message about what it just did, and the buttons that ask it for a summary. */
+const KEEPS_OPEN = ".pv-toasts, .pv-ask-sum";
+
+/** The small round button at the bottom right, and the conversation it opens. A click on the page beside it closes it; the conversation stays. */
 export function AssistantPanel() {
   const { status, open, setOpen } = useAssistant();
   const button = useRef<HTMLButtonElement>(null);
@@ -36,10 +40,12 @@ export function AssistantPanel() {
 }
 
 function OpenPanel({ onClose }: { onClose: () => void }) {
-  const { status, messages, step, error, startNew } = useAssistant();
+  const { status, setOpen, messages, step, error, startNew } = useAssistant();
   const { size, dragging, edge, line } = useResize();
   const panel = useRef<HTMLElement>(null);
   useEffect(() => panel.current?.querySelector("textarea")?.focus({ preventScroll: true }), []);
+  // the keyboard goes to what was clicked, not back to the round button
+  useOutsideClick((target) => !panel.current?.contains(target) && !target.closest(KEEPS_OPEN), () => setOpen(false));
   // a pressed button often leaves with its question. The keyboard then stays in the panel
   const inside = useRef(true);
   useEffect(() => {

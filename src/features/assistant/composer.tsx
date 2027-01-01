@@ -1,14 +1,13 @@
 "use client";
 
 import { ArrowUp, Square } from "lucide-react";
-import { useState } from "react";
-import { useAssistant } from "./assistant-provider";
+import { useAssistant, useDraft } from "./assistant-provider";
 
 const LONGEST = 2000;
 
 export function Composer() {
   const { ask, step, stop } = useAssistant();
-  const [text, setText] = useState("");
+  const [text, setText] = useDraft("question", "");
   const send = () => {
     if (!text.trim() || step !== null) return;
     ask(text.trim());
