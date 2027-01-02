@@ -17,6 +17,7 @@ import { LoadState } from "@/shared/ui/load-state";
 import { PageHeader } from "@/shared/ui/page-header";
 import { Panel } from "@/shared/ui/panel";
 import { CARD, FOCUS_RING, MUTED } from "@/shared/ui/styles";
+import { PendingDocuments } from "@/features/onboarding/staff-documents";
 import { LeaveDialog } from "./leave-dialog";
 import { balanceTiles } from "./leave-page";
 import { SPECIAL_DAYS } from "./leave-row";
@@ -69,6 +70,7 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader title={`Hello, ${me.name.split(" ")[0]}`} note={longDay(today())} />
+      <PendingDocuments />
       {!value || !messages ? (
         <LoadState error={error} onRetry={reload} />
       ) : (

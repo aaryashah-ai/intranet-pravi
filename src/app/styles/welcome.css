@@ -781,3 +781,22 @@
   justify-content: space-between;
   gap: 12px;
 }
+
+/* what can be sent without, and what happens then */
+.wl-owed {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid #ecc98a;
+  border-radius: 12px;
+  background: #fdf6e7;
+  font-size: 14px;
+}
+.wl-owed svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: #7a4b06;
+}

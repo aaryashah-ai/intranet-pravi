@@ -14,6 +14,8 @@ export const ACCEPT = ".pdf,.jpg,.jpeg,.png";
 export const MAX_BYTES = 5 * 1024 * 1024;
 
 const isDone = (row: Answer) => !!(row.value || row.files.length || row.later_on);
+/** A document somebody does not have yet never holds them up: they are asked for it every day once they work here. */
+const holdsUp = (row: Answer) => row.kind !== "file" && row.is_required && !isDone(row);
 const needed = (row: Answer) =>
   row.kind === "file" ? `${row.label} is required. Add a file.` : row.kind === "choice" ? `Choose one option for ${row.label.toLowerCase()}.` : `${row.label} is required.`;
 export const fileSize = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
@@ -86,8 +88,9 @@ export function OwnFormsWizard({ form, onSent }: { form: Forms; onSent: () => vo
     for (const { id } of rows) {
       const row = current.find((r) => r.id === id) ?? rows.find((r) => r.id === id)!;
       if (failed[id] && failed[id] !== needed(row)) wrong[id] = failed[id];
-      else if (row.is_required && !isDone(row)) wrong[id] = needed(row);
-      else if (again && row.can_change && !row.is_corrected) wrong[id] = `Correct ${row.label.toLowerCase()} as HR asked.`;
+      else if (holdsUp(row)) wrong[id] = needed(row);
+      else if (again && row.can_change && !row.is_corrected && !(row.kind === "file" && !row.files.length))
+        wrong[id] = `Correct ${row.label.toLowerCase()} as HR asked.`;
     }
     showErrors(wrong);
     const first = rows.find((r) => wrong[r.id]);
@@ -184,7 +187,9 @@ export function OwnFormsWizard({ form, onSent }: { form: Forms; onSent: () => vo
   }
 
   const last = step === names.length;
-  const complete = (n: number) => n < names.length && answers.filter((a) => a.form === names[n]).every((a) => !a.is_required || isDone(a));
+  const complete = (n: number) => n < names.length && !answers.some((a) => a.form === names[n] && holdsUp(a));
+  /** Documents that are still to come. */
+  const owed = answers.filter((a) => a.kind === "file" && a.is_required && !a.files.length);
   return (
     <div ref={top}>
       <h1>Welcome, {form.full_name.split(" ")[0]}</h1>
@@ -212,6 +217,15 @@ export function OwnFormsWizard({ form, onSent }: { form: Forms; onSent: () => vo
               {names.map((name, n) => (
                 <Summary key={name} name={name} rows={answers.filter((a) => a.form === name)} onChange={() => go(n)} />
               ))}
+              {owed.length ? (
+                <p className="wl-owed" role="status">
+                  <Clock aria-hidden />
+                  <span>
+                    <b>{owed.length === 1 ? "1 document is not uploaded" : `${owed.length} documents are not uploaded`}.</b> You can still send. You will be
+                    reminded every day until {owed.length === 1 ? "it is" : "they are"} in.
+                  </span>
+                </p>
+              ) : null}
               {agree}
             </>
           ) : (
@@ -267,14 +281,14 @@ function Summary({ name, rows, onChange }: { name: string; rows: Answer[]; onCha
         {rows.map((row) => (
           <div key={row.id}>
             <dt>{row.label}</dt>
-            <dd data-missing={row.is_required && !isDone(row) ? "" : undefined}>
+            <dd data-missing={holdsUp(row) ? "" : undefined}>
               {row.files.length
                 ? row.files.map((file) => (
                     <a key={file.id} className="wl-link" href={ownFileUrl(file.id)} target="_blank" rel="noreferrer">
                       {file.file_name}
                     </a>
                   ))
-                : shownValue(row) || (row.is_required ? "Missing" : "–")}
+                : shownValue(row) || (row.is_required ? (row.kind === "file" ? "Upload later" : "Missing") : "–")}
             </dd>
           </div>
         ))}
