@@ -6,7 +6,7 @@ import { can } from "@/shared/lib/access";
 
 export default function Page() {
   return (
-    <AccessGate allow={(me) => can(me, "onboarding.manage")}>
+    <AccessGate allow={(me) => can(me, "onboarding.read")}>
       <JoinersPage />
     </AccessGate>
   );

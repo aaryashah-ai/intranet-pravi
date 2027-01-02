@@ -70,16 +70,17 @@ export function JobDialog({ job, again }: JobDialogProps) {
   return (
     <Dialog title={job ? "Edit Job" : again ? `New Version of ${again.title}` : "Post a Job"}>
       <DialogForm submitLabel={job ? "Save Job" : "Post Job"} error={error} busy={busy} onSubmit={save}>
-        <TextField label="Job Title" value={title} onChange={setTitle} />
+        <TextField label="Job Title" required value={title} onChange={setTitle} />
         <div className={TWO_COLUMNS}>
           <SelectField
-            label="Department"
+            label="Department" required
             value={departmentId}
             onChange={setDepartmentId}
             options={departments.map((d) => ({ value: d.id, label: d.name }))}
           />
           <PersonField
             label="Hiring Manager"
+            required={status === "open"}
             value={managerId}
             onChange={setManagerId}
             nobody="Not Set"
@@ -93,10 +94,10 @@ export function JobDialog({ job, again }: JobDialogProps) {
             nobody="All HR"
             people={owners.map((p) => ({ value: p.userId, label: p.name, isPerson: true }))}
           />
-          <TextField label="Location" value={location} onChange={setLocation} />
+          <TextField label="Location" required value={location} onChange={setLocation} />
           {job ? (
             <SelectField
-              label="Status"
+              label="Status" required
               value={status}
               onChange={(value) => setStatus(value as JobStatus)}
               options={JOB_STATUSES}
@@ -104,7 +105,7 @@ export function JobDialog({ job, again }: JobDialogProps) {
             />
           ) : null}
         </div>
-        <FormattedField label="Job Description" value={description} onChange={setDescription} />
+        <FormattedField label="Job Description" required value={description} onChange={setDescription} />
         {job ? null : (
           <fieldset>
             <legend className="mb-2 text-[13px] font-medium">Posting Channels</legend>

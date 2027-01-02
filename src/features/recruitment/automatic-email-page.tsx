@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { can } from "@/shared/lib/access";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Field, textareaClass, TextField } from "@/shared/ui/field";
@@ -25,7 +26,8 @@ export function AutomaticEmailPage({ emailKey }: { emailKey: string }) {
 }
 
 function Editor({ email, onSaved }: { email: AutomaticEmail; onSaved: () => Promise<void> }) {
-  const { run } = useApp();
+  const { me, run } = useApp();
+  const mayChange = can(me, "email_templates.update");
   const [subject, setSubject] = useState(email.subject);
   const [html, setHtml] = useState(email.html);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -67,6 +69,8 @@ function Editor({ email, onSaved }: { email: AutomaticEmail; onSaved: () => Prom
         title={`${email.name}: ${READERS[email.reader]}`}
         note={email.is_active ? "Changes apply to the next email. What was already sent stays as it is." : "This email is switched off, so nobody gets it."}
       >
+        {mayChange ? (
+          <>
         <Button
           disabled={isDefault}
           onClick={() => {
@@ -80,10 +84,13 @@ function Editor({ email, onSaved }: { email: AutomaticEmail; onSaved: () => Prom
         <Button variant="primary" disabled={!changed || !draft.subject || !draft.html} onClick={save}>
           Save
         </Button>
+          </>
+        ) : null}
       </PageHeader>
+      <fieldset className="contents" disabled={!mayChange}>
       <div className="grid gap-6 xl:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-4">
-          <TextField label="Subject" value={subject} onChange={setSubject} maxLength={200} />
+          <TextField label="Subject" required value={subject} onChange={setSubject} maxLength={200} />
           <div>
             <p className="text-[13px] leading-5 font-medium">Placeholders</p>
             <p className="mb-2 text-[12.5px] text-foreground/50">Click one to put it into the HTML. It is filled in for each email.</p>
@@ -101,7 +108,7 @@ function Editor({ email, onSaved }: { email: AutomaticEmail; onSaved: () => Prom
               ))}
             </div>
           </div>
-          <Field label="HTML" hint="Paste a complete design or change this one. Pictures need a public https address.">
+          <Field label="HTML" required hint="Paste a complete design or change this one. Pictures need a public https address.">
             {(id) => (
               <textarea
                 id={id}
@@ -117,6 +124,7 @@ function Editor({ email, onSaved }: { email: AutomaticEmail; onSaved: () => Prom
         </div>
         <Preview emailKey={email.key} subject={draft.subject} html={draft.html} />
       </div>
+      </fieldset>
     </>
   );
 }

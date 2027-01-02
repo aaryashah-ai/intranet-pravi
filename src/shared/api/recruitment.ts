@@ -293,7 +293,7 @@ function toFeedback(f: FeedbackOut): Feedback {
 const STEPS_WITH_ROUNDS: Step[] = ["schedule_pending", "scheduled", "conducted", "feedback_pending", "feedback_submitted", "on_hold"];
 /** Here the list shows what they expect to be paid. */
 const STEPS_WITH_PAY: Step[] = ["screened", "approval_pending", "call_pending", "called", "offer_sent"];
-const mayReadRounds = (me: Me) => (["interviews.schedule", "interviews.take", "candidates.manage"] as const).some((p) => can(me, p));
+const mayReadRounds = (me: Me) => (["interviews.read", "my_interview_feedback.create", "candidates.read"] as const).some((p) => can(me, p));
 
 async function toRound(me: Me, i: InterviewOut): Promise<Round> {
   const path = `${BASE}/interviews/${i.id}`;
@@ -301,8 +301,8 @@ async function toRound(me: Me, i: InterviewOut): Promise<Round> {
   const isMine = i.panel_ids.includes(me.id);
   const feedback = isOver && i.feedback_complete ? await orElse(api.get<FeedbackOut>(`${path}/feedback/`), null) : null;
   const [skips, access] = await Promise.all([
-    !feedback && (isMine || isStaff(me) || can(me, "interviews.schedule")) ? orElse(api.get<Skip[]>(`${path}/skips/`), []) : [],
-    feedback?.confidential && can(me, "feedback.confidential")
+    !feedback && (isMine || can(me, "candidates.read") || can(me, "interviews.read")) ? orElse(api.get<Skip[]>(`${path}/skips/`), []) : [],
+    feedback?.confidential && can(me, "confidential_feedback.read")
       ? orElse(api.get<AccessOut[]>(`${path}/feedback/access/`), [])
       : [],
   ]);
@@ -337,7 +337,7 @@ function toListedRound(me: Me, i: ListedRoundOut): Round {
   const isOver = new Date(i.ends_at).getTime() <= Date.now();
   const feedback: Feedback | null =
     isOver && i.result ? { result: VERDICT_NAMES[i.result], note: "", average: null, answers: [], confidential: !!i.confidential } : null;
-  const seesSkips = i.panel_ids.includes(me.id) || isStaff(me) || can(me, "interviews.schedule");
+  const seesSkips = i.panel_ids.includes(me.id) || can(me, "candidates.read") || can(me, "interviews.read");
   return {
     ...toBooking(i),
     emails: [],
@@ -376,7 +376,7 @@ const completeList = (me: Me, byId: Map<string, Candidate>) => [
         for (const round of rounds) byId.get(round.application_id)?.rounds.push(toListedRound(me, round));
       })
     : null,
-  can(me, "pay.view")
+  can(me, "calls.read")
     ? everyPage<LatestCall & { application_id: string }>(`${BASE}/screening-calls/latest/`, {}, MANY).then((calls) => {
         for (const call of calls) {
           const candidate = byId.get(call.application_id);
@@ -393,7 +393,7 @@ const completeOne = (me: Me, c: Candidate) => [
         c.rounds = rounds;
       })
     : null,
-  can(me, "pay.view") && STEPS_WITH_PAY.includes(c.step)
+  can(me, "calls.read") && STEPS_WITH_PAY.includes(c.step)
     ? api.get<{ items: CallOut[] }>(`${BASE}/applications/${c.id}/calls/?limit=1`).then(({ items }) => addCall(c, items[0]))
     : null,
 ];
@@ -404,7 +404,7 @@ async function complete(me: Me, candidates: Candidate[], isList = true) {
   const at = (...steps: Step[]) => candidates.filter((c) => steps.includes(c.step));
   await Promise.all([
     ...(isList ? completeList(me, byId) : candidates.flatMap((c) => completeOne(me, c))),
-    can(me, "reviews.do") && at("shortlist_pending").some((c) => c.reviewerId === me.id)
+    can(me, "my_reviews.update") && at("shortlist_pending").some((c) => c.reviewerId === me.id)
       ? everyPage<{ id: string; application_id: string }>(`${BASE}/reviews/mine/`, { status: "pending" }).then((reviews) => {
           for (const review of reviews) {
             const candidate = byId.get(review.application_id);
@@ -412,7 +412,7 @@ async function complete(me: Me, candidates: Candidate[], isList = true) {
           }
         })
       : null,
-    can(me, "pay.view") && at("screening_pending").length
+    can(me, "calls.read") && at("screening_pending").length
       ? everyPage<CallOut>(`${BASE}/screening-callbacks/`, { through: "2100-01-01T00:00:00Z" }).then((calls) => {
           for (const call of calls) {
             const candidate = byId.get(call.application_id);
@@ -425,7 +425,7 @@ async function complete(me: Me, candidates: Candidate[], isList = true) {
 }
 
 async function loadJobs(me: Me, applications: ApplicationOut[]): Promise<Job[]> {
-  if (can(me, "jobs.manage")) {
+  if (can(me, "jobs.update")) {
     const jobs = await everyPage<JobOut>(`${BASE}/jobs/`);
     return eachOf(jobs, async (job) => toJob(job, await loadChannels(job.id)));
   }
@@ -502,8 +502,8 @@ interface InterviewSettingsOut {
 
 export async function loadConfig(me: Me): Promise<Config> {
   const [reviews, interviews] = await Promise.all([
-    isSuperAdmin(me) || can(me, "reviews.assign") ? api.get<ReviewSettingsOut>(`${BASE}/settings/recruitment/`) : null,
-    mayReadRounds(me) || can(me, "forms.edit") || isSuperAdmin(me) ? api.get<InterviewSettingsOut>(`${BASE}/settings/interviews/`) : null,
+    isSuperAdmin(me) || can(me, "review_assignments.create") ? api.get<ReviewSettingsOut>(`${BASE}/settings/recruitment/`) : null,
+    mayReadRounds(me) || can(me, "feedback_forms.read") || isSuperAdmin(me) ? api.get<InterviewSettingsOut>(`${BASE}/settings/interviews/`) : null,
   ]);
   return {
     ...DEFAULT_CONFIG,
@@ -736,7 +736,7 @@ export async function loadFile(me: Me, candidate: Candidate): Promise<CandidateF
   const [application, history, calls, rounds, emails, offerCalls] = await Promise.all([
     api.get<ApplicationOut>(`${path}/`),
     api.get<HistoryOut>(`${path}/history/`),
-    can(me, "pay.view") ? orElse(everyPage<CallOut>(`${path}/calls/`), []) : [],
+    can(me, "calls.read") ? orElse(everyPage<CallOut>(`${path}/calls/`), []) : [],
     isWhole(candidate.rounds) ? candidate.rounds : loadRounds(me, candidate.id),
     inOffer || (isStaff(me) && candidate.step === "rejected") ? everyPage<CandidateFile["emails"][number]>(`${path}/emails/`) : [],
     inOffer ? api.get<OfferCallOut[]>(`${path}/offer-calls/`) : [],

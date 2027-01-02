@@ -2,7 +2,8 @@
 
 import { Check, CircleAlert, Clock, FileText, Lock, MessageSquareText } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import { removeFile, saveAnswer, submitForms, uploadFile, type OwnAnswer as Answer, type OwnForms as Forms } from "@/shared/api/my-onboarding";
+import { Req } from "@/shared/ui/field";
+import { removeFile, saveAnswer, submitForms, uploadFile, type OwnAnswer as Answer, type OwnForms as Forms, ownFileUrl } from "@/shared/api/my-onboarding";
 import { addDays, formatDate, today } from "@/shared/lib/format";
 import { errorText } from "@/shared/store/app-store";
 import { FillButton } from "../practice";
@@ -13,7 +14,8 @@ export const ACCEPT = ".pdf,.jpg,.jpeg,.png";
 export const MAX_BYTES = 5 * 1024 * 1024;
 
 const isDone = (row: Answer) => !!(row.value || row.files.length || row.later_on);
-const needed = (row: Answer) => (row.kind === "file" ? "Add this document." : row.kind === "choice" ? "Choose one." : "Fill this in.");
+const needed = (row: Answer) =>
+  row.kind === "file" ? `${row.label} is required. Add a file.` : row.kind === "choice" ? `Choose one option for ${row.label.toLowerCase()}.` : `${row.label} is required.`;
 export const fileSize = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 /** The forms of a new joiner, one after the other. Every answer is saved at once, so they can stop and go on later. */
@@ -39,7 +41,7 @@ export function OwnFormsWizard({ form, onSent }: { form: Forms; onSent: () => vo
 
   const again = form.status === "sent_back";
   const names = [...new Set(answers.map((a) => a.form))];
-  const steps = [...names, "Check and send"];
+  const steps = [...names, "Check and Send"];
   const showErrors = (all: Record<string, string>) => {
     failures.current = all;
     setErrors(all);
@@ -85,7 +87,7 @@ export function OwnFormsWizard({ form, onSent }: { form: Forms; onSent: () => vo
       const row = current.find((r) => r.id === id) ?? rows.find((r) => r.id === id)!;
       if (failed[id] && failed[id] !== needed(row)) wrong[id] = failed[id];
       else if (row.is_required && !isDone(row)) wrong[id] = needed(row);
-      else if (again && row.can_change && !row.is_corrected) wrong[id] = "Please correct this.";
+      else if (again && row.can_change && !row.is_corrected) wrong[id] = `Correct ${row.label.toLowerCase()} as HR asked.`;
     }
     showErrors(wrong);
     const first = rows.find((r) => wrong[r.id]);
@@ -116,7 +118,7 @@ export function OwnFormsWizard({ form, onSent }: { form: Forms; onSent: () => vo
   };
   const send = async () => {
     if (sending) return;
-    if (!agreed) return setProblem("Tick the box to send the forms.");
+    if (!agreed) return setProblem("Tick the box above to confirm your answers, then send.");
     setSending(true);
     setProblem("");
     if (await check(answers)) {
@@ -148,7 +150,7 @@ export function OwnFormsWizard({ form, onSent }: { form: Forms; onSent: () => vo
   if (again) {
     return (
       <div ref={top}>
-        <h1>{here.length === 1 ? "One thing to correct" : `${here.length} things to correct`}</h1>
+        <h1>{here.length === 1 ? "One Thing to Correct" : `${here.length} Things to Correct`}</h1>
         <p className="lead">HR asked for {here.length === 1 ? "this change" : "these changes"}. Everything else is fine.</p>
         {fillButton ? <div className="wl-gap">{fillButton}</div> : null}
         <ul className="wl-fixes">
@@ -173,7 +175,7 @@ export function OwnFormsWizard({ form, onSent }: { form: Forms; onSent: () => vo
               {saving ? "Saving…" : touched ? "Saved" : ""}
             </span>
             <button type="button" className="wl-btn go" disabled={sending} onClick={() => void send()}>
-              Send again
+              Send Again
             </button>
           </div>
         </section>
@@ -303,7 +305,9 @@ function Questions({ rows, props }: { rows: Answer[]; props: (row: Answer) => Qu
   );
 }
 
-const optional = (row: Answer) => (row.is_required ? null : <em> (optional)</em>);
+const required = (row: Answer) => (row.is_required ? <Req /> : null);
+/** The youngest anybody may be, as the backend checks it. */
+const LATEST_BIRTH = () => `${Number(today().slice(0, 4)) - 15}${today().slice(4)}`;
 const PHONE = { inputMode: "tel", type: "tel" } as const;
 const AUTOFILL: Record<string, string> = { name: "name", phone: "tel", date_of_birth: "bday", address: "street-address" };
 
@@ -328,7 +332,7 @@ function Question({ row, error, change }: QuestionProps) {
         <fieldset aria-describedby={error ? `${id}-e` : undefined}>
           <legend>
             {row.label}
-            {optional(row)}
+            {required(row)}
           </legend>
           <div className="wl-chips">
             {row.choices.map((choice) => (
@@ -351,7 +355,7 @@ function Question({ row, error, change }: QuestionProps) {
         <>
           <label htmlFor={id}>
             {row.label}
-            {optional(row)}
+            {required(row)}
           </label>
           {row.kind === "long_text" ? (
             <textarea {...shared} rows={3} maxLength={2000} onChange={(event) => setValue(event.target.value)} />
@@ -360,7 +364,7 @@ function Question({ row, error, change }: QuestionProps) {
               {...shared}
               {...(row.kind === "phone" ? PHONE : { type: row.kind === "date" ? "date" : "text" })}
               maxLength={200}
-              max={row.kind === "date" && row.fills ? today() : undefined}
+              max={row.kind !== "date" || !row.fills ? undefined : row.fills === "date_of_birth" ? LATEST_BIRTH() : today()}
               onChange={(event) => setValue(event.target.value)}
             />
           )}
@@ -389,12 +393,12 @@ function DocumentRow({ row, error, change, setError }: QuestionProps) {
 
   const add = async (list: FileList | null) => {
     for (const picked of Array.from(list ?? []).slice(0, Math.max(room, 1))) {
-      if (!/\.(pdf|jpe?g|png)$/i.test(picked.name)) return setError("Use a PDF, JPG or PNG file.");
+      if (!/\.(pdf|jpe?g|png)$/i.test(picked.name)) return setError("This file type is not accepted. Add a PDF, JPG or PNG file.");
       setBusy(picked.name);
       const file = await shrink(picked);
       if (file.size > MAX_BYTES) {
         setBusy("");
-        return setError("This file is larger than 5 MB.");
+        return setError("This file is larger than 5 MB. Add a smaller one.");
       }
       const worked = await change(row.id, () => uploadFile(row.id, file));
       setBusy("");
@@ -425,7 +429,7 @@ function DocumentRow({ row, error, change, setError }: QuestionProps) {
       <div>
         <b>
           {row.label}
-          {optional(row)}
+          {required(row)}
         </b>
         {row.help || row.max_files > 1 ? (
           <small>{[row.help, row.max_files > 1 ? `Up to ${row.max_files} files` : ""].filter(Boolean).join(". ")}</small>
@@ -441,12 +445,12 @@ function DocumentRow({ row, error, change, setError }: QuestionProps) {
               if (later && row.later_on) void change(row.id, () => saveAnswer(row.id, { later_on: null }));
             }}
           >
-            {later ? "I have it now" : "I will have it later"}
+            {later ? "I Have It Now" : "I Will Have It Later"}
           </button>
         ) : null}
         {room > 0 && !isLater ? (
           <button type="button" className="wl-btn s" disabled={!!busy} aria-label={`Choose a file for ${row.label}`} onClick={() => picker.current?.click()}>
-            {row.files.length ? "Add file" : "Choose file"}
+            {row.files.length ? "Add File" : "Choose File"}
           </button>
         ) : null}
         <input
@@ -466,6 +470,12 @@ function DocumentRow({ row, error, change, setError }: QuestionProps) {
         <p className="file" key={file.id}>
           <span>{file.file_name}</span>
           <em>{fileSize(file.size_bytes)}</em>
+          <a className="wl-link" href={ownFileUrl(file.id)} target="_blank" rel="noreferrer" aria-label={`View ${file.file_name}`}>
+            View
+          </a>
+          <a className="wl-link" href={`${ownFileUrl(file.id)}?download=true`} aria-label={`Download ${file.file_name}`}>
+            Download
+          </a>
           <button type="button" className="wl-link" aria-label={`Remove ${file.file_name}`} onClick={() => void change(row.id, () => removeFile(row.id, file.id))}>
             Remove
           </button>

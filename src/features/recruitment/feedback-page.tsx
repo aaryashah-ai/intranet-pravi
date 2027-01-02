@@ -66,7 +66,7 @@ function ConfirmFirst({ candidate, round }: { candidate: Candidate; round: Round
       <Link href={candidateHref(candidate)} className="pv-back">
         ← {candidate.name}
       </Link>
-      <h1>Did the interview take place?</h1>
+      <h1>Did the Interview Take Place?</h1>
       <p className="mt-2 mb-5 text-[14px] text-foreground/60">
         {candidate.name}, round {round.number}, {formatMoment(round.startsAt)}
       </p>

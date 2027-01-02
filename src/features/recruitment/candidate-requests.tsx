@@ -14,8 +14,8 @@ import { DecideSkipDialog } from "./dialogs/reason-dialogs";
 /** Requests about this candidate to skip feedback, or to read confidential feedback. Shown only while there are any. */
 export function CandidateRequests({ candidate: { id, jobId } }: { candidate: Candidate }) {
   const { data, me, run, reloadCandidate, openDialog } = useApp();
-  const skips = can(me, "interviews.schedule") || isSuperAdmin(me) ? skipRequests(data, jobId).filter((x) => x.candidate.id === id) : [];
-  const access = can(me, "feedback.confidential") ? accessRequests(data, jobId).filter((x) => x.candidate.id === id) : [];
+  const skips = can(me, "interviews.read") || isSuperAdmin(me) ? skipRequests(data, jobId).filter((x) => x.candidate.id === id) : [];
+  const access = can(me, "confidential_feedback.update") ? accessRequests(data, jobId).filter((x) => x.candidate.id === id) : [];
   if (!skips.length && !access.length) return null;
 
   const decideAccess = ({ candidate, round }: CandidateRound, who: string, allow: boolean) =>
@@ -32,7 +32,7 @@ export function CandidateRequests({ candidate: { id, jobId } }: { candidate: Can
       {skips.map(({ candidate, round }) => (
         <RequestRow
           key={`skip-${round.id}`}
-          title={`${namesOf(round.interviewerIds)} asked to skip feedback on round ${round.number}`}
+          title={`${namesOf(round.interviewerIds)} Asked to Skip Feedback on Round ${round.number}`}
           detail={round.skip?.reason}
         >
           {isSuperAdmin(me) && !isMyRound(round, me) ? (
@@ -54,7 +54,7 @@ export function CandidateRequests({ candidate: { id, jobId } }: { candidate: Can
         return (
           <RequestRow
             key={`access-${round.id}-${who}`}
-            title={`${nameOf(who)} asks to read the feedback on round ${round.number}`}
+            title={`${nameOf(who)} Asks to Read the Feedback on Round ${round.number}`}
             detail={`Interviewed by ${namesOf(round.interviewerIds)}`}
           >
             <Button variant="primary" onClick={() => decideAccess(item, who, true)}>

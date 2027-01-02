@@ -34,6 +34,7 @@ export function OtherRoleDialog({ candidate }: { candidate: Candidate }) {
       ) : others.length ? (
         <DialogForm submitLabel="Shortlist for This Role" error={error} busy={busy} onSubmit={save}>
           <SelectField
+            required
             label={`Role for ${candidate.name}`}
             value={jobId}
             onChange={setJobId}

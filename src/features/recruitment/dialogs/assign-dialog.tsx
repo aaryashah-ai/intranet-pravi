@@ -58,7 +58,7 @@ export function AssignDialog({ candidates }: AssignProps) {
     <Dialog title={candidates[0].reviewerId ? "Change Reviewer" : "Assign Reviewer"} note={one ? one.name : plural(candidates.length, "candidate")}>
       {options.length ? (
         <DialogForm submitLabel="Assign" error={error} busy={busy} onSubmit={save}>
-          <PersonField label="Reviewer" value={reviewer} onChange={setReviewer} people={options} />
+          <PersonField label="Reviewer" required value={reviewer} onChange={setReviewer} people={options} />
           <MoveNote candidates={candidates} />
         </DialogForm>
       ) : (

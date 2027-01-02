@@ -14,8 +14,16 @@ export const inputClass = (invalid = false) =>
 
 export const textareaClass = cn(inputClass(), "h-auto py-2 leading-5");
 
+/** The mark of a field that cannot be left empty. Screen readers hear it from the field itself. */
+export const Req = () => (
+  <span aria-hidden className="ml-0.5 text-(--st-danger)">
+    *
+  </span>
+);
+
 interface FieldProps {
   label: string;
+  required?: boolean;
   hint?: string;
   error?: string;
   /** Gets the id to put on the control. */
@@ -23,12 +31,13 @@ interface FieldProps {
 }
 
 /** Label above a control. */
-export function Field({ label, hint, error, children }: FieldProps) {
+export function Field({ label, hint, error, required, children }: FieldProps) {
   const id = useId();
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={id} className="text-[13px] leading-5 font-medium">
         {label}
+        {required ? <Req /> : null}
       </label>
       {children(id)}
       {error ? <p className="pv-err">{error}</p> : null}
@@ -46,15 +55,16 @@ interface TextFieldProps extends Omit<ComponentProps<"input">, "onChange" | "val
   error?: string;
 }
 
-export function TextField({ label, value, onChange, format, error, ...props }: TextFieldProps) {
+export function TextField({ label, value, onChange, format, error, required, ...props }: TextFieldProps) {
   return (
-    <Field label={label} error={error}>
+    <Field label={label} error={error} required={required}>
       {(id) => (
         <input
           id={id}
           className={inputClass()}
           value={value}
           aria-invalid={error ? true : undefined}
+          aria-required={required}
           onChange={(e) => onChange(format ? format(e) : e.target.value)}
           {...props}
         />
@@ -69,14 +79,16 @@ interface TextAreaFieldProps {
   onChange: (value: string) => void;
   rows?: number;
   placeholder?: string;
+  required?: boolean;
 }
 
-export function TextAreaField({ label, value, onChange, rows = 3, placeholder }: TextAreaFieldProps) {
+export function TextAreaField({ label, value, onChange, rows = 3, placeholder, required }: TextAreaFieldProps) {
   return (
-    <Field label={label}>
+    <Field label={label} required={required}>
       {(id) => (
         <textarea
           id={id}
+          aria-required={required}
           rows={rows}
           placeholder={placeholder}
           className={textareaClass}

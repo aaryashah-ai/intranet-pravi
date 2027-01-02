@@ -53,7 +53,7 @@ export function StartDialog({ applicationId, name, onStarted }: StartDialogProps
   const { value: setup, error, reload } = useLoaded(`onboarding-${applicationId ?? "new"}`, () => loadOnboardingSetup(applicationId));
   const forms = useLoaded("onboarding-forms", loadForms);
   const [editing, setEditing] = useState<Editing>(null);
-  const start = name ? `Start onboarding: ${name}` : "Add a new joiner";
+  const start = name ? `Start Onboarding: ${name}` : "Add a New Joiner";
   return (
     <Dialog
       title={editing ? `${editing === "new" ? "New Form" : "Edit Form"} for ${name ?? "this person"}` : start}
@@ -112,14 +112,15 @@ function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, o
     if (!known && !(name.trim() && title.trim())) return setError("Fill in the name and the job title.");
     if (!email.trim()) return setError("Enter the private email.");
     if (!address.trim() || taken) return setError(taken || "Enter the company email.");
-    if (plan.joiningOn && !isDay(plan.joiningOn)) return setError("Enter the joining date as dd/mm/yyyy.");
+    if (!plan.joiningOn) return setError("Choose the joining date.");
+    if (!isDay(plan.joiningOn)) return setError("Enter the joining date as dd/mm/yyyy.");
     if (!isDay(dueDay(plan)) || dueDay(plan) < today()) return setError("Choose until when the forms are needed.");
     if (!chosen.length) return setError("Add at least one form.");
     let result: JoinerResult;
     void submit(async () => {
       result = await startJoiner({
         ...planValues(plan),
-        joining_on: plan.joiningOn || null,
+        joining_on: plan.joiningOn,
         application_id: applicationId ?? null,
         contact_email: email.trim(),
         company_name: address.trim(),
@@ -130,7 +131,7 @@ function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, o
       await onStarted();
     }, setup.practice ? undefined : "Onboarding started").then((saved) => {
       if (saved && result.would.length)
-        openDialog(<WouldDialog title={`Onboarding of ${result.joiner.full_name} started`} would={result.would} joinerId={result.joiner.id} />);
+        openDialog(<WouldDialog title={`Onboarding of ${result.joiner.full_name} Started`} would={result.would} joinerId={result.joiner.id} />);
     });
   };
   const fill = () => {
@@ -152,7 +153,7 @@ function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, o
       <FormEditor
         form={isNew ? undefined : editing}
         tick={isNew ? { label: "Save as a Template Too", checked: false } : undefined}
-        saveLabel={isNew ? "Add form" : "Save changes"}
+        saveLabel={isNew ? "Add Form" : "Save Changes"}
         onCancel={() => onEdit(null)}
         onSave={async ({ ticked, ...values }) => {
           const others = isNew ? chosen : chosen.filter((form) => form.key !== editing.key);
@@ -178,11 +179,11 @@ function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, o
         <div>
           {known ? null : (
             <div className={TWO_COLUMNS} onBlur={() => void suggest(name)}>
-              <TextField label="Full Name" value={name} onChange={setName} maxLength={200} />
-              <TextField label="Job Title" value={title} onChange={setTitle} maxLength={200} />
+              <TextField label="Full Name" required value={name} onChange={setName} maxLength={200} />
+              <TextField label="Job Title" required value={title} onChange={setTitle} maxLength={200} />
             </div>
           )}
-          <TextField label="Private Email (for Sign-In Details)" type="email" value={email} onChange={setEmail} maxLength={254} />
+          <TextField label="Private Email (for Sign-In Details)" required type="email" value={email} onChange={setEmail} maxLength={254} />
           <AddressField value={address} onChange={setAddress} domain={setup.company_domain} error={taken} />
           <label className="jn-hand">
             <input type="checkbox" checked={google} onChange={(event) => setGoogle(event.target.checked)} />
@@ -195,7 +196,7 @@ function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, o
           <PlanFields plan={plan} onChange={setPlan} teams={setup.teams} departmentId={job?.departmentId} />
         </div>
         <section aria-labelledby="forms-to-fill">
-          <h3 id="forms-to-fill">Forms to fill in</h3>
+          <h3 id="forms-to-fill">Forms to Fill In</h3>
           {chosen.length ? (
             <ul>
               {chosen.map((form) => (
@@ -227,9 +228,9 @@ function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, o
             ]}
           >
             <Plus className="size-4" />
-            Add a form
+            Add a Form
           </MenuButton>
-          <DateField label="Needed By" value={dueDay(plan)} onChange={(dueOn) => setPlan({ ...plan, dueOn })} min={today()} />
+          <DateField label="Needed By" required value={dueDay(plan)} onChange={(dueOn) => setPlan({ ...plan, dueOn })} min={today()} />
         </section>
       </div>
     </DialogForm>
@@ -261,7 +262,7 @@ export function useAddressCheck(value: string, applicationId?: string | null, ow
 
 export function AddressField({ value, onChange, domain, error }: { value: string; onChange: (value: string) => void; domain: string; error: string }) {
   return (
-    <Field label="Company Email" error={error || undefined}>
+    <Field label="Company Email" required error={error || undefined}>
       {(id) => (
         <div className="jn-mail">
           <input id={id} className={inputClass(!!error)} value={value} maxLength={64} spellCheck={false} autoComplete="off" onChange={(event) => onChange(event.target.value)} />

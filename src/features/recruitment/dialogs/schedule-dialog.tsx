@@ -50,8 +50,8 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
   const provider = moving?.provider ?? data.interviewers.find((p) => p.id === firstId)?.provider;
 
   // only people who manage leave can see who is away
-  const { value: away } = useLoaded(can(me, "leave.requests") ? date : "", async () =>
-    can(me, "leave.requests") && date ? (await loadCalendar(date, date)).leaves : [],
+  const { value: away } = useLoaded(can(me, "leave_requests.read") ? date : "", async () =>
+    can(me, "leave_requests.read") && date ? (await loadCalendar(date, date)).leaves : [],
   );
   const onLeave = panel.filter((id) => away?.some((l) => l.employee_id === id && l.status === "approved"));
 
@@ -83,12 +83,13 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
         <div className={TWO_COLUMNS}>
           <PersonField
             label="Interviewer"
+            required
             value={firstId}
             people={interviewers.filter((id) => id !== secondId)}
             onChange={setFirstId}
           />
           <PersonField
-            label="Second Interviewer (Optional)"
+            label="Second Interviewer"
             value={secondId}
             nobody="None"
             people={interviewers.filter((id) => id !== firstId)}
@@ -96,9 +97,9 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
           />
         </div>
         <div className={TWO_COLUMNS}>
-          <TextField label="Date" type="date" min={today()} value={date} onChange={setDate} />
-          <TextField label="Time (IST)" type="time" value={time} onChange={setTime} />
-          <SelectField label="Duration" value={minutes} options={DURATIONS} onChange={setMinutes} />
+          <TextField label="Date" required type="date" min={today()} value={date} onChange={setDate} />
+          <TextField label="Time (IST)" required type="time" value={time} onChange={setTime} />
+          <SelectField label="Duration" required value={minutes} options={DURATIONS} onChange={setMinutes} />
         </div>
         <label className="flex cursor-pointer items-start gap-3 rounded-[12px] border px-3.5 py-2.5 text-[14px]">
           <span className="mt-px">
@@ -123,7 +124,7 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
             candidate, the interviewers and HR get an email, and it is put in their calendars.
           </p>
         ) : null}
-        {moving ? <TextAreaField label="Reason for Change" rows={2} value={reason} onChange={setReason} /> : null}
+        {moving ? <TextAreaField label="Reason for Change" required rows={2} value={reason} onChange={setReason} /> : null}
       </DialogForm>
     </Dialog>
   );

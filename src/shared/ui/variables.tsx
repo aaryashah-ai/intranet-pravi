@@ -220,7 +220,7 @@ function VariablePanel({ anchor, bySlash, search, found, own, at, onSearch, onKe
         <section>
           <h4>
             <Sparkles aria-hidden="true" />
-            Filled in for you
+            Filled in for You
           </h4>
           {found.map(tag)}
         </section>
@@ -229,7 +229,7 @@ function VariablePanel({ anchor, bySlash, search, found, own, at, onSearch, onKe
         <section>
           <h4>
             <Plus aria-hidden="true" />
-            Your own
+            Your Own
           </h4>
           {tag(own)}
           <p>You fill this in when you send the email.</p>

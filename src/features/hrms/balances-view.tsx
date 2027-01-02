@@ -33,12 +33,12 @@ const KINDS: Record<LedgerEntry["kind"], string> = {
 const MOST_DAYS = 60;
 
 /** The first three are ordinary leave. */
-const COLUMNS = ["Leaves left", "Pending", "Taken", "Unpaid"];
+const COLUMNS = ["Leaves Left", "Pending", "Taken", "Unpaid"];
 
 /** Everyone's balance. HR and super admins add and remove days here, and a name opens every change behind it. */
 export function BalancesView() {
   const { me, openDialog } = useApp();
-  const mayChange = can(me, "leave.manage");
+  const mayChange = can(me, "leave_balances.update");
   const [query, setQuery] = useState("");
   const { value, error, reload } = useLoaded("balances", loadBalances);
   if (!value) return <LoadState error={error} onRetry={reload} />;
@@ -68,10 +68,10 @@ export function BalancesView() {
                 ))}
                 {types.map((type) => (
                   <th key={type.leave_type_id} scope="col" className="num">
-                    {type.name} left
+                    {type.name} Left
                   </th>
                 ))}
-                {manage ? <th scope="col" className="lb-head">Change leaves</th> : null}
+                {manage ? <th scope="col" className="lb-head">Change Leaves</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -108,7 +108,7 @@ export function BalancesView() {
                           <Button
                             key={way}
                             data-way={way}
-                            title={`${short} leaves`}
+                            title={`${short} Leaves`}
                             aria-label={`${short} leaves of ${r.employee_name}`}
                             onClick={() => openDialog(<CorrectionDialog id={r.employee_id} balance={r} startWith={way} onSaved={reload} />)}
                           >
@@ -134,7 +134,7 @@ export function BalancesView() {
 export function PersonBalance({ id }: { id: string }) {
   const { me, openDialog, run } = useApp();
   // only super admins change their own balance, and nobody credits their own birthday
-  const mayCreditDay = can(me, "leave.manage") && id !== me.id;
+  const mayCreditDay = can(me, "leave_balances.update") && id !== me.id;
   const mayChange = mayCreditDay || (id === me.id && isSuperAdmin(me));
   const { value, error, reload } = useLoaded(id, async () => {
     const [balance, entries] = await Promise.all([loadBalance(id), loadLedger(id)]);
@@ -154,15 +154,15 @@ export function PersonBalance({ id }: { id: string }) {
   return (
     <div className="max-w-[640px]">
       <Link href="/leave/config/balances" className="pv-back">
-        ← All balances
+        ← All Balances
       </Link>
       <h2 className="mt-3 mb-4 text-[18px] font-semibold">{nameOf(id)}</h2>
       <Balance balance={balance} />
       <Panel
-        title="Every change"
-        description={id === me.id && can(me, "leave.manage") && !mayChange ? "Someone else in HR adds or removes your days." : undefined}
+        title="Every Change"
+        description={id === me.id && can(me, "leave_balances.update") && !mayChange ? "Someone else in HR adds or removes your days." : undefined}
         action={
-          manage ? <Button onClick={() => openDialog(<CorrectionDialog id={id} balance={balance} onSaved={reload} />)}>Credit or remove days</Button> : null
+          manage ? <Button onClick={() => openDialog(<CorrectionDialog id={id} balance={balance} onSaved={reload} />)}>Credit or Remove Days</Button> : null
         }
       >
         {entries.length ? (
@@ -189,10 +189,10 @@ export function PersonBalance({ id }: { id: string }) {
       </Panel>
       {special.length ? (
         <div className="mt-8">
-          <Panel title="Birthday and wedding anniversary" description="Credited by themselves when they are still to come. They do not use the balance.">
+          <Panel title="Birthday and Wedding Anniversary" description="Credited by themselves when they are still to come. They do not use the balance.">
             {special.map(([kind, leave]) => (
               <PanelRow key={kind} label={SPECIAL_DAYS[kind]} description={aboutDay(leave)}>
-                {mayCreditDay && leave.status === "not_credited" ? <Button onClick={() => credit(kind)}>Credit the day</Button> : null}
+                {mayCreditDay && leave.status === "not_credited" ? <Button onClick={() => credit(kind)}>Credit the Day</Button> : null}
               </PanelRow>
             ))}
           </Panel>
@@ -218,8 +218,8 @@ function aboutDay({ status, day }: SpecialLeave) {
 }
 
 const WAYS = [
-  { value: "add", label: "Credit days", short: "Credit", icon: Plus },
-  { value: "remove", label: "Remove days", short: "Remove", icon: Minus },
+  { value: "add", label: "Credit Days", short: "Credit", icon: Plus },
+  { value: "remove", label: "Remove Days", short: "Remove", icon: Minus },
 ];
 
 interface CorrectionDialogProps {
@@ -249,8 +249,8 @@ function CorrectionDialog({ id, balance, startWith = "add", onSaved }: Correctio
     }, way === "add" ? "Days credited" : "Days removed");
   };
   return (
-    <Dialog title={`Change ${nameOf(id)}'s days`} note="This stays in the list of changes. To undo it, add the opposite.">
-      <DialogForm submitLabel={way === "add" ? "Credit days" : "Remove days"} error={error} busy={busy} onSubmit={save}>
+    <Dialog title={`Change ${nameOf(id)}'s Days`} note="This stays in the list of changes. To undo it, add the opposite.">
+      <DialogForm submitLabel={way === "add" ? "Credit Days" : "Remove Days"} error={error} busy={busy} onSubmit={save}>
         <div>
           <PillGroup label="What to do" value={way} options={WAYS} onChange={setWay} />
         </div>
@@ -262,12 +262,12 @@ function CorrectionDialog({ id, balance, startWith = "add", onSaved }: Correctio
             onChange={setType}
           />
         ) : null}
-        <TextField label="How many days" type="number" step={0.5} value={days} onChange={setDays} />
+        <TextField label="How many days" required type="number" step={0.5} value={days} onChange={setDays} />
         <p aria-live="polite" className={cn("-mt-1 text-[13px]", MUTED)}>
           Leaves left: {formatNumber(left)}
           {change ? <b className="font-semibold text-foreground"> → {formatNumber(left + change)}</b> : null}
         </p>
-        <TextField label="Why?" placeholder="For example: opening balance" value={note} onChange={setNote} />
+        <TextField label="Why?" required placeholder="For example: opening balance" value={note} onChange={setNote} />
       </DialogForm>
     </Dialog>
   );

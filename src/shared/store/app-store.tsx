@@ -329,9 +329,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setPanelOpen(false);
     setDialog(
       <ConfirmDialog
-        title="Leave without saving?"
+        title="Leave Without Saving?"
         note="Your changes on this page will be lost."
-        confirmLabel="Leave page"
+        confirmLabel="Leave Page"
         cancelLabel="Stay on this page"
         onConfirm={() => {
           unsaved.current = false;
@@ -386,7 +386,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       showToast(`${news.length} new notifications`, {
         kind: "news",
         detail: first.title,
-        action: { label: "See all", onClick: () => setPanelOpen(true) },
+        action: { label: "See All", onClick: () => setPanelOpen(true) },
       });
     }
   }, [notifications, inbox, session, openNotification]);

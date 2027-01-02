@@ -598,3 +598,85 @@ main .pp-table .pp-group th {
   border-style: dashed;
   box-shadow: none;
 }
+
+/* See, Add, Change and Remove for every area */
+.pp-grid {
+  display: grid;
+  gap: 18px;
+}
+.pp-grid table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 14px;
+}
+.pp-grid th,
+.pp-grid td {
+  height: 42px;
+  text-align: center;
+  border-bottom: 1px solid var(--rule);
+}
+.pp-grid th:first-child {
+  width: 40%;
+  padding-right: 10px;
+  text-align: left;
+  font-weight: 500;
+}
+.pp-grid thead th,
+.pp-grid thead th:first-child {
+  height: 36px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--soft);
+}
+.pp-grid thead th:first-child {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.pp-grid th button {
+  width: 100%;
+  text-align: inherit;
+  cursor: pointer;
+}
+.pp-grid th button:hover {
+  color: var(--blue);
+}
+.pp-grid td > span {
+  color: #b9bcc4;
+}
+.pp-grid [role="checkbox"] {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  color: transparent;
+  background: #fff;
+  border: 1.5px solid #b9bcc4;
+  border-radius: 5px !important;
+  cursor: pointer;
+}
+.pp-grid [role="checkbox"] svg {
+  width: 13px;
+  height: 13px;
+}
+.pp-grid [role="checkbox"][aria-checked="true"] {
+  color: #fff;
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.pp-grid [role="checkbox"][aria-disabled] {
+  cursor: default;
+}
+.pp-grid [role="checkbox"][data-included] {
+  color: #6a6e79;
+  background: #e6e6e4;
+  border-color: #e6e6e4;
+}
+.pp-grid button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.pp-grid tbody th {
+  background: none;
+}

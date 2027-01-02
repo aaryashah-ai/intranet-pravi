@@ -12,9 +12,9 @@ import { TextAreaField, TextField } from "@/shared/ui/field";
 import { SelectField } from "@/shared/ui/select";
 
 const KINDS: Record<QuestionKind, { name: string; icon: typeof Pencil }> = {
-  text: { name: "Short text", icon: Type },
-  long_text: { name: "Long text", icon: AlignLeft },
-  phone: { name: "Phone number", icon: Phone },
+  text: { name: "Short Text", icon: Type },
+  long_text: { name: "Long Text", icon: AlignLeft },
+  phone: { name: "Phone Number", icon: Phone },
   date: { name: "Date", icon: CalendarDays },
   choice: { name: "One of several choices", icon: ListChecks },
   file: { name: "File", icon: FileUp },
@@ -212,11 +212,11 @@ export function FormEditor({ form, tick, saveLabel, onCancel, onSave }: FormEdit
           <div className="jn-add">
             <button type="button" onClick={() => add("text")}>
               <Plus aria-hidden />
-              Add a question
+              Add a Question
             </button>
             <button type="button" onClick={() => add("file")}>
               <FileUp aria-hidden />
-              Add a file
+              Add a File
             </button>
           </div>
         )}
@@ -262,7 +262,7 @@ function QuestionPanel({ question, onCancel, onDone }: QuestionPanelProps) {
   return (
     <div className="jn-question" role="group" aria-label={isNew ? (isFile ? "New file" : "New question") : `Edit ${question.label}`}>
       <div className={TWO_COLUMNS}>
-        <TextField label={isFile ? "Document" : "Question"} value={values.label} onChange={(text) => set({ label: text })} maxLength={120} autoFocus />
+        <TextField required label={isFile ? "Document" : "Question"} value={values.label} onChange={(text) => set({ label: text })} maxLength={120} autoFocus />
         {isFile ? (
           <SelectField
             label="Files"
@@ -279,10 +279,10 @@ function QuestionPanel({ question, onCancel, onDone }: QuestionPanelProps) {
           />
         ) : null}
         <div className={isFile || isNew ? "sm:col-span-2" : undefined}>
-          <TextField label="Help text (optional)" value={values.help} onChange={(help) => set({ help })} maxLength={200} />
+          <TextField label="Help text" value={values.help} onChange={(help) => set({ help })} maxLength={200} />
         </div>
       </div>
-      {kind === "choice" && !isBloodGroup ? <TextAreaField label="Choices, one on each line" value={choices} onChange={setChoices} rows={4} /> : null}
+      {kind === "choice" && !isBloodGroup ? <TextAreaField label="Choices, one on each line" required value={choices} onChange={setChoices} rows={4} /> : null}
       <p role="alert" className="text-[13px] text-(--st-danger) empty:hidden">
         {error}
       </p>

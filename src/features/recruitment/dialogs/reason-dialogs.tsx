@@ -49,7 +49,7 @@ export function ReasonDialog({
   return (
     <Dialog title={title} note={note}>
       <DialogForm submitLabel={submitLabel} destructive={destructive} error={error} busy={busy} onSubmit={save}>
-        <TextAreaField label={optional ? `${label} (Optional)` : label} placeholder={placeholder} value={reason} onChange={setReason} />
+        <TextAreaField label={label} required={!optional} placeholder={placeholder} value={reason} onChange={setReason} />
       </DialogForm>
     </Dialog>
   );

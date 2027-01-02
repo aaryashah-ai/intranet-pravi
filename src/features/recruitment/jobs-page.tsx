@@ -14,7 +14,7 @@ import { JobRows } from "./job-rows";
 export function JobsPage() {
   const { data, me, openDialog } = useApp();
   const [showClosed, setShowClosed] = useState(false);
-  const mayPost = can(me, "jobs.manage");
+  const mayPost = can(me, "jobs.create");
   const all = jobFamilies(data.jobs);
   const open = all.filter((f) => f.versions.some((job) => job.status !== "closed"));
   const closed = all.length - open.length;

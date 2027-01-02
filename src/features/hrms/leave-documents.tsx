@@ -85,7 +85,7 @@ export function DocumentPicker({ files, onChange, onProblem, atOnce }: DocumentP
   };
   return (
     <fieldset aria-describedby={id}>
-      <legend className="text-[13px] leading-5 font-medium">Documents (optional)</legend>
+      <legend className="text-[13px] leading-5 font-medium">Documents</legend>
       <p id={id} className={cn("mb-2 text-[12.5px]", MUTED)}>
         For example a medical certificate. PDF, JPG or PNG, up to {MAX_MB} MB each.{" "}
         {atOnce ? "Only HR can open them." : "Only your manager and HR can open them."}

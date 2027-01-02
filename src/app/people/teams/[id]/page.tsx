@@ -8,7 +8,7 @@ import { can } from "@/shared/lib/access";
 export default function Page({ params }: PageProps<"/people/teams/[id]">) {
   const { id } = use(params);
   return (
-    <AccessGate allow={(me) => can(me, "departments.manage")} otherwise="/">
+    <AccessGate allow={(me) => can(me, "departments.read")} otherwise="/">
       <TeamPage key={id} id={id} />
     </AccessGate>
   );

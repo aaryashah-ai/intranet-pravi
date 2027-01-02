@@ -38,7 +38,7 @@ export function TeamTree({ people, hasManager, onChooseManager }: TeamTreeProps)
                       <b>No manager yet</b>
                       {onChooseManager ? (
                         <Button className="mt-1.5" onClick={onChooseManager}>
-                          Choose a manager
+                          Choose a Manager
                         </Button>
                       ) : null}
                     </span>
@@ -64,7 +64,7 @@ function Card({ person }: { person: TreePerson }) {
   return (
     <div className="card" data-level={level ? person.level : undefined} data-you={you || undefined} {...withInitials(person.name)}>
       <span>
-        {can(me, "people.manage") ? <Link href={`/people/${person.user_id}`}>{person.name}</Link> : <b>{person.name}</b>}
+        {can(me, "people.read") ? <Link href={`/people/${person.user_id}`}>{person.name}</Link> : <b>{person.name}</b>}
         {person.job_title === level ? null : <small>{person.job_title}</small>}
         {level ? <em>{level}</em> : null}
         {person.reports_to ? <small>Reports to {person.reports_to}</small> : null}

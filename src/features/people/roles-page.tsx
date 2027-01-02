@@ -17,10 +17,10 @@ export function RolesPage() {
   return (
     <>
       <PageHeader title="Roles" note="Roles decide what people can see and do. Everyone can use their own profile and leave.">
-        <Button onClick={() => router.push("/people/new")}>Create a user</Button>
+        <Button onClick={() => router.push("/people/new")}>Create a User</Button>
         <Button variant="primary" onClick={() => router.push("/people/roles/new")}>
           <Plus className="size-4" />
-          Create a role
+          Create a Role
         </Button>
       </PageHeader>
       {!value ? (
@@ -31,7 +31,7 @@ export function RolesPage() {
             <thead>
               <tr>
                 <th scope="col">Role</th>
-                <th scope="col" className="c-note">What it is for</th>
+                <th scope="col" className="c-note">What It Is For</th>
                 <th scope="col" className="c-count">People</th>
                 <th scope="col" className="c-edit">
                   <span className="sr-only">Change</span>

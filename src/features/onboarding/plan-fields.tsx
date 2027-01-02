@@ -46,10 +46,11 @@ export const planValues = (plan: Plan): OnboardingPlan => ({
 const ROLES: AccountRole[] = ["employee", "hr", "admin", "super_admin"];
 
 /** The access they get after HR has verified the forms. */
-export function RoleField({ role, onChange }: { role: AccountRole; onChange: (role: AccountRole) => void }) {
+export function RoleField({ role, onChange, required }: { role: AccountRole; onChange: (role: AccountRole) => void; required?: boolean }) {
   const { me } = useApp();
   return (
     <SelectField
+      required={required}
       label="Role"
       value={role}
       onChange={(value) => onChange(value as AccountRole)}
@@ -75,8 +76,8 @@ export function PlanFields({ plan, onChange, teams, departmentId }: PlanFieldsPr
   const people = [...data.people].sort((a, b) => a.name.localeCompare(b.name)).map((p) => p.id);
   return (
     <div className={TWO_COLUMNS}>
-      <DateField label="Joining Date" value={plan.joiningOn} onChange={(joiningOn) => set({ joiningOn })} min={today()} optional />
-      <RoleField role={plan.role} onChange={(role) => set({ role })} />
+      <DateField label="Joining Date" value={plan.joiningOn} onChange={(joiningOn) => set({ joiningOn })} min={today()} required />
+      <RoleField required role={plan.role} onChange={(role) => set({ role })} />
       <SelectField
         label="Team"
         value={plan.teamId}

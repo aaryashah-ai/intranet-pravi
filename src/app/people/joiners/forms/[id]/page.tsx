@@ -9,7 +9,7 @@ export default function Page({ params, searchParams }: PageProps<"/people/joiner
   const { id } = use(params);
   const { copy } = use(searchParams);
   return (
-    <AccessGate allow={(me) => can(me, "onboarding.manage")}>
+    <AccessGate allow={(me) => can(me, "onboarding_forms.read")}>
       <FormTemplatePage key={id} id={id} copyOf={typeof copy === "string" ? copy : undefined} />
     </AccessGate>
   );

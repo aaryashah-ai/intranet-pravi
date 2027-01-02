@@ -23,7 +23,7 @@ export function JobFormsPage({ jobId }: { jobId: string }) {
   const { data, me } = useApp();
   const router = useRouter();
   const job = data.jobs.find((j) => j.id === jobId);
-  const allowed = !!job && can(me, "forms.edit");
+  const allowed = !!job && can(me, "feedback_forms.update");
   useEffect(() => {
     if (!allowed) router.replace(job ? jobHref(jobId) : "/recruitment/jobs");
   }, [allowed, job, jobId, router]);
@@ -80,7 +80,7 @@ function Editor({ jobId, loaded }: { jobId: string; loaded: JobRoundForm[] }) {
   const reset = () =>
     openDialog(
       <ConfirmDialog
-        title={`Use the standard form for round ${at + 1}?`}
+        title={`Use the Standard Form for Round ${at + 1}?`}
         note="The questions written for this job are removed. Interviews that are already booked keep theirs."
         confirmLabel="Use Standard Form"
         onConfirm={() =>

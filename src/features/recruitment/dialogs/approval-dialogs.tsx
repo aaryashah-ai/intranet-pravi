@@ -39,7 +39,7 @@ export function ApprovalDialog({ people }: { people: Candidate[] }) {
     <Dialog title={asked ? "Change Approver" : "Send for Approval"} note={one ? one.name : plural(people.length, "candidate")}>
       {options.length ? (
         <DialogForm submitLabel={asked ? "Change Approver" : "Send"} error={error} busy={busy} onSubmit={save}>
-          <PersonField label="Approver" value={approver} onChange={setApprover} people={options} />
+          <PersonField label="Approver" required value={approver} onChange={setApprover} people={options} />
           <p className="text-[13.5px] text-foreground/60">
             {asked ? `${nameOf(asked)} no longer has to answer.` : "Round 1 can be scheduled once they approve."}
           </p>

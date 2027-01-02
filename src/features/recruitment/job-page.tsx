@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { MenuButton } from "@/shared/ui/menu-button";
 import { JOB_STATUSES } from "@/shared/config/options";
-import { can, isStaff } from "@/shared/lib/access";
+import { can, canAny } from "@/shared/lib/access";
 import { useOpenCandidate } from "@/shared/lib/candidate-panel";
 import { nameOf } from "@/shared/lib/people";
 import { candidatesForJob } from "@/shared/lib/selectors";
@@ -154,20 +154,20 @@ function JobHeader({ job, people }: { job: Job; people: Candidate[] }) {
               <ChevronDown className="size-4" />
             </MenuButton>
           ) : null}
-          {can(me, "jobs.manage") ? (
+          {canAny(me, "jobs.create", "jobs.update", "candidates.create") ? (
             <>
-              <PostingChips job={job} />
-              <Button onClick={() => openDialog(<JobDialog job={job} />)}>Edit Job</Button>
+              {can(me, "jobs.update") ? <PostingChips job={job} /> : null}
+              {canAny(me, "jobs.update", "jobs.delete") ? <Button onClick={() => openDialog(<JobDialog job={job} />)}>Edit Job</Button> : null}
               <MenuButton
                 label="More for This Job"
                 items={[
-                  ...(isStaff(me)
+                  ...(can(me, "candidates.create")
                     ? [
                         { label: "Add Referred Candidates", onClick: () => openDialog(<ResumeZipDialog job={job} referred />) },
                         { label: "Import Candidates", onClick: () => openDialog(<ResumeZipDialog job={job} />) },
                       ]
                     : []),
-                  { label: "Open New Version", onClick: () => openDialog(<JobDialog again={versions[0]} />) },
+                  ...(can(me, "jobs.create") ? [{ label: "Open New Version", onClick: () => openDialog(<JobDialog again={versions[0]} />) }] : []),
                 ]}
               >
                 <Ellipsis className="size-4" />
@@ -207,7 +207,7 @@ function StageTiles({ jobId, people, place }: StepsProps) {
           >
             <span>{stage.label}</span>
             {todo ? (
-              <i title={`${todo} waiting for you`}>
+              <i title={`${todo} Waiting for You`}>
                 <span className="sr-only">{todo} waiting for you</span>
               </i>
             ) : null}
