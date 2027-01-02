@@ -23,29 +23,121 @@
   outline: 3px solid var(--orange);
   outline-offset: 4px;
 }
-.pv-ask-icon .pv-ask-wheel g {
-  transition: transform 0.9s var(--ease);
+/* a ring leaves the button each time the arrow moves */
+.pv-ask-icon::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 2px solid var(--orange);
+  border-radius: 50%;
+  opacity: 0;
+  animation: pv-ask-ring 7s ease-out 3s infinite;
 }
-.pv-ask-icon:hover .pv-ask-wheel g {
-  transform: rotate(135deg);
+@keyframes pv-ask-ring {
+  0%, 5% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  7% {
+    opacity: 0.8;
+  }
+  22%, 100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
 }
-/* Sarthi means charioteer, so the mark is a wheel. It turns while Sarthi works. */
-.pv-ask-wheel {
+/* ---------- the mark: the arrow of the logo and two that follow it ---------- */
+.pv-ask-mark {
+  --behind: 0s;
   flex: none;
   overflow: visible;
+  stroke: currentColor;
 }
-.pv-ask-wheel g {
+.pv-ask-mark .first {
+  stroke: var(--orange);
+}
+.pv-ask-mark .second {
+  --behind: 0.07s;
+  stroke-opacity: 0.85;
+}
+.pv-ask-mark .last {
+  --behind: 0.14s;
+  stroke-opacity: 0.5;
+}
+/* Rides in when it appears, and again when the answer is there. */
+.pv-ask-mark path {
   transform-origin: 12px 12px;
+  animation: pv-ask-arrive 0.75s cubic-bezier(0.2, 0.9, 0.3, 1) calc(0.1s + var(--behind)) backwards;
 }
-.pv-ask-wheel .hub {
-  fill: var(--orange);
+@keyframes pv-ask-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-15px) scaleX(1.3);
+  }
+  55% {
+    opacity: 1;
+    transform: translateX(2.2px) scaleX(1.06);
+  }
+  78% {
+    transform: translateX(-0.7px) scaleX(0.97);
+  }
 }
-.pv-ask-wheel[data-turning] g {
-  animation: pv-ask-turn 2.4s linear infinite;
+/* On the button it moves a little now and then, and rides once round when somebody points at it. */
+.pv-ask-icon .pv-ask-mark path {
+  animation: pv-ask-arrive 0.75s cubic-bezier(0.2, 0.9, 0.3, 1) calc(0.1s + var(--behind)) backwards, pv-ask-nudge 7s ease-in-out calc(3s + var(--behind)) infinite;
 }
-@keyframes pv-ask-turn {
-  to {
-    transform: rotate(360deg);
+.pv-ask-icon:is(:hover, :focus-visible) .pv-ask-mark path {
+  animation: pv-ask-arrive 0.75s cubic-bezier(0.2, 0.9, 0.3, 1) calc(0.1s + var(--behind)) backwards, pv-ask-nudge 7s ease-in-out calc(3s + var(--behind)) infinite, pv-ask-ride 0.85s linear var(--behind);
+}
+@keyframes pv-ask-nudge {
+  0%, 15%, 100% {
+    transform: none;
+  }
+  3% {
+    transform: translateX(-1.6px) scaleX(0.9);
+  }
+  7% {
+    transform: translateX(2.8px) scaleX(1.08);
+  }
+  11% {
+    transform: translateX(-0.5px);
+  }
+}
+.pv-ask-mark[data-working] path {
+  animation: pv-ask-ride 1.25s linear var(--behind) infinite;
+}
+/* Draws back, leaves to the right, and comes in again from the left. */
+@keyframes pv-ask-ride {
+  0% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  18% {
+    transform: translateX(-2.2px) scaleX(0.86);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  44% {
+    opacity: 1;
+    transform: translateX(7px) scaleX(1.2);
+  }
+  50% {
+    opacity: 0;
+    transform: translateX(13px) scaleX(1.3);
+    animation-timing-function: step-end;
+  }
+  51% {
+    opacity: 0;
+    transform: translateX(-14px) scaleX(1.3);
+    animation-timing-function: cubic-bezier(0.1, 0.6, 0.3, 1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateX(1.4px) scaleX(1.04);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: none;
   }
 }
 /* clear of a bar with buttons at the bottom of a form */
@@ -151,8 +243,29 @@ body:has(.pv-ask-panel[data-dragging]) iframe {
   place-items: center;
   width: 38px;
   height: 38px;
+  position: relative;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.12);
+}
+/* a light runs round the mark while Sarthi works */
+.pv-ask-panel > header i::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  background: conic-gradient(transparent 40%, var(--orange) 92%, #ffd9b5);
+  mask: radial-gradient(closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.pv-ask-panel > header i:has([data-working])::after {
+  opacity: 1;
+  animation: pv-ask-turn 1.25s linear infinite;
+}
+@keyframes pv-ask-turn {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .pv-ask-panel > header h2 {
   margin: 0 auto 0 11px;
@@ -263,7 +376,7 @@ body:has(.pv-ask-panel[data-dragging]) iframe {
 .pv-ask-list .step {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
   font-size: 15px;
   font-weight: 500;
   color: var(--blue);
@@ -281,6 +394,7 @@ body:has(.pv-ask-panel[data-dragging]) iframe {
   animation: pv-ask-pulse 1s ease-in-out infinite alternate;
 }
 @media (prefers-reduced-motion: reduce) {
+  .pv-ask-icon::before,
   :is(.pv-ask-panel, .pv-ask-icon) :is(*, *::after) {
     animation: none !important;
     transition: none !important;

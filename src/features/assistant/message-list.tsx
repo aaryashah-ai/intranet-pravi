@@ -10,7 +10,7 @@ import { useAssistant } from "./assistant-provider";
 import { FactsView, ListView } from "./cards/data-cards";
 import { SummaryView } from "./cards/summary-card";
 import { TaskView } from "./cards/task-card";
-import { Wheel } from "./wheel";
+import { SarthiMark } from "./sarthi-mark";
 
 /** A picture for a suggestion, by what it is about. */
 const PICTURES = [
@@ -95,7 +95,7 @@ function Working({ step }: { step: string }) {
   }, []);
   return (
     <>
-      <Wheel turning size={22} />
+      <SarthiMark working size={24} />
       <span>{long ? "Still working on it" : step}</span>
     </>
   );

@@ -8,8 +8,8 @@ import { EASE } from "@/shared/ui/styles";
 import { useAssistant } from "./assistant-provider";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
+import { SarthiMark } from "./sarthi-mark";
 import { useResize } from "./use-resize";
-import { Wheel } from "./wheel";
 
 /** A click on these leaves it open: a message about what it just did, and the buttons that ask it for a summary. */
 const KEEPS_OPEN = ".pv-toasts, .pv-ask-sum";
@@ -33,7 +33,7 @@ export function AssistantPanel() {
       </AnimatePresence>
       {open ? null : (
         <button ref={button} type="button" className="pv-ask-icon" aria-label="Ask सारथी" title="Ask सारथी" onClick={() => setOpen(true)}>
-          <Wheel size={30} />
+          <SarthiMark size={36} />
         </button>
       )}
     </div>
@@ -81,7 +81,7 @@ function OpenPanel({ onClose }: { onClose: () => void }) {
       <div {...edge("corner")} />
       <header>
         <i aria-hidden>
-          <Wheel size={26} turning={step !== null} />
+          <SarthiMark size={27} working={step !== null} />
         </i>
         <h2>
           Ask <span lang="hi">सारथी</span>
