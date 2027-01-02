@@ -24,7 +24,7 @@ import type {
   Todo,
   TodoKind,
 } from "../lib/types";
-import { api, ApiError, eachOf, everyPage, newRequestId, orElse, query } from "./client";
+import { api, ApiError, eachOf, everyPage, newRequestId, orElse } from "./client";
 
 const BASE = "/api/v1/recruitment";
 
@@ -754,32 +754,6 @@ export async function loadFile(me: Me, candidate: Candidate): Promise<CandidateF
   };
 }
 export const resumeUrl = (file: ResumeFile, download = false) => `${BASE}/resumes/${file.id}/content/${download ? "?download=true" : ""}`;
-
-/* ---------- candidates past their review date ---------- */
-interface PastReviewOut {
-  candidate_id: string;
-  full_name: string;
-  delete_after: string;
-  applications: number;
-  last_applied_at: string | null;
-  application_id: string | null;
-}
-export const PAST_REVIEW_PAGE = 50;
-export const loadPastReview = (page: number) =>
-  api
-    .get<{ items: PastReviewOut[]; total: number }>(`${BASE}/retention/${query({ limit: PAST_REVIEW_PAGE, offset: (page - 1) * PAST_REVIEW_PAGE })}`)
-    .then(({ items, total }) => ({
-      total,
-      people: items.map((c) => ({
-        id: c.candidate_id,
-        name: c.full_name,
-        reviewOn: c.delete_after,
-        applications: c.applications,
-        appliedAt: c.last_applied_at,
-        applicationId: c.application_id,
-      })),
-    }));
-export type PastReview = Awaited<ReturnType<typeof loadPastReview>>["people"][number];
 
 /* ---------- email templates ---------- */
 export interface Template {
