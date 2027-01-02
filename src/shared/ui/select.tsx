@@ -112,7 +112,7 @@ export function Select({ id, label, value, options: all, onChange, search }: Sel
             show();
           }
         }}
-        className={cn(inputClass(), "flex cursor-pointer items-center gap-2 text-left aria-expanded:border-foreground/40")}
+        className={cn(inputClass(), "flex cursor-pointer items-center gap-2 text-left aria-expanded:border-foreground/60")}
       >
         <span {...(selected?.isPerson ? withInitials(selected.label) : {})} className="min-w-0 flex-1 truncate">
           {selected?.label ?? "Choose…"}

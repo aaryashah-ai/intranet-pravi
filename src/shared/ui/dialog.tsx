@@ -51,6 +51,10 @@ interface DialogProps {
   notePerson?: boolean;
   /** Room for a list with several fields on each row. */
   wide?: boolean;
+  /** Gives the pop-up a coloured head with this beside the title. */
+  icon?: ReactNode;
+  /** Shown at the end of that head, such as a number that matters here. */
+  aside?: ReactNode;
   children: ReactNode;
 }
 
@@ -63,7 +67,7 @@ export function Dialog(props: DialogProps) {
   );
 }
 
-function Frame({ title, note, notePerson = false, wide = false, children }: DialogProps) {
+function Frame({ title, note, notePerson = false, wide = false, icon, aside, children }: DialogProps) {
   const saving = !!useGroup()?.busy;
   const { openDialog } = useApp();
   const panel = useRef<HTMLDivElement>(null);
@@ -110,18 +114,34 @@ function Frame({ title, note, notePerson = false, wide = false, children }: Dial
           POPOVER_SHADOW,
         )}
       >
-        <div className="mb-5 flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h2 id={titleId} className="text-[17px] leading-6 font-semibold tracking-[-0.01em]">
+        <div
+          className={cn(
+            "mb-5 flex justify-between",
+            icon
+              ? "-mx-5 -mt-5 items-center gap-3.5 border-b bg-[linear-gradient(100deg,#ffefdf,#fff8f0_55%,#fff)] px-5 py-3.5 sm:-mx-6 sm:-mt-6 sm:px-6"
+              : "items-start gap-4",
+          )}
+        >
+          {icon ? (
+            <span
+              aria-hidden="true"
+              className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-[linear-gradient(160deg,#e0741f,#b9520c)] text-white shadow-[0_8px_16px_-10px_rgba(185,82,12,0.9)] [&>svg]:size-5"
+            >
+              {icon}
+            </span>
+          ) : null}
+          <div className="min-w-0 flex-1">
+            <h2 id={titleId} className={cn("font-semibold tracking-[-0.01em]", icon ? "text-[21px] leading-7" : "text-[17px] leading-6")}>
               {title}
             </h2>
             {note ? (
-              <p {...(notePerson ? withInitials(note) : {})} className="mt-1 text-[13.5px] text-foreground/55">
+              <p {...(notePerson ? withInitials(note) : {})} className={cn("text-[13.5px] text-foreground/55", icon ? "mt-0.5" : "mt-1")}>
                 {note}
               </p>
             ) : null}
           </div>
-          <Button variant="ghost" aria-label="Close" onClick={close} className="-mt-1 -mr-2 px-2">
+          {aside}
+          <Button variant="ghost" aria-label="Close" onClick={close} className={cn("-mr-2 px-2", !icon && "-mt-1")}>
             <X className="size-4" />
           </Button>
         </div>
@@ -142,11 +162,13 @@ interface DialogFormProps {
   destructive?: boolean;
   /** Fields shown after the error line, just above the buttons. */
   extra?: ReactNode;
+  /** The buttons and what is wrong stay in sight while a long form is scrolled. */
+  pinned?: boolean;
   children: ReactNode;
 }
 
 /** Form body of a pop-up with Cancel and submit buttons. */
-export function DialogForm({ submitLabel, onSubmit, error, disabled, busy = false, destructive = false, extra, children }: DialogFormProps) {
+export function DialogForm({ submitLabel, onSubmit, error, disabled, busy = false, destructive = false, extra, pinned = false, children }: DialogFormProps) {
   const { openDialog } = useApp();
   return (
     <form
@@ -159,15 +181,18 @@ export function DialogForm({ submitLabel, onSubmit, error, disabled, busy = fals
       }}
     >
       {children}
-      <p role="alert" className="min-h-0 text-[13px] text-(--st-danger) empty:hidden">
-        {error}
-      </p>
-      {extra}
-      <div className="mt-1 flex flex-wrap justify-end gap-2">
-        <Button onClick={() => openDialog(null)}>Cancel</Button>
-        <Button type="submit" variant={destructive ? "destructive" : "primary"} disabled={disabled} busy={busy}>
-          {submitLabel}
-        </Button>
+      {/* the negative spaces take the foot to the edges of the pop-up, over its padding */}
+      <div className={pinned ? "sticky -bottom-5 z-20 -mx-5 -mb-5 flex flex-col gap-3 border-t bg-white px-5 py-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6" : "contents"}>
+        <p role="alert" className="min-h-0 text-[13px] text-(--st-danger) empty:hidden">
+          {error}
+        </p>
+        {extra}
+        <div className={cn("flex flex-wrap justify-end gap-2", !pinned && "mt-1")}>
+          <Button onClick={() => openDialog(null)}>Cancel</Button>
+          <Button type="submit" variant={destructive ? "destructive" : "primary"} disabled={disabled} busy={busy}>
+            {submitLabel}
+          </Button>
+        </div>
       </div>
     </form>
   );

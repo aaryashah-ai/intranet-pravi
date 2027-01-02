@@ -321,28 +321,40 @@ main .jn-table .jn-group th {
 .jn-sec {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: 56px;
-  padding: 8px 20px;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 20px;
   border-bottom: 1px solid var(--rule);
-  background: var(--paper);
+}
+.jn-sec h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 19px;
+}
+.jn-sec h2::after {
+  display: none;
+}
+.jn-sec span {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
 }
 .jn-answers > div + div .jn-sec {
-  border-top: 1px solid var(--rule);
+  border-top: 8px solid var(--paper);
 }
 .jn-answer {
   display: grid;
-  grid-template-columns: 168px minmax(0, 1fr) auto;
+  grid-template-columns: 190px minmax(0, 1fr) auto;
   align-items: start;
   gap: 4px 16px;
-  padding: 12px 20px;
-  font-size: 14px;
+  padding: 11px 20px;
+  font-size: 14.5px;
+  line-height: 24px;
 }
 .jn-answer + .jn-answer {
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid color-mix(in oklab, var(--rule) 65%, transparent);
 }
 .jn-answer .q {
-  padding: 4px 0;
   font-size: 13.5px;
   color: var(--soft);
 }
@@ -350,12 +362,14 @@ main .jn-table .jn-group th {
   display: grid;
   justify-items: start;
   gap: 4px;
-  padding: 4px 0;
   font-weight: 500;
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
 .jn-answer .a small {
+  padding: 3px 10px;
+  border-radius: 7px;
+  background: #fbe4e2;
   font-size: 13px;
   font-weight: 400;
   color: #a02c25;
@@ -364,10 +378,16 @@ main .jn-table .jn-group th {
   font-weight: 400;
   color: var(--soft);
 }
+.jn-answer svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
 .jn-answer .a button {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  max-width: 100%;
   font-weight: 500;
   color: var(--blue);
   text-align: left;
@@ -378,62 +398,110 @@ main .jn-table .jn-group th {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.jn-answer svg {
-  flex: none;
-  width: 15px;
-  height: 15px;
+
+/* a checklist: the tick comes first */
+.jn-answers[data-marks] .jn-answer {
+  grid-template-columns: 24px 190px minmax(0, 1fr) auto;
 }
-.jn-answer .tick {
-  margin-top: 7px;
+.jn-answers[data-marks] .q {
+  grid-column: 2;
+}
+.jn-answer .mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50% !important;
+  background: #1d6b45;
+  color: #fff;
+}
+.jn-answer button.mark {
+  border: 1.5px solid #c9c0a3;
+  background: #fff;
+  color: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.jn-answer button.mark:hover {
+  border-color: #1d6b45;
   color: #1d6b45;
 }
-.jn-answer .c {
-  display: flex;
-  gap: 6px;
+.jn-answer button.mark[aria-pressed="true"] {
+  border-color: #1d6b45;
+  background: #1d6b45;
+  color: #fff;
 }
-.jn-answer .c button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--rule);
-  border-radius: 8px;
-  background: #fff;
-  font-size: 13px;
+.jn-answer[data-state="again"] .mark {
+  border: 1.5px solid #c23b33;
+  background: #fbe4e2;
+  color: #a02c25;
+}
+.jn-answer[data-state="ok"] .q,
+.jn-answer[data-state="ok"] .a > span {
+  color: var(--soft);
+}
+.jn-answer .again {
+  padding: 0 4px;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--soft);
   white-space: nowrap;
   cursor: pointer;
 }
-.jn-answer .c button:hover {
-  border-color: #cfc6aa;
+.jn-answer .again:hover {
+  color: #a02c25;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.jn-answer :is(.mark, .again):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+/* beside an open document there is less room, so the label stands above its answer */
+.jn-cols:has(.jn-view) .jn-answers[data-marks] .jn-answer {
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  row-gap: 0;
+}
+.jn-cols:has(.jn-view) .jn-answers[data-marks] .a {
+  grid-area: 2 / 2;
+}
+.jn-cols:has(.jn-view) .jn-answers[data-marks] .again {
+  grid-area: 1 / 3;
+}
+.jn-progress p {
+  margin-bottom: 8px;
+  color: var(--soft);
+}
+.jn-progress b {
+  font-weight: 600;
   color: var(--ink);
 }
-.jn-answer .c .ok[aria-pressed="true"] {
-  border-color: #1d6b45;
-  background: #dcefe3;
-  color: #1d6b45;
+.jn-progress progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: var(--paper-deep);
+  appearance: none;
 }
-.jn-answer .c .again[aria-pressed="true"] {
-  border-color: #a02c25;
-  background: #fbe4e2;
-  color: #a02c25;
+.jn-progress progress::-webkit-progress-bar {
+  background: var(--paper-deep);
 }
-.jn-cols:has(.jn-view) .jn-answer {
-  grid-template-columns: minmax(0, 1fr) auto;
+.jn-progress progress::-webkit-progress-value {
+  border-radius: 8px;
+  background: var(--blue);
+  transition: inline-size 0.25s var(--ease);
 }
-.jn-cols:has(.jn-view) .jn-answer .q {
-  grid-column: 1;
-  padding-bottom: 0;
+.jn-progress progress::-moz-progress-bar {
+  background: var(--blue);
 }
-.jn-cols:has(.jn-view) .jn-answer .a {
-  grid-column: 1;
-  padding-top: 0;
+.jn-progress[data-done] progress::-webkit-progress-value {
+  background: #1d6b45;
 }
-.jn-cols:has(.jn-view) .jn-answer :is(.c, .tick) {
-  grid-area: 1 / 2 / 3 / 3;
-  align-self: center;
+.jn-progress[data-done] progress::-moz-progress-bar {
+  background: #1d6b45;
 }
 .jn-side {
   display: grid;
@@ -456,23 +524,23 @@ main .jn-table .jn-group th {
   font-weight: 600;
   color: var(--ink);
 }
-.jn-side dl > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 9px 0;
-}
-.jn-side dl > div + div {
+.jn-side dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+  padding-top: 14px;
   border-top: 1px solid var(--rule);
 }
+.jn-side dl > [data-wide] {
+  grid-column: 1 / -1;
+}
 .jn-side dt {
-  flex: none;
+  font-size: 13px;
   color: var(--soft);
 }
 .jn-side dd {
-  min-width: 0;
+  margin-top: 1px;
   font-weight: 500;
-  text-align: right;
   overflow-wrap: anywhere;
 }
 .jn-side .acts {

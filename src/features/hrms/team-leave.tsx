@@ -120,10 +120,10 @@ function Members({ month, people, feed, failed, chosen, onChoose, single }: Memb
     const parts = [
       ...feed.leaves
         .filter((l) => l.employee_id === id && inMonth(l.from_day, l.to_day))
-        .map((l) => leaveDates(l) + (l.status === "pending" ? " (pending)" : "")),
+        .map((l) => (l.working ? "home " : "") + leaveDates(l) + (l.status === "pending" ? " (pending)" : "")),
       ...feed.birthdays
-        .filter((b) => b.employee_id === id && inMonth(b.day, b.day))
-        .map((b) => `${b.leave_type} ${leaveDates({ from_day: b.day, to_day: b.day })}`),
+        .filter((b) => b.on_leave && b.employee_id === id && inMonth(b.day, b.day))
+        .map((b) => `${b.leave_type} leave ${leaveDates({ from_day: b.day, to_day: b.day })}`),
     ];
     return parts.length ? parts.join(", ") : `No leave in ${monthName(month).split(" ")[0]}`;
   };

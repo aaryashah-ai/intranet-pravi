@@ -1,6 +1,6 @@
 "use client";
 
-import { Cake, CalendarDays, Clock, Heart, Lock, Plus, RotateCcw, Tag, Trash2, type LucideIcon } from "lucide-react";
+import { Cake, CalendarDays, CalendarOff, Clock, Heart, Lock, Plus, RotateCcw, Tag, Trash2, type LucideIcon } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import {
   addType,
@@ -29,6 +29,7 @@ import { Dialog, DialogForm } from "@/shared/ui/dialog";
 import { Field, inputClass, TextField } from "@/shared/ui/field";
 import { SaveBar, useDraft } from "@/shared/ui/floating-bar";
 import { LoadState } from "@/shared/ui/load-state";
+import { FOCUS_RING } from "@/shared/ui/styles";
 import { Select, SelectField } from "@/shared/ui/select";
 
 /** How often leave can be given: the word for it, the months it is given in, and the most days each time. */
@@ -75,6 +76,7 @@ export function PolicyView() {
       saved={value}
       onSaved={reload}
       canEdit={can(me, "leave_policy.update") || isSuperAdmin(me)}
+      canSetWeek={isSuperAdmin(me)}
       canAdd={can(me, "leave_types.create") || isSuperAdmin(me)}
       canRename={can(me, "leave_types.update") || isSuperAdmin(me)}
       canRemove={can(me, "leave_types.delete") || isSuperAdmin(me)}
@@ -83,12 +85,17 @@ export function PolicyView() {
 }
 
 /** What is wrong with the numbers of a leave type. */
-const problemsOf = ({ leave_days, leave_every, leave_carry_limit, on_date }: LeaveNumbers & { on_date?: boolean }) => {
+/** The Saturdays of a month, counted from its first. */
+const SATURDAYS = [1, 2, 3, 4, 5];
+
+const problemsOf = ({ leave_days, leave_every, leave_carry_limit, on_date, per_occasion }: LeaveNumbers & { on_date?: boolean; per_occasion?: boolean }) => {
   if (on_date) return { days: "", carry: "" }; // always one day
-  const { most } = SCHEDULES[leave_every];
+  // leave per occasion has only a most number of days each time
+  const { most } = per_occasion ? SCHEDULES.year : SCHEDULES[leave_every];
   return {
     days: leave_days >= 0 && leave_days <= most && Number.isInteger(leave_days * 2) ? "" : `Number of days: from 0 to ${most}, in whole or half days.`,
-    carry: isWhole(leave_carry_limit, 0, 120) ? "" : "Most carried over: a whole number from 0 to 120.",
+    // no number carries everything over
+    carry: per_occasion || leave_carry_limit === null || isWhole(leave_carry_limit, 0, 120) ? "" : "Most carried over: a whole number from 0 to 120.",
   };
 };
 
@@ -98,13 +105,15 @@ interface PolicyTableProps {
   saved: Policy;
   onSaved: () => Promise<void>;
   canEdit: boolean;
+  /** The weekly off changes how every day of leave is counted. */
+  canSetWeek: boolean;
   canAdd: boolean;
   canRename: boolean;
   canRemove: boolean;
 }
 
 /** The leave types, one row each. HR and super admins change the numbers right in the table. */
-function PolicyTable({ saved, onSaved, canEdit, canAdd, canRename, canRemove }: PolicyTableProps) {
+function PolicyTable({ saved, onSaved, canEdit, canSetWeek, canAdd, canRename, canRemove }: PolicyTableProps) {
   const { toast, openDialog, run } = useApp();
   const [draft, setDraft] = useState(saved);
   const { state, save } = useDraft(saved, draft, async (next) => {
@@ -134,11 +143,13 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd, canRename, canRemove }: 
 
   const rows = [
     ...(draft.policy.leave_is_active
-      ? [{ id: ORDINARY, special: null, onDate: false, wasOnDate: false, until: null, name: "Leave", now: draft.policy, old: saved.policy, set: setPolicy }]
+      ? [{ id: ORDINARY, special: null, perOccasion: false, yearLimit: null, onDate: false, wasOnDate: false, until: null, name: "Personal Leave", now: draft.policy, old: saved.policy, set: setPolicy }]
       : []),
     ...draft.types.map((type) => ({
       id: type.id,
       special: type.special,
+      perOccasion: type.per_occasion,
+      yearLimit: type.year_limit,
       onDate: type.on_date,
       wasOnDate: saved.types.find((t) => t.id === type.id)?.on_date ?? type.on_date,
       /** Until this day it is still given the other way. */
@@ -151,6 +162,9 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd, canRename, canRemove }: 
   ];
   const wrongDays = isWhole(draft.policy.escalate_after_days, 1, 30) ? "" : "Days to answer: a whole number from 1 to 30.";
   const wrong = [
+    ...draft.types.map((type) =>
+      type.year_limit === null || (type.year_limit >= 0 && type.year_limit <= 366) ? "" : `${type.name}: days a year, from 0 to 366.`,
+    ),
     ...rows.flatMap(({ now, name }) => Object.values(problemsOf(now)).map((problem) => problem && `${name || "Leave type"}: ${problem}`)),
     ...draft.types.map((type) => (type.name.trim() ? "" : "A leave type needs a name.")),
     wrongDays,
@@ -170,12 +184,14 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd, canRename, canRemove }: 
         ordinaryRemoved={!draft.policy.leave_is_active}
       />,
     );
-  const remove = (id: string, name: string, special: LeaveType["special"]) =>
+  const remove = (id: string, name: string, special: LeaveType["special"], perOccasion: boolean) =>
     openDialog(
       <ConfirmDialog
         title={`Remove ${name}?`}
         note={
-          id === ORDINARY || special
+          perOccasion
+            ? "Nobody can ask for it any more. Leave that was already asked for stays. You can bring it back later under Add leave type."
+            : id === ORDINARY || special
             ? `Nobody gets days for it or can ask for it any more. ${special ? "Days off that were already given" : "Leave that was already asked for"} stay${special ? "" : "s"}. You can bring it back later under Add leave type.`
             : "Nobody can ask for it any more, and the days left are gone from the balances. Leave that was already asked for stays."
         }
@@ -222,7 +238,7 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd, canRename, canRemove }: 
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ id, special, onDate, wasOnDate, name, now, old, set }) => {
+              {rows.map(({ id, special, perOccasion, yearLimit, onDate, wasOnDate, name, now, old, set }) => {
                 const problems = problemsOf(now);
                 const schedule = SCHEDULES[now.leave_every];
                 const oldName = saved.types.find((t) => t.id === id)?.name ?? name;
@@ -232,7 +248,17 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd, canRename, canRemove }: 
                     <th scope="row">
                       <TypeName
                         {...lookOf(id, special)}
-                        note={problems.days ? "" : `${plural(onDate ? 1 : now.leave_days * schedule.times, "day")} a year`}
+                        note={
+                          problems.days
+                            ? ""
+                            : perOccasion
+                              ? now.leave_days
+                                ? `Up to ${plural(now.leave_days, "day")} each time${yearLimit === null ? "" : `, ${plural(yearLimit, "day")} a year`}`
+                                : "As the law requires"
+                              : onDate
+                                ? "1 day a year, birthday or anniversary"
+                                : `${plural(now.leave_days * schedule.times, "day")} a year`
+                        }
                       >
                         {id !== ORDINARY && !special && canRename ? (
                           <input
@@ -249,17 +275,35 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd, canRename, canRemove }: 
                       </TypeName>
                     </th>
                     <td>
-                      <NumberBox
-                        label={`${oldName}: number of days`}
-                        step={0.5}
-                        value={onDate ? 1 : now.leave_days}
-                        problem={problems.days}
-                        canEdit={canEdit && !onDate}
-                        onChange={(leave_days) => set({ leave_days })}
-                      />
+                      <div className={yearLimit === null ? undefined : "lp-two"}>
+                        <NumberBox
+                          label={`${oldName}: number of days`}
+                          step={0.5}
+                          value={onDate ? 1 : now.leave_days}
+                          problem={problems.days}
+                          canEdit={canEdit && !onDate}
+                          onChange={(leave_days) => set({ leave_days })}
+                        />
+                        {yearLimit === null ? null : (
+                          <>
+                            <span>at a time</span>
+                            <NumberBox
+                              label={`${oldName}: most days in a year`}
+                              step={0.5}
+                              value={yearLimit}
+                              problem={yearLimit >= 0 && yearLimit <= 366 ? "" : "wrong"}
+                              canEdit={canEdit}
+                              onChange={(year_limit) => setType(id, { year_limit })}
+                            />
+                            <span>a year</span>
+                          </>
+                        )}
+                      </div>
                     </td>
                     <td>
-                      {onDate ? (
+                      {perOccasion ? (
+                        "When needed"
+                      ) : onDate ? (
                         SCHEDULES.year.label
                       ) : canEdit ? (
                         <div className="lp-given">
@@ -275,7 +319,9 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd, canRename, canRemove }: 
                       )}
                     </td>
                     <td>
-                      {canEdit ? (
+                      {perOccasion ? (
+                        "–"
+                      ) : canEdit ? (
                         <div className="lp-on" data-date={onDate || undefined}>
                           <div>
                             <Select
@@ -298,7 +344,9 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd, canRename, canRemove }: 
                       )}
                     </td>
                     <td>
-                      {onDate ? (
+                      {perOccasion ? (
+                        "–"
+                      ) : onDate ? (
                         <span className="lp-lock">
                           <Lock aria-hidden="true" />
                           Fixed
@@ -310,17 +358,23 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd, canRename, canRemove }: 
                       )}
                     </td>
                     <td>
-                      <NumberBox
-                        label={`${oldName}: most days carried over`}
-                        value={onDate ? 0 : now.leave_carry_limit}
-                        problem={problems.carry}
-                        canEdit={canEdit && !onDate}
-                        onChange={(leave_carry_limit) => set({ leave_carry_limit })}
-                      />
+                      {perOccasion ? (
+                        "–"
+                      ) : (
+                        <NumberBox
+                          label={`${oldName}: most days carried over`}
+                          value={onDate ? 0 : now.leave_carry_limit}
+                          // an empty box carries everything over, which only personal leave can
+                          empty={id === ORDINARY ? "All" : undefined}
+                          problem={problems.carry}
+                          canEdit={canEdit && !onDate}
+                          onChange={(value) => set({ leave_carry_limit: id === ORDINARY && Number.isNaN(value) ? null : value })}
+                        />
+                      )}
                     </td>
                     {canRemove ? (
                       <td>
-                        <Button variant="ghost" className="px-2" title="Remove" aria-label={`Remove ${oldName}`} onClick={() => remove(id, oldName, special)}>
+                        <Button variant="ghost" className="px-2" title="Remove" aria-label={`Remove ${oldName}`} onClick={() => remove(id, oldName, special, perOccasion)}>
                           <Trash2 className="size-4" />
                         </Button>
                       </td>
@@ -356,6 +410,33 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd, canRename, canRemove }: 
             </p>
           ) : null,
         )}
+      </div>
+
+      <h2 className="mt-9 mb-3.5">Weekly Off</h2>
+      <div className="lp-approval">
+        <TypeName icon={CalendarOff} kind="time" note="Sunday is always off.">
+          Saturdays Off
+        </TypeName>
+        <div className="lp-week" role="group" aria-label="Saturdays of the month that are off">
+          {SATURDAYS.map((n) => {
+            const off = draft.policy.saturdays_off.includes(n);
+            return (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={off}
+                disabled={!canSetWeek}
+                className={FOCUS_RING}
+                onClick={() => {
+                  const others = draft.policy.saturdays_off.filter((x) => x !== n);
+                  setPolicy({ saturdays_off: off ? others : [...others, n].sort() });
+                }}
+              >
+                {ordinal(n)}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <h2 className="mt-9 mb-3.5">Approval</h2>
@@ -409,7 +490,9 @@ function TypeName({ icon: Icon, kind, note, children }: TypeNameProps) {
 
 interface NumberBoxProps {
   label: string;
-  value: number;
+  /** null shows what empty says. */
+  value: number | null;
+  empty?: string;
   problem: string;
   canEdit: boolean;
   step?: number;
@@ -417,15 +500,16 @@ interface NumberBoxProps {
 }
 
 /** A number in the table, with a box around it for the people who may change it. */
-function NumberBox({ label, value, problem, canEdit, step = 1, onChange }: NumberBoxProps) {
-  if (!canEdit) return formatNumber(value);
+function NumberBox({ label, value, empty, problem, canEdit, step = 1, onChange }: NumberBoxProps) {
+  if (!canEdit) return value === null ? (empty ?? "–") : formatNumber(value);
   return (
     <input
       type="number"
       aria-label={label}
       min={0}
       step={step}
-      value={Number.isNaN(value) ? "" : value}
+      value={value === null || Number.isNaN(value) ? "" : value}
+      placeholder={empty}
       aria-invalid={problem ? true : undefined}
       className={cn(inputClass(!!problem), "lp-number tabular-nums")}
       onChange={(event) => onChange(event.target.value === "" ? NaN : Number(event.target.value))}
@@ -479,7 +563,7 @@ function AddTypeDialog({ onAdded, onRestored, ordinaryRemoved }: AddTypeDialogPr
     }, "Leave type added");
   };
   // bringing back is the other half of removing
-  const restorable = !(can(me, "leave_types.delete") || isSuperAdmin(me)) ? [] : [...(ordinaryRemoved ? [{ id: ORDINARY, name: "Leave", type: undefined }] : []), ...(removed ?? []).map((type) => ({ id: type.id, name: type.name, type }))];
+  const restorable = !(can(me, "leave_types.delete") || isSuperAdmin(me)) ? [] : [...(ordinaryRemoved ? [{ id: ORDINARY, name: "Personal Leave", type: undefined }] : []), ...(removed ?? []).map((type) => ({ id: type.id, name: type.name, type }))];
   const restore = ({ id, name: title, type }: (typeof restorable)[number]) =>
     void submit(async () => {
       await restoreType(id);

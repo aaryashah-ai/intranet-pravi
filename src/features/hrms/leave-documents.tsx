@@ -1,10 +1,10 @@
 "use client";
 
 import { Paperclip, X } from "lucide-react";
-import { useId, useRef } from "react";
+import { useRef } from "react";
 import { documentUrl, type LeaveDocument } from "@/shared/api/leave";
 import { cn } from "@/shared/lib/cn";
-import { FOCUS_RING, MUTED } from "@/shared/ui/styles";
+import { FOCUS_RING } from "@/shared/ui/styles";
 
 const MOST = 5;
 const MAX_MB = 5;
@@ -44,8 +44,15 @@ function Chooser({ label, onFiles }: ChooserProps) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <button type="button" className="pv-link inline-flex items-center gap-1.5 text-[13px]" onClick={() => input.current?.click()}>
-        <Paperclip className="size-3.5" aria-hidden="true" />
+      <button
+        type="button"
+        className={cn(
+          "flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] border border-dashed border-foreground/35 text-[13.5px] font-medium hover:border-foreground/60 hover:bg-foreground/[0.025]",
+          FOCUS_RING,
+        )}
+        onClick={() => input.current?.click()}
+      >
+        <Paperclip className="size-4" aria-hidden="true" />
         {label}
       </button>
       <input
@@ -69,13 +76,10 @@ interface DocumentPickerProps {
   files: File[];
   onChange: (files: File[]) => void;
   onProblem: (text: string) => void;
-  /** Leave that needs no approval, so no manager opens the documents. */
-  atOnce: boolean;
 }
 
 /** Documents to send with a new request. */
-export function DocumentPicker({ files, onChange, onProblem, atOnce }: DocumentPickerProps) {
-  const id = useId();
+export function DocumentPicker({ files, onChange, onProblem }: DocumentPickerProps) {
   const add = (more: File[]) => {
     const problem = more.map(problemOf).find(Boolean);
     if (problem) return onProblem(problem);
@@ -84,12 +88,8 @@ export function DocumentPicker({ files, onChange, onProblem, atOnce }: DocumentP
     onChange([...files, ...more]);
   };
   return (
-    <fieldset aria-describedby={id}>
-      <legend className="text-[13px] leading-5 font-medium">Documents</legend>
-      <p id={id} className={cn("mb-2 text-[12.5px]", MUTED)}>
-        For example a medical certificate. PDF, JPG or PNG, up to {MAX_MB} MB each.{" "}
-        {atOnce ? "Only HR can open them." : "Only your manager and HR can open them."}
-      </p>
+    <fieldset>
+      <legend className="mb-2 text-[13px] leading-5 font-medium">Documents</legend>
       {files.length ? (
         <ul className="mb-2 divide-y divide-foreground/[0.07] rounded-[12px] border">
           {files.map((file, i) => (

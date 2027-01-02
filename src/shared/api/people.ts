@@ -64,6 +64,7 @@ export interface PersonalDetails {
   blood_group: string | null;
   wedding_date: string | null;
 }
+export type LeaveGroup = "consultant" | "support" | "intern" | "short_intern";
 export interface Employee extends PersonalDetails {
   id: string;
   user_id: string;
@@ -77,6 +78,8 @@ export interface Employee extends PersonalDetails {
   meeting_provider: MeetingProvider;
   joined_on: string;
   left_on: string | null;
+  /** Whether the leave policy covers them. */
+  leave_group: LeaveGroup;
   /** Their personal details are not for this person, and came empty. */
   private_hidden?: boolean;
 }
@@ -158,6 +161,7 @@ export interface WorkDetails extends Partial<Pick<PersonalDetails, "date_of_birt
   job_title: string;
   joined_on: string;
   left_on?: string | null;
+  leave_group?: LeaveGroup;
   team_id: string | null;
   manager_id: string | null;
 }

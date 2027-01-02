@@ -111,7 +111,7 @@ export function LeaveRange({ value, onChange, min, leaves, halves }: LeaveRangeP
         </p>
         <p className={cn(from && !value?.to && "next")}>
           <small>Last day</small>
-          {value?.to ? shortDay(value.to) : from ? "Same day, or pick one" : "–"}
+          {value?.to ? shortDay(value.to) : from ? "Same day" : "–"}
         </p>
       </div>
       <div className="lc lc-pick">
@@ -124,11 +124,23 @@ export function LeaveRange({ value, onChange, min, leaves, halves }: LeaveRangeP
                 const own = clashesOn(leaves, day, day)[0];
                 const holiday = feed?.holidays.find((h) => h.day === day)?.name;
                 const birthday = feed?.birthdays?.find((b) => b.day === day && b.employee_id === me.id);
-                const kind = own ? (own.status === "pending" ? "leave wait" : "leave") : holiday ? "holiday" : birthday ? "birthday" : "";
+                // their own birthday or anniversary leave looks like that, not like other leave
+                const ownDay = own && own.leave_type !== "leave";
+                const kind = ownDay
+                  ? "birthday taken"
+                  : own
+                    ? own.status === "pending"
+                      ? "leave wait"
+                      : "leave"
+                    : holiday
+                      ? "holiday"
+                      : birthday
+                        ? "birthday"
+                        : "";
                 const about = [
-                  own ? (own.status === "pending" ? "leave pending" : "on leave") : "",
+                  own ? (own.status === "pending" ? "leave pending" : ownDay ? "birthday or anniversary leave" : "on leave") : "",
                   holiday ?? "",
-                  birthday ? `your ${SPECIAL_DAYS[birthday.leave_type].toLowerCase()} leave` : "",
+                  birthday && !ownDay ? `your ${SPECIAL_DAYS[birthday.leave_type].toLowerCase()}` : "",
                 ].filter(Boolean);
                 return (
                   <div
@@ -150,7 +162,7 @@ export function LeaveRange({ value, onChange, min, leaves, halves }: LeaveRangeP
                       }}
                       className={cn(
                         monthOf(day) !== month && "out",
-                        (isWeekend(day) || holiday || birthday) && "end",
+                        (isWeekend(day, feed?.saturdays_off ?? []) || holiday) && "end",
                         day === today() && "today",
                       )}
                     >

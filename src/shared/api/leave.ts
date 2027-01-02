@@ -14,7 +14,7 @@ export interface Middays {
   ends_midday: boolean;
 }
 
-/** Days off on the date itself. They are credited, never asked for. */
+/** Days off on the date itself. The person takes one a year, for either, without approval. */
 export type SpecialDay = "birthday" | "anniversary";
 
 export interface LeaveDocument {
@@ -64,8 +64,8 @@ export interface Leave extends Middays {
   withdrawal: Withdrawal | null;
 }
 export interface LeaveDetail extends Leave {
-  /** null for people who were only copied in. */
   reason: string | null;
+  /** null for people who were only copied in. */
   decision_note: string | null;
   cc_employees: { employee_id: string; name: string }[];
   /** Only for the people who decide. */
@@ -83,6 +83,8 @@ export interface Balance {
   unpaid_days: string;
   /** The other leave types with a balance. The numbers above are ordinary leave. */
   types: TypeBalance[];
+  /** Leave that is asked for when the occasion comes, such as a bereavement. days is the most each time, 0 sets no number. */
+  occasion_types: { leave_type_id: string; name: string; days: number; year_left: number | null }[];
   /** This year's days. null when only the balance may be seen, or when the policy does not give the date itself this year. */
   birthday_leave: SpecialLeave | null;
   anniversary_leave: SpecialLeave | null;
@@ -96,7 +98,7 @@ export interface TypeBalance {
   unpaid_days: string;
 }
 export interface SpecialLeave {
-  status: "credited" | "not_credited" | "day_off" | "no_date_of_birth" | "no_wedding_date" | "too_early" | "on_birthday";
+  status: "credited" | "not_credited" | "day_off" | "no_date_of_birth" | "no_wedding_date" | "too_early" | "on_birthday" | "other_taken";
   day: string | null;
 }
 /** One line in the table of everyone's balances. */
@@ -124,9 +126,12 @@ export interface LeaveNumbers {
   leave_next_credit: string | null;
   /** The schedule in use until the chosen one starts. */
   leave_now: { days: number; every: LeaveEvery; until: string } | null;
-  leave_carry_limit: number;
+  /** null carries every unused day over. */
+  leave_carry_limit: number | null;
 }
 export interface LeavePolicy extends LeaveNumbers {
+  /** Which Saturdays of a month are off, from 1 to 5. Only a super admin changes them. */
+  saturdays_off: number[];
   /** false when ordinary leave was removed. */
   leave_is_active: boolean;
   escalate_after_days: number;
@@ -138,6 +143,12 @@ export interface LeaveType extends LeaveNumbers {
   special: SpecialDay | null;
   /** One day off on the date itself. The numbers are for when that is switched off. */
   on_date: boolean;
+  /** No balance: leave_days is the most days each time, and 0 sets no number. */
+  per_occasion: boolean;
+  /** A type of the policy with rules of its own. */
+  standard: "bereavement" | "maternity" | "paternity" | "wfh" | "comp_off" | null;
+  /** Most days in a calendar year, for work from home. */
+  year_limit: number | null;
   /** on_date was changed, and what was chosen before counts until this day. */
   other_way_until: string | null;
 }
@@ -175,6 +186,8 @@ export interface CalendarLeave {
   leave_type_name: string | null;
   unpaid_days: string | null;
   status: LeaveStatus;
+  /** Work from home: they are at work, not away. */
+  working: boolean;
   documents: LeaveDocument[];
   withdrawal: Withdrawal | null;
 }
@@ -186,11 +199,12 @@ export interface CalendarPerson {
   team_name: string | null;
 }
 export interface CalendarFeed {
+  saturdays_off: number[];
   holidays: Holiday[];
   /** Oneself and the people whose leave one manages, also those without leave. */
   people: CalendarPerson[];
-  /** A free day off for each of these people: the day, never the year. */
-  birthdays: { employee_id: string; employee_name: string; day: string; leave_type: SpecialDay }[];
+  /** Birthdays and anniversaries: the day, never the year. on_leave where the person takes it off and one may know. */
+  birthdays: { employee_id: string; employee_name: string; day: string; leave_type: SpecialDay; on_leave: boolean }[];
   /** Waiting and approved leave: one's own, and that of the people one manages. */
   leaves: CalendarLeave[];
 }
@@ -215,12 +229,17 @@ const numbersOf = ({ leave_days, leave_every, leave_credit_day, leave_carry_limi
   leave_carry_limit,
 });
 export const savePolicy = (policy: LeavePolicy) =>
-  api.patch<LeavePolicy>(`${BASE}/leave/settings`, { ...numbersOf(policy), escalate_after_days: policy.escalate_after_days });
+  api.patch<LeavePolicy>(`${BASE}/leave/settings`, {
+    ...numbersOf(policy),
+    escalate_after_days: policy.escalate_after_days,
+    saturdays_off: policy.saturdays_off,
+  });
 export const loadTypes = () => api.get<LeaveType[]>(`${BASE}/leave/types`);
 /** renamed is only for the people who may add types. */
 export const saveType = (type: LeaveType, renamed: boolean) =>
   api.patch<LeaveType>(`${BASE}/leave/types/${type.id}`, {
-    ...numbersOf(type),
+    // without a balance only the days and the name are kept
+    ...(type.per_occasion ? { leave_days: type.leave_days, ...(type.year_limit === null ? {} : { year_limit: type.year_limit }) } : numbersOf(type)),
     ...(renamed ? { name: type.name } : {}),
     ...(type.special ? { on_date: type.on_date } : {}),
   });
@@ -230,16 +249,30 @@ export const addType = (type: { name: string; starts: "now" | "next" } & Omit<Le
 /** Ordinary leave has this in place of an id. */
 export const ORDINARY = "ordinary";
 export const removeType = (id: string) => api.delete(`${BASE}/leave/types/${id}`);
-/** Brings back ordinary leave, birthday or wedding anniversary, with the numbers and balances it had. */
+/** Brings back a type of the leave policy, with the numbers and balances it had. */
 export const restoreType = (id: string) => api.post(`${BASE}/leave/types/${id}/restore`);
-/** Birthday and wedding anniversary, when they were removed. */
+/** The types of the leave policy that were removed. */
 export const loadRemoved = () => api.get<LeaveType[]>(`${BASE}/leave/types/removed`);
 /** Who decides the next request of the person who is signed in. employee_id is null when nobody has to. */
 export const loadApprover = () => api.get<{ employee_id: string | null; name: string | null; with_hr: boolean }>(`${BASE}/leave/approver`);
 
 export const loadBalance = (employeeId?: string) => api.get<Balance>(`${BASE}/leave/balance${query({ employee_id: employeeId })}`);
 export const loadBalances = () => api.get<BalanceRow[]>(`${BASE}/leave/balances`);
-export const loadMine = () => all<Leave>(`${BASE}/leave/requests`, { scope: "mine" });
+/** With the birthday and anniversary days, which the list leaves out unless they are asked for. */
+export const loadMine = async () => {
+  const lists = await Promise.all(
+    [undefined, "birthday", "anniversary"].map((leave_type) => all<Leave>(`${BASE}/leave/requests`, { scope: "mine", leave_type })),
+  );
+  return lists.flat().sort((a, b) => b.requested_at.localeCompare(a.requested_at));
+};
+/** What choosing a day means for the person who is signed in, when it is their birthday or wedding anniversary. */
+export interface OwnDay {
+  leave_type: SpecialDay | null;
+  status: "none" | "available" | "used" | "day_off" | "closed" | "has_leave";
+  used_on: string | null;
+}
+export const loadOwnDay = (day: string) => api.get<OwnDay>(`${BASE}/leave/own-day${query({ day })}`);
+export const takeOwnDay = (day: string) => api.post<Leave>(`${BASE}/leave/own-day`, { day });
 /** All leave of the people one manages, whatever became of it, with their birthday and anniversary leave. */
 export const loadTeamHistory = async () => {
   const lists = await Promise.all(
@@ -285,6 +318,8 @@ export const approveLeave = (id: string) => api.post(`${BASE}/leave/approvals/${
 export interface Part {
   from_day: string;
   to_day: string;
+  /** A half, for a request of one full day. */
+  day_part?: DayPart;
 }
 /** The other days are refused, so the note says why. */
 export const approvePart = (id: string, part: Part, note: string) =>
@@ -303,7 +338,7 @@ export const saveHoliday = (id: string | null, values: { day: string; name: stri
   id ? api.patch(`${BASE}/holidays/${id}`, values) : api.post(`${BASE}/holidays`, values);
 export const deleteHoliday = (id: string) => api.delete(`${BASE}/holidays/${id}`);
 
-/** Birthdays and anniversaries in the next weeks: one's own, and those of the people whose leave one manages. */
+/** Everyone's birthdays and anniversaries in the next weeks. */
 export interface Celebration {
   employee_id: string;
   employee_name: string;
@@ -312,7 +347,7 @@ export interface Celebration {
 }
 export const loadCelebrations = () => api.get<Celebration[]>(`${BASE}/leave/celebrations`);
 
-/** For the days that are not credited by themselves, such as one that had passed when its date was added. */
+/** Gives someone their day, for one who cannot take it themselves. */
 export const creditSpecialDay = (employeeId: string, kind: SpecialDay) =>
   api.post(`${BASE}/leave/birthdays`, { employee_id: employeeId, leave_type: kind });
 export const loadLedger = (employeeId: string) => all<LedgerEntry>(`${BASE}/leave/ledger`, { employee_id: employeeId });

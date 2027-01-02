@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ReasonDialog } from "@/features/recruitment/dialogs/reason-dialogs";
-import { approveLeave, approvePart, approveWithdrawal, previewPart, rejectLeave, rejectWithdrawal, type Leave } from "@/shared/api/leave";
+import { approveLeave, approvePart, approveWithdrawal, loadPolicy, previewPart, rejectLeave, rejectWithdrawal, type DayPart, type Leave } from "@/shared/api/leave";
 import { addDays, formatNumber, today } from "@/shared/lib/format";
 import { isWeekend, shortDay } from "@/shared/lib/month";
 import { useLoaded } from "@/shared/lib/use-loaded";
@@ -13,6 +13,7 @@ import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
 import { OneAtATime } from "@/shared/ui/one-at-a-time";
 import { TextField } from "@/shared/ui/field";
+import { PillGroup } from "@/shared/ui/pill-group";
 import { SelectField } from "@/shared/ui/select";
 import { asksToWithdraw, leaveDates, leaveDays } from "./leave-row";
 
@@ -66,34 +67,60 @@ export function useDecide(leave: Leave, onChanged: () => Promise<void>) {
   // approving the withdrawal of leave that has started needs a question first
   const started = !!withdrawal && leave.from_day <= today();
   const partly = () => openDialog(<PartDialog leave={leave} onChanged={onChanged} />);
-  const mayPart = !withdrawal && leave.status === "pending" && workdaysOf(leave).length > 1;
+  // part of a request is some of its days, or half of its one day. A half has nothing smaller in it.
+  const days = Number(leave.days);
+  // more than one day, a whole single day, or two halves of two days
+  const splits = days > 1 || (days === 1 && (leave.from_day === leave.to_day || (leave.starts_midday && leave.ends_midday)));
+  const mayPart = !withdrawal && leave.status === "pending" && splits;
   return { what, dates, reject, started, partly: mayPart ? partly : null, approve: started ? askFirst : approve };
 }
 
-/** Without weekends. Holidays are left to the backend, which counts the days. */
-function workdaysOf({ from_day, to_day }: Leave) {
+/** Without weekly offs. Holidays are left to the backend, which counts the days. */
+function workdaysOf({ from_day, to_day }: Leave, saturdaysOff: number[]) {
   const days: string[] = [];
-  for (let day = from_day; day <= to_day; day = addDays(day, 1)) if (!isWeekend(day)) days.push(day);
+  for (let day = from_day; day <= to_day; day = addDays(day, 1)) if (!isWeekend(day, saturdaysOff)) days.push(day);
   return days;
 }
 
-/** Approves only some of the days. The others are refused, so it needs a reason. */
-function PartDialog({ leave, onChanged }: { leave: Leave; onChanged: () => Promise<void> }) {
+const HALVES = [
+  { value: "first_half", label: "First half" },
+  { value: "second_half", label: "Second half" },
+];
+
+interface PartProps {
+  leave: Leave;
+  onChanged: () => Promise<void>;
+}
+
+/** Approves only some of the days, or half of a single one. The rest is refused, so it needs a reason. */
+function PartDialog(props: PartProps) {
+  // which days can be chosen depends on the weekly off
+  const { value: policy, error } = useLoaded("policy", loadPolicy);
+  if (policy) return <PartForm {...props} days={workdaysOf(props.leave, policy.saturdays_off)} />;
+  return (
+    <Dialog title="Approve Part of This Leave">
+      <p className="text-[13.5px] text-foreground/55">{error ?? "Loading…"}</p>
+    </Dialog>
+  );
+}
+
+function PartForm({ leave, onChanged, days }: PartProps & { days: string[] }) {
   const { checkNotifications } = useApp();
   const { busy, error, setError, submit } = useSubmit();
-  const days = workdaysOf(leave);
+  const oneDay = leave.from_day === leave.to_day;
   const [from, setFrom] = useState(days[0]);
-  const [to, setTo] = useState(days[days.length - 2]);
+  const [to, setTo] = useState(oneDay ? days[0] : days[days.length - 2]);
+  const [half, setHalf] = useState<DayPart>("first_half");
   const [reason, setReason] = useState("");
-  const part = { from_day: from, to_day: to };
-  const all = from === days[0] && to === days[days.length - 1];
-  const { value: count, error: problem } = useLoaded(`${from} ${to}`, () => previewPart(leave.id, part));
+  const part = { from_day: from, to_day: to, ...(oneDay ? { day_part: half } : {}) };
+  const all = !oneDay && from === days[0] && to === days[days.length - 1];
+  const { value: count, error: problem } = useLoaded(`${from} ${to} ${half}`, () => previewPart(leave.id, part));
   const name = leave.employee_name ?? "";
   const options = (list: string[]) => list.map((day) => ({ value: day, label: shortDay(day) }));
 
   const save = () => {
     if (all) return setError("Those are all the days. Close this and press Approve instead.");
-    if (!reason.trim()) return setError("Say why the other days are not approved.");
+    if (!reason.trim()) return setError(`Say why the ${oneDay ? "other half is" : "other days are"} not approved.`);
     void submit(async () => {
       await approvePart(leave.id, part, reason.trim());
       await onChanged();
@@ -103,6 +130,12 @@ function PartDialog({ leave, onChanged }: { leave: Leave; onChanged: () => Promi
   return (
     <Dialog title="Approve Part of This Leave" note={`${name} asked for ${leaveDays(leave).toLowerCase()}, ${leaveDates(leave)}.`}>
       <DialogForm submitLabel="Approve Part" error={error || problem} busy={busy} onSubmit={save}>
+        {oneDay ? (
+          <div>
+            <p className="mb-2 text-[13px] font-medium">Half to approve</p>
+            <PillGroup label="Half to approve" value={half} options={HALVES} onChange={(value) => setHalf(value as DayPart)} />
+          </div>
+        ) : (
         <div className="grid grid-cols-2 gap-3">
           <SelectField
             required
@@ -116,14 +149,15 @@ function PartDialog({ leave, onChanged }: { leave: Leave; onChanged: () => Promi
           />
           <SelectField label="Last day to approve" required value={to} options={options(days.filter((day) => day >= from))} onChange={setTo} />
         </div>
+        )}
         <p aria-live="polite" className="min-h-5 text-[13.5px] font-medium">
           {count && !all
-            ? `Approves ${leaveDays({ days: count.working_days, unpaid_days: count.unpaid_days }).toLowerCase()} and refuses ${formatNumber(
-                Number(leave.days) - Number(count.working_days),
-              )}.`
+            ? `Approves ${leaveDays({ days: count.working_days, unpaid_days: count.unpaid_days }).toLowerCase()} and refuses ${
+                oneDay ? "the other half" : formatNumber(Number(leave.days) - Number(count.working_days))
+              }.`
             : ""}
         </p>
-        <TextField required label={`Why not the other days? ${name} can read this`} value={reason} onChange={setReason} />
+        <TextField required label={`Why not the ${oneDay ? "other half" : "other days"}? ${name} can read this`} value={reason} onChange={setReason} />
       </DialogForm>
     </Dialog>
   );

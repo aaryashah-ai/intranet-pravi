@@ -14,7 +14,11 @@ export const monthName = (month: string) => label(`${month}-01`, { month: "long"
 export const shortDay = (day: string) => label(day, { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 /** "2027-01-14" -> "Thursday 14 January 2027" */
 export const longDay = (day: string) => label(day, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-export const isWeekend = (day: string) => atMidnight(day).getUTCDay() % 6 === 0;
+/** Sunday, or a Saturday the leave policy makes a weekly off: saturdaysOff are the first to the fifth of a month. */
+export const isWeekend = (day: string, saturdaysOff: number[]) => {
+  const date = atMidnight(day);
+  return date.getUTCDay() === 0 || (date.getUTCDay() === 6 && saturdaysOff.includes(Math.ceil(date.getUTCDate() / 7)));
+};
 
 /** shiftMonth("2027-01", -1) -> "2026-12" */
 export function shiftMonth(month: string, by: number) {

@@ -2,7 +2,7 @@
 
 import { Check, Ellipsis, FileText, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { chosen, NOBODY, orNobody, personOptions, TWO_COLUMNS } from "@/features/recruitment/dialogs/shared";
 import {
   changeJoiner,
@@ -25,6 +25,7 @@ import {
 import { ROLE_NAMES, can } from "@/shared/lib/access";
 import { isDay } from "@/shared/lib/days";
 import { formatDate, today } from "@/shared/lib/format";
+import { useInOrder } from "@/shared/lib/use-in-order";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { errorText, useApp } from "@/shared/store/app-store";
@@ -54,7 +55,11 @@ export function JoinerPage({ id }: { id: string }) {
   const [changed, setChanged] = useState<Joiner>();
   const [file, setFile] = useState<JoinerFile>();
   const [busy, setBusy] = useState("");
-  const joiner = changed ?? loaded;
+  /** Ticks that are on their way to the server. They show at once, so that HR can go down the list without waiting. */
+  const [marks, setMarks] = useState<Record<string, "ok" | "open">>({});
+  const inOrder = useInOrder();
+  const saved = changed ?? loaded;
+  const joiner = saved && { ...saved, answers: saved.answers.map((row) => (marks[row.id] ? { ...row, state: marks[row.id] } : row)) };
 
   // the account is made in the background, usually within a minute
   const creating = joiner?.status === "creating";
@@ -75,11 +80,22 @@ export function JoinerPage({ id }: { id: string }) {
     if (busy) return;
     setBusy(name);
     try {
-      show(await work(), title, done);
+      show(await inOrder(work), title, done);
     } catch (problem) {
       toast(errorText(problem), { durationMs: 7000 });
     }
     setBusy("");
+  };
+  /** One after the other, because every answer is saved together with the whole form. */
+  const check = async (ids: string[], state: "ok" | "open") => {
+    setMarks((now) => ({ ...now, ...Object.fromEntries(ids.map((row) => [row, state])) }));
+    try {
+      setChanged((await inOrder(() => checkAnswers(id, ids, state))).joiner);
+    } catch (problem) {
+      toast(errorText(problem), { durationMs: 7000 });
+    }
+    // unless it was pressed again in the meantime
+    setMarks((now) => Object.fromEntries(Object.entries(now).filter(([row, mark]) => !(ids.includes(row) && mark === state))));
   };
   /** The page that the first email links to. */
   const openAsJoiner = async () => {
@@ -102,6 +118,7 @@ export function JoinerPage({ id }: { id: string }) {
   const rows = joiner.answers.filter(matters);
   const again = rows.filter((row) => row.state === "again");
   const left = rows.filter((row) => row.state === "open");
+  const progress = <Progress done={rows.length - left.length} all={rows.length} />;
   const askAgain = (row: JoinerAnswer) => openDialog(<AgainDialog joinerId={id} row={row} onSaved={setChanged} />);
   const menu = [
     ...(mayChange && (isOpen || toVerify) ? [{ label: "Change Details", onClick: () => openDialog(<DetailsDialog joiner={joiner} teams={setup?.teams ?? []} onSaved={setChanged} />) }] : []),
@@ -151,19 +168,21 @@ export function JoinerPage({ id }: { id: string }) {
       </header>
 
       <div className="jn-cols">
-        <section className="jn-answers pv-panel" aria-label="Answers">
+        <section className="jn-answers pv-panel" aria-label="Answers" data-marks={toVerify || rows.some((row) => row.state !== "open") || undefined}>
           {[...new Set(joiner.answers.map((row) => row.form))].map((form) => {
             const mine = joiner.answers.filter((row) => row.form === form);
-            const open = mine.filter((row) => matters(row) && row.state === "open");
+            const asked = mine.filter(matters);
+            const open = asked.filter((row) => row.state === "open");
             return (
               <div key={form}>
                 <div className="jn-sec">
                   <h2>{form}</h2>
-                  {canCheck && open.length ? (
-                    <Button busy={busy === form} onClick={() => void act(form, () => checkAnswers(id, open.map((row) => row.id), "ok"))}>
-                      All OK
-                    </Button>
+                  {toVerify ? (
+                    <span>
+                      {asked.length - open.length} of {asked.length} checked
+                    </span>
                   ) : null}
+                  {canCheck && open.length ? <Button onClick={() => void check(open.map((row) => row.id), "ok")}>Mark All OK</Button> : null}
                 </div>
                 {mine.map((row) => (
                   <AnswerRow
@@ -171,9 +190,8 @@ export function JoinerPage({ id }: { id: string }) {
                     row={row}
                     canCheck={(canCheck && matters(row)) || (mayChange && status === "done" && row.files.length > 0 && row.state !== "ok")}
                     shown={file?.id}
-                    busy={busy === row.id}
                     onOpen={setFile}
-                    onCheck={(state) => void act(row.id, () => checkAnswers(id, [row.id], state))}
+                    onCheck={(state) => void check([row.id], state)}
                     onAgain={() => askAgain(row)}
                   />
                 ))}
@@ -187,6 +205,7 @@ export function JoinerPage({ id }: { id: string }) {
           {canCheck && again.length ? (
             <section className="jn-side pv-panel">
               <h2>To Correct ({again.length})</h2>
+              {progress}
               <ul>
                 {again.map((row) => (
                   <li key={row.id}>
@@ -204,6 +223,7 @@ export function JoinerPage({ id }: { id: string }) {
               key={joiner.id}
               joiner={joiner}
               left={left.length}
+              progress={progress}
               busy={busy === "verify"}
               onVerify={(day) => void act("verify", () => verifyJoiner(id, day), `${joiner.full_name} is verified`, "Verified. The intranet is open for them")}
             />
@@ -250,12 +270,24 @@ export function JoinerPage({ id }: { id: string }) {
   );
 }
 
+/** How much of the forms HR has looked at. */
+function Progress({ done, all }: { done: number; all: number }) {
+  return (
+    <div className="jn-progress" data-done={done === all || undefined}>
+      <p>
+        <b>{done}</b> of {all} checked
+      </p>
+      <progress value={done} max={all} aria-label="Answers checked" />
+    </div>
+  );
+}
+
 function Facts({ facts }: { facts: [string, string | null][] }) {
   return (
     <dl>
       {facts.map(([name, value]) =>
         value ? (
-          <div key={name}>
+          <div key={name} data-wide={value.includes("@") || undefined}>
             <dt>{name}</dt>
             <dd>{value}</dd>
           </div>
@@ -270,16 +302,28 @@ interface AnswerRowProps {
   canCheck: boolean;
   /** The file that is open beside the answers. */
   shown?: string;
-  busy: boolean;
   onOpen: (file: JoinerFile) => void;
   onCheck: (state: "ok" | "open") => void;
   onAgain: () => void;
 }
 
-function AnswerRow({ row, canCheck, shown, busy, onOpen, onCheck, onAgain }: AnswerRowProps) {
+function AnswerRow({ row, canCheck, shown, onOpen, onCheck, onAgain }: AnswerRowProps) {
   const isOk = row.state === "ok" && given(row);
   return (
     <div className="jn-answer" data-state={matters(row) ? row.state : undefined}>
+      {canCheck ? (
+        <button type="button" className="mark" aria-pressed={isOk} aria-label={`${row.label}: OK`} title={isOk ? "Checked" : "Mark as OK"} onClick={() => onCheck(isOk ? "open" : "ok")}>
+          {row.state === "again" ? <RotateCcw aria-hidden /> : <Check aria-hidden />}
+        </button>
+      ) : isOk ? (
+        <span className="mark" role="img" aria-label="Checked">
+          <Check aria-hidden />
+        </span>
+      ) : row.state === "again" ? (
+        <span className="mark" role="img" aria-label="Asked again">
+          <RotateCcw aria-hidden />
+        </span>
+      ) : null}
       <span className="q">{row.label}</span>
       <div className="a">
         {row.files.map((file) => (
@@ -294,16 +338,9 @@ function AnswerRow({ row, canCheck, shown, busy, onOpen, onCheck, onAgain }: Ans
         {row.state === "again" ? <small>{row.reason}</small> : null}
       </div>
       {canCheck ? (
-        <div className="c">
-          <button type="button" className="ok" aria-pressed={isOk} aria-label={`${row.label}: OK`} disabled={busy} onClick={() => onCheck(isOk ? "open" : "ok")}>
-            <Check aria-hidden /> OK
-          </button>
-          <button type="button" className="again" aria-pressed={row.state === "again"} aria-label={`${row.label}: ask again`} disabled={busy} onClick={onAgain}>
-            <RotateCcw aria-hidden /> Ask Again
-          </button>
-        </div>
-      ) : isOk ? (
-        <Check aria-label="Checked" className="tick" />
+        <button type="button" className="again" aria-label={`${row.label}: ask again`} onClick={onAgain}>
+          {row.state === "again" ? "Edit Reason" : "Ask Again"}
+        </button>
       ) : null}
     </div>
   );
@@ -428,7 +465,7 @@ function PlaceFields({ place, onChange, teams }: { place: Place; onChange: (plac
 }
 
 /** The last step: everything is checked, and the intranet opens for them. */
-function Verify({ joiner, left, busy, onVerify }: { joiner: Joiner; left: number; busy: boolean; onVerify: (joiningOn: string | null) => void }) {
+function Verify({ joiner, left, progress, busy, onVerify }: { joiner: Joiner; left: number; progress: ReactNode; busy: boolean; onVerify: (joiningOn: string | null) => void }) {
   const [day, setDay] = useState("");
   const [error, setError] = useState("");
   const { me } = useApp();
@@ -440,6 +477,7 @@ function Verify({ joiner, left, busy, onVerify }: { joiner: Joiner; left: number
   return (
     <section className="jn-side pv-panel">
       <h2>Verify</h2>
+      {progress}
       <Facts
         facts={[
           ["Company email", joiner.company_email],
@@ -455,7 +493,7 @@ function Verify({ joiner, left, busy, onVerify }: { joiner: Joiner; left: number
       </p>
       {joiner.can_create && can(me, "joiner_verification.update") ? (
         <Button variant="primary" busy={busy} disabled={left > 0} onClick={verify}>
-          {left ? `${left} ${left === 1 ? "answer" : "answers"} Left to Check` : "Verify and Open the Intranet"}
+          Verify and Open the Intranet
         </Button>
       ) : (
         <p>Somebody with the access to verify joiners does this.</p>

@@ -25,6 +25,8 @@ interface Mark {
   /** Said on hover and to screen readers. The dates are added to it. */
   about?: string;
   waiting?: boolean;
+  /** A birthday or anniversary on which the person is on leave. */
+  taken?: boolean;
   /** Which halves of its days are leave. */
   halves?: Omit<Dates, "from_day" | "to_day">;
   /** Number of the person's colour. Own leave has none. */
@@ -32,6 +34,9 @@ interface Mark {
   /** Stands out, or steps back, while people are chosen. */
   look?: "chosen" | "faded";
 }
+
+/** Short enough for a day of the calendar. */
+const DAY_NAMES = { birthday: "Birthday", anniversary: "Anniversary" };
 
 /** From this window size on, "My leave" and "My team" fill the window and do not scroll. The same as .leave-fill in leave.css. */
 const FILLS_WINDOW = "(min-width: 1024px) and (min-height: 540px)";
@@ -93,27 +98,36 @@ export function LeaveCalendar({ month, onMonth, feed, error, team = false, chose
   const leaves = feed?.leaves.filter(shown) ?? [];
   const marks: Mark[] = [
     ...(feed?.holidays ?? []).map((h) => ({ id: h.id, from: h.day, to: h.day, kind: "holiday" as const, text: h.name })),
-    ...(feed?.birthdays.filter(shown) ?? []).map((b) => ({
-      id: `${b.employee_id} ${b.leave_type} ${b.day}`,
-      from: b.day,
-      to: b.day,
-      kind: "birthday" as const,
-      text: `${b.employee_id === me.id ? "Your" : `${b.employee_name.split(" ")[0]}'s`} ${b.leave_type}`,
-      about: `${b.employee_id === me.id ? "Your" : `${b.employee_name}'s`} ${SPECIAL_DAYS[b.leave_type].toLowerCase()} leave`,
-      look: lookOf(b.employee_id),
-    })),
+    ...(feed?.birthdays.filter(shown) ?? []).map((b) => {
+      const own = b.employee_id === me.id;
+      const whose = own ? "Your" : `${b.employee_name}'s`;
+      return {
+        id: `${b.employee_id} ${b.leave_type} ${b.day}`,
+        from: b.day,
+        to: b.day,
+        kind: "birthday" as const,
+        // only the person and those who manage their leave are told that they are off for it
+        taken: b.on_leave,
+        text: own ? DAY_NAMES[b.leave_type] + (b.on_leave ? " leave" : "") : b.employee_name.split(" ")[0],
+        state: own ? undefined : DAY_NAMES[b.leave_type] + (b.on_leave ? " leave" : ""),
+        about: b.on_leave
+          ? `${own ? "You are" : `${b.employee_name} is`} on ${SPECIAL_DAYS[b.leave_type].toLowerCase()} leave`
+          : `${whose} ${SPECIAL_DAYS[b.leave_type].toLowerCase()}`,
+        look: lookOf(b.employee_id),
+      };
+    }),
     ...leaves.map((l) => ({
       id: l.id,
       from: l.from_day,
       to: l.to_day,
       kind: "leave" as const,
-      text: team ? l.employee_name : (l.leave_type_name ?? (l.status === "pending" ? "Pending" : "On leave")),
+      text: team ? l.employee_name : l.working ? "Working from home" : (l.leave_type_name ?? (l.status === "pending" ? "Pending" : "On leave")),
       state:
-        [l.day_part && l.day_part !== "full" ? PARTS[l.day_part] : "", team ? (l.status === "pending" ? "Pending" : "Approved") : "", asksToWithdraw(l) ? "cancellation pending" : ""]
+        [l.working && team ? "Home" : "", l.day_part && l.day_part !== "full" ? PARTS[l.day_part] : "", team ? (l.status === "pending" ? "Pending" : "Approved") : "", asksToWithdraw(l) ? "cancellation pending" : ""]
           .filter(Boolean)
           .join(" · ") || undefined,
       halves: l,
-      about: `${team ? `${l.employee_name}: ` : ""}${l.status === "pending" ? "leave pending approval" : asksToWithdraw(l) ? "approved leave, and asks to cancel it" : "approved leave"}${[
+      about: `${team ? `${l.employee_name}: ` : ""}${l.status === "pending" ? "leave pending approval" : asksToWithdraw(l) ? "approved leave, and asks to cancel it" : l.working ? "approved" : "approved leave"}${[
         l.leave_type_name,
         Number(l.unpaid_days ?? 0) ? leaveDays({ days: l.days ?? "0", unpaid_days: l.unpaid_days }) : "",
       ]
@@ -135,7 +149,7 @@ export function LeaveCalendar({ month, onMonth, feed, error, team = false, chose
       <MonthHead month={month} onMonth={onMonth} />
       <div ref={box} className={cn("lc-weeks", tight && "tight")} aria-busy={!feed && !error}>
         {weeks.map((week, i) => (
-          <Week key={week[0]} week={week} month={month} all={placed[i]} bars={bars} low={i >= weeks.length / 2} />
+          <Week key={week[0]} week={week} month={month} all={placed[i]} bars={bars} low={i >= weeks.length / 2} saturdaysOff={feed?.saturdays_off ?? []} />
         ))}
       </div>
       {error ? (
@@ -155,7 +169,7 @@ export function CalendarKey({ leave, birthday, sundays = false }: { leave: strin
     ["leave wait", "Pending"],
     ["holiday", "Holiday"],
     ["birthday", birthday],
-    ...(sundays ? [["sunday", "Sunday"]] : []),
+    ...(sundays ? [["birthday taken", "Birthday or anniversary leave"], ["sunday", "Sunday"]] : []),
   ];
   return (
     <div className="lc-key">
@@ -199,9 +213,10 @@ interface WeekProps {
   bars: number;
   /** In the lower half of the month, where the list of hidden leave opens upwards. */
   low: boolean;
+  saturdaysOff: number[];
 }
 
-function Week({ week, month, all, bars, low }: WeekProps) {
+function Week({ week, month, all, bars, low, saturdaysOff }: WeekProps) {
   const now = today();
   const on = (mark: Mark, day: string) => mark.from <= day && mark.to >= day;
   const placed = all.filter(({ line }) => line < bars);
@@ -216,7 +231,7 @@ function Week({ week, month, all, bars, low }: WeekProps) {
             key={day}
             className={cn(
               monthOf(day) !== month && "out",
-              isWeekend(day) && "end",
+              isWeekend(day, saturdaysOff) && "end",
               i === 6 && "sun",
               holidays.has(day) && "off",
               day === now && "today",
@@ -238,12 +253,12 @@ function Week({ week, month, all, bars, low }: WeekProps) {
             data-person={mark.tone}
             // the text over a bar near the right edge opens to the left, so it stays on the screen
             data-end={start > 3 || undefined}
-            className={cn("lc-bar", mark.kind, mark.look, mark.waiting && "wait", mark.from < week[0] && "before", mark.to > week[6] && "after")}
+            className={cn("lc-bar", mark.kind, mark.look, mark.waiting && "wait", mark.taken && "taken", mark.from < week[0] && "before", mark.to > week[6] && "after")}
             data-starts-midday={(mark.halves?.starts_midday && mark.from >= week[0]) || undefined}
             data-ends-midday={(mark.halves?.ends_midday && mark.to <= week[6]) || undefined}
             style={{ gridColumn: `${start + 1} / ${end + 2}`, gridRow: line + 1, "--days": end - start + 1 } as CSSProperties}
           >
-            {mark.kind === "birthday" ? <Cake aria-hidden="true" /> : mark.kind === "holiday" ? <Sparkles aria-hidden="true" /> : null}
+            {mark.kind === "birthday" && !mark.taken ? <Cake aria-hidden="true" /> : mark.kind === "holiday" ? <Sparkles aria-hidden="true" /> : null}
             <span className="name">
               {mark.text}
               {mark.state ? <small>{mark.state}</small> : null}

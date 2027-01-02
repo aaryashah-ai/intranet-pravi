@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import type { CalendarLeave, Leave, LeaveDetail, LeaveDocument, LeaveStatus, SpecialDay, Withdrawal } from "@/shared/api/leave";
+import type { CalendarLeave, DayPart, Leave, LeaveDetail, LeaveDocument, LeaveStatus, SpecialDay, Withdrawal } from "@/shared/api/leave";
 import { loadTeamHistory } from "@/shared/api/leave";
 import { cn } from "@/shared/lib/cn";
 import { dayOf, formatDay, formatNumber, plural, today } from "@/shared/lib/format";
@@ -53,6 +53,23 @@ interface RowsProps {
   rest?: string;
 }
 
+/** How much of the first and of the last day is leave. Nothing when this person may not know. */
+function partsOf({ day_part, starts_midday, ends_midday }: Row): [DayPart, DayPart] | null {
+  if (!day_part) return null;
+  if (day_part !== "full") return [day_part, day_part];
+  return [starts_midday ? "second_half" : "full", ends_midday ? "first_half" : "full"];
+}
+
+/** A small circle, full or half filled, with the words. */
+function Part({ part }: { part: DayPart }) {
+  return (
+    <span className="lt-part" data-part={part}>
+      <i aria-hidden="true" />
+      {PARTS[part]}
+    </span>
+  );
+}
+
 /** One line for each leave, birthday and anniversary. What waits for this person has Approve and Reject on its line. */
 function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = false, unnamed = false, onOpen, rest }: RowsProps) {
   const toneOf = usePersonTone();
@@ -88,6 +105,7 @@ function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = fa
             const unpaid = Number(r.unpaid_days ?? 0);
             // what they still have, for whoever decides
             const left = mine && "applicant_available_balance" in mine ? (mine as LeaveDetail).applicant_available_balance : undefined;
+            const parts = partsOf(r);
             const reason = withdrawing ? (r.withdrawal?.reason ?? "") : mine && "reason" in mine ? String(mine.reason ?? "") : "";
             return (
               <Fragment key={r.id}>
@@ -120,16 +138,15 @@ function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = fa
                   </td>
                   <td>
                     {dayName(r.from_day)}
-                    {r.starts_midday ? <small>Second half</small> : null}
+                    {parts ? <Part part={parts[0]} /> : null}
                     {past && r.requested_at && !r.special ? <small>Asked on {formatDay(dayOf(r.requested_at))}</small> : null}
                   </td>
                   <td>
                     {dayName(r.to_day)}
-                    {r.ends_midday ? <small>First half</small> : null}
+                    {parts ? <Part part={parts[1]} /> : null}
                   </td>
                   <td>
                     {r.special ? "None" : leaveDays({ days: r.days ?? "0" })}
-                    {r.day_part && r.day_part !== "full" ? <small>{PARTS[r.day_part]}</small> : null}
                     {unpaid ? <small className="unpaid">{unpaid === Number(r.days) ? "Unpaid" : `${formatNumber(unpaid)} unpaid`}</small> : null}
                     {left === undefined ? null : <small>{plural(Number(left), "day")} left</small>}
                     {wanted ? <small title={`Asked for ${wanted}`}>Of {leaveDays({ days: r.asked_days ?? "0" })}</small> : null}
@@ -170,7 +187,7 @@ export function LeaveTable({ month, onMonth, feed, error, chosen, ...rest }: Lea
   const mine = new Set(rest.toApprove.map((l) => l.id));
   const inMonth: Row[] | undefined = feed && [
     ...feed.leaves.filter((l) => !mine.has(l.id)).map((l) => ({ ...l, special: null })),
-    ...feed.birthdays.map((b) => ({
+    ...feed.birthdays.filter((b) => b.on_leave).map((b) => ({
       ...b,
       id: `${b.employee_id} ${b.leave_type} ${b.day}`,
       from_day: b.day,
