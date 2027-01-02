@@ -74,8 +74,10 @@ export function PolicyView() {
     <PolicyTable
       saved={value}
       onSaved={reload}
-      canEdit={can(me, "leave.manage") || isSuperAdmin(me)}
-      canAdd={can(me, "leave.types") || isSuperAdmin(me)}
+      canEdit={can(me, "leave_policy.update") || isSuperAdmin(me)}
+      canAdd={can(me, "leave_types.create") || isSuperAdmin(me)}
+      canRename={can(me, "leave_types.update") || isSuperAdmin(me)}
+      canRemove={can(me, "leave_types.delete") || isSuperAdmin(me)}
     />
   );
 }
@@ -97,10 +99,12 @@ interface PolicyTableProps {
   onSaved: () => Promise<void>;
   canEdit: boolean;
   canAdd: boolean;
+  canRename: boolean;
+  canRemove: boolean;
 }
 
 /** The leave types, one row each. HR and super admins change the numbers right in the table. */
-function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
+function PolicyTable({ saved, onSaved, canEdit, canAdd, canRename, canRemove }: PolicyTableProps) {
   const { toast, openDialog, run } = useApp();
   const [draft, setDraft] = useState(saved);
   const { state, save } = useDraft(saved, draft, async (next) => {
@@ -210,7 +214,7 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
                 <th scope="col">Added on</th>
                 <th scope="col">Next credit</th>
                 <th scope="col">Most carried over</th>
-                {canAdd ? (
+                {canRemove ? (
                   <th scope="col">
                     <span className="sr-only">Remove</span>
                   </th>
@@ -230,7 +234,7 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
                         {...lookOf(id, special)}
                         note={problems.days ? "" : `${plural(onDate ? 1 : now.leave_days * schedule.times, "day")} a year`}
                       >
-                        {id !== ORDINARY && !special && canAdd ? (
+                        {id !== ORDINARY && !special && canRename ? (
                           <input
                             aria-label={`Name of ${oldName}`}
                             maxLength={60}
@@ -314,7 +318,7 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
                         onChange={(leave_carry_limit) => set({ leave_carry_limit })}
                       />
                     </td>
-                    {canAdd ? (
+                    {canRemove ? (
                       <td>
                         <Button variant="ghost" className="px-2" title="Remove" aria-label={`Remove ${oldName}`} onClick={() => remove(id, oldName, special)}>
                           <Trash2 className="size-4" />
@@ -447,6 +451,7 @@ interface AddTypeDialogProps {
 /** A new kind of leave with its own balance. People choose it when they ask for leave. */
 function AddTypeDialog({ onAdded, onRestored, ordinaryRemoved }: AddTypeDialogProps) {
   const { busy, error, setError, submit } = useSubmit();
+  const { me } = useApp();
   const { value: removed } = useLoaded("removed", loadRemoved);
   const [name, setName] = useState("");
   const [days, setDays] = useState("");
@@ -473,7 +478,8 @@ function AddTypeDialog({ onAdded, onRestored, ordinaryRemoved }: AddTypeDialogPr
       await onAdded(await addType({ name: name.trim(), ...numbers, starts }));
     }, "Leave type added");
   };
-  const restorable = [...(ordinaryRemoved ? [{ id: ORDINARY, name: "Leave", type: undefined }] : []), ...(removed ?? []).map((type) => ({ id: type.id, name: type.name, type }))];
+  // bringing back is the other half of removing
+  const restorable = !(can(me, "leave_types.delete") || isSuperAdmin(me)) ? [] : [...(ordinaryRemoved ? [{ id: ORDINARY, name: "Leave", type: undefined }] : []), ...(removed ?? []).map((type) => ({ id: type.id, name: type.name, type }))];
   const restore = ({ id, name: title, type }: (typeof restorable)[number]) =>
     void submit(async () => {
       await restoreType(id);

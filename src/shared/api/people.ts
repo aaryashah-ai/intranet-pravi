@@ -1,5 +1,5 @@
 /** The signed-in person, colleagues, accounts, departments and teams. */
-import { can, roleTone, type Permission } from "../lib/access";
+import { can, roleTone, type Permission, canAny } from "../lib/access";
 import type { AccountRole, AppData, Colleague, Department, Me, MeetingProvider } from "../lib/types";
 import { api, everyPage, orElse } from "./client";
 
@@ -77,6 +77,8 @@ export interface Employee extends PersonalDetails {
   meeting_provider: MeetingProvider;
   joined_on: string;
   left_on: string | null;
+  /** Their personal details are not for this person, and came empty. */
+  private_hidden?: boolean;
 }
 export const loadMyRecord = () => orElse(api.get<Employee>(`${BASE}/employees/me/`), null);
 export async function saveMyRecord(details: PersonalDetails, provider?: MeetingProvider) {
@@ -96,9 +98,9 @@ const toDepartment = (d: DepartmentOut): Department => ({ id: d.id, name: d.name
 export async function loadChoices(me: Me): Promise<Pick<AppData, "reviewers" | "interviewers" | "departments">> {
   const holders = (permission: string) => everyPage<WorkEmployee>(`${BASE}/directory/`, { permission });
   const [reviewers, interviewers, departments] = await Promise.all([
-    can(me, "reviews.assign") || can(me, "candidates.manage") ? holders("reviews.do") : [],
-    can(me, "interviews.schedule") || can(me, "candidates.manage") ? holders("interviews.take") : [],
-    can(me, "jobs.manage") || can(me, "departments.manage") || can(me, "people.manage") ? loadDepartments() : [],
+    can(me, "review_assignments.create") || can(me, "candidates.update") ? holders("reviews.do") : [],
+    canAny(me, "interviews.create", "interviews.update", "candidates.update") ? holders("interviews.take") : [],
+    canAny(me, "jobs.read", "departments.read", "people.read") ? loadDepartments() : [],
   ]);
   return {
     reviewers: reviewers.map((p) => p.id),
@@ -139,6 +141,16 @@ export interface TreePerson {
   /** Their own manager, where that is someone else than the person above them. */
   reports_to: string | null;
 }
+/** One tick: what it is called, where it stands in the grid, and what it needs beside itself. */
+export interface PermissionInfo {
+  key: Permission;
+  area: string;
+  area_name: string;
+  section: string;
+  action: "read" | "create" | "update" | "delete";
+  needs: Permission[];
+  default_roles: AccountRole[];
+}
 export interface AccountDetail extends Account {
   permissions: string[];
 }
@@ -166,7 +178,9 @@ interface DepartmentOut {
 }
 
 /** Every permission, with the roles that come with it. */
-export const loadPermissions = () => api.get<{ key: string; default_roles: AccountRole[] }[]>(`${BASE}/permissions/`);
+/** In the order of the grid. The old ones are only for pages opened before See, Add, Change and Remove. */
+export const loadPermissions = async () =>
+  (await api.get<(PermissionInfo & { is_old: boolean })[]>(`${BASE}/permissions/`)).filter((p) => !p.is_old);
 export const loadRoles = () => api.get<CustomRole[]>(`${BASE}/roles/`);
 export const saveRole = (id: string | null, values: Pick<CustomRole, "name" | "description" | "permissions">) =>
   id ? api.patch(`${BASE}/roles/${id}/`, values) : api.post(`${BASE}/roles/`, values);

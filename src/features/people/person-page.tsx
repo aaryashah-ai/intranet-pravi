@@ -11,7 +11,7 @@ import { LoadState } from "@/shared/ui/load-state";
 import { SelectField } from "@/shared/ui/select";
 import { chosen, NOBODY, orNobody, personOptions, TWO_COLUMNS } from "@/features/recruitment/dialogs/shared";
 import { EmployeeDocuments } from "@/features/onboarding/staff-documents";
-import { can, isSuperAdmin, mayGiveMore, mayGiveRole, mayManageRole, PERMISSION_NAMES, ROLE_NAMES, ROLE_NOTES, usable, type Permission } from "@/shared/lib/access";
+import { can, isSuperAdmin, mayGiveMore, mayGiveRole, mayManageRole, ROLE_NAMES, ROLE_NOTES, type Permission } from "@/shared/lib/access";
 import {
   createAccount,
   createEmployee,
@@ -26,6 +26,7 @@ import {
   updateEmployee,
   type AccountDetail,
   type Employee,
+  type PermissionInfo,
   type Team,
   type WorkDetails,
 } from "@/shared/api/people";
@@ -36,11 +37,10 @@ import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { errorText, useApp } from "@/shared/store/app-store";
 import { AccessDialog } from "./access-dialog";
-import { AccessList } from "./access-list";
+import { AccessSummary, unticked } from "./access-grid";
 import { BloodGroupField } from "./blood-group";
 import { RoleCards } from "./role-cards";
 
-const ALL = Object.keys(PERMISSION_NAMES) as Permission[];
 /** Highest first. */
 const ROLE_ORDER: AccountRole[] = ["super_admin", "admin", "hr", "employee"];
 /** Someone new is added in steps. Everyone else is on one page, because people usually change a single field. */
@@ -63,12 +63,11 @@ export interface RoleChoice {
 /** Every role with what it comes with, highest first. The backend gives this access on its own. */
 export async function loadRoleChoices(): Promise<RoleChoice[]> {
   const [permissions, created] = await Promise.all([loadPermissions(), loadRoles()]);
-  const catalog = new Map(permissions.map((p) => [p.key, p.default_roles]));
   const choices = ROLE_ORDER.map((role) => ({
     value: role as string,
     name: ROLE_NAMES[role],
     note: ROLE_NOTES[role],
-    powers: ALL.filter((p) => catalog.get(p)?.includes(role)),
+    powers: permissions.filter((p) => p.default_roles.includes(role)).map((p) => p.key),
     role,
     customId: null as string | null,
   }));
@@ -76,7 +75,7 @@ export async function loadRoleChoices(): Promise<RoleChoice[]> {
     value: r.id,
     name: r.name,
     note: r.description,
-    powers: ALL.filter((p) => r.permissions.includes(p)),
+    powers: permissions.filter((p) => r.permissions.includes(p.key)).map((p) => p.key),
     role: "employee" as const,
     customId: r.id,
     people: r.people,
@@ -95,14 +94,15 @@ export function PersonPage({ id, teamId, applicationId }: { id?: string; teamId?
   const { data, me } = useApp();
   const joined = data.candidates.find((c) => c.id === applicationId && c.joinedAt && !c.hasEmployee);
   const { value, error, reload } = useLoaded(id ?? "new", async () => {
-    const [account, employees, teams, choices, accounts] = await Promise.all([
+    const [account, employees, teams, choices, accounts, catalog] = await Promise.all([
       id ? loadAccount(id) : undefined,
       id ? loadEmployees() : [],
       loadTeams(),
       loadRoleChoices(),
       id ? [] : loadAccounts(),
+      loadPermissions(),
     ]);
-    return { account, employee: employees.find((e) => e.user_id === id), teams, choices, emails: accounts.map((a) => a.email.toLowerCase()) };
+    return { account, employee: employees.find((e) => e.user_id === id), teams, choices, catalog, emails: accounts.map((a) => a.email.toLowerCase()) };
   });
   return (
     <div className="pv-form">
@@ -119,7 +119,7 @@ export function PersonPage({ id, teamId, applicationId }: { id?: string; teamId?
             </p>
           ) : null}
           <PersonForm {...value} joined={joined} newTeam={value.teams.find((t) => t.id === teamId && t.selectable)} />
-          {value.employee && can(me, "onboarding.manage") ? <EmployeeDocuments employeeId={value.employee.id} /> : null}
+          {value.employee && can(me, "onboarding.read") ? <EmployeeDocuments employeeId={value.employee.id} /> : null}
         </>
       ) : (
         <LoadState error={error} onRetry={reload} />
@@ -133,6 +133,7 @@ interface PersonFormProps {
   employee?: Employee;
   teams: Team[];
   choices: RoleChoice[];
+  catalog: PermissionInfo[];
   /** Emails that already have an account. Only for someone new. */
   emails: string[];
   /** The team someone new is added to, when they are added from there. */
@@ -141,19 +142,26 @@ interface PersonFormProps {
   joined?: Candidate;
 }
 
-function PersonForm({ account, employee, teams, choices, emails, newTeam, joined: candidate }: PersonFormProps) {
+function PersonForm({ account, employee, teams, choices, catalog, emails, newTeam, joined: candidate }: PersonFormProps) {
   const { data, me, openDialog, run, reload } = useApp();
   const { busy, error, setError, submit } = useSubmit();
   const router = useRouter();
   const saved = (account?.permissions ?? []) as Permission[];
+  const every = catalog.map((p) => p.key);
   /** What this role can be given on top. Only HR logs calls, and that comes with the role. */
-  const addable = (r: RoleChoice) => ALL.filter((p) => p !== "calls.log" && !r.powers.includes(p));
+  const addable = (r: RoleChoice) => every.filter((p) => p !== "calls.create" && !r.powers.includes(p));
   const choiceOf = (value: string) => choices.find((c) => c.value === value) ?? choices[choices.length - 1];
   const savedRole = account?.custom_role_id ?? account?.role ?? "employee";
   const savedExtras = account ? addable(choiceOf(savedRole)).filter((p) => saved.includes(p)) : [];
   const isMe = account?.id === me.userId;
   // only a super admin changes a super admin
   const locked = !!account && !mayManageRole(me, account.role);
+  // what this person may do to somebody who has an account already. Someone new is added in full
+  const mayEdit = !account || can(me, "people.update");
+  const mayEnd = can(me, "people.delete");
+  const mayRole = can(me, "user_roles.update");
+  const hidden = !!employee?.private_hidden;
+  const mayPrivate = !account || can(me, "personal_details.update");
 
   const [name, setName] = useState(account?.name ?? candidate?.name ?? "");
   const [email, setEmail] = useState("");
@@ -203,10 +211,11 @@ function PersonForm({ account, employee, teams, choices, emails, newTeam, joined
   const roles = choices.filter((c) => c.value === savedRole || (c.customId ? isSuperAdmin(me) : mayGiveRole(me, c.role)));
   const more = addable(choice);
   // what the new role already comes with is no longer additional
-  const shownExtras = usable(extras.filter((p) => more.includes(p)), choice.powers);
+  const shownExtras = unticked(extras.filter((p) => more.includes(p)), [], catalog, choice.powers);
   const unsaved = more.filter((p) => shownExtras.includes(p) !== savedExtras.includes(p));
   const missing = account && savedRole === role ? choice.powers.filter((p) => !saved.includes(p)) : [];
-  const names = (powers: Permission[]) => powers.map((p) => PERMISSION_NAMES[p]).join(", ");
+  const names = (powers: Permission[]) =>
+    catalog.filter((p) => powers.includes(p.key)).map((p) => `${p.area_name}: ${p.action === "read" ? "see" : p.action === "create" ? "add" : p.action === "update" ? "change" : "remove"}`).join(", ");
 
   /** Everyone in a team stands under someone. The backend chooses when this form does not. */
   const team = teams.find((t) => t.id === teamId);
@@ -300,13 +309,17 @@ function PersonForm({ account, employee, teams, choices, emails, newTeam, joined
           throw problem;
         });
       } else {
-        await updateAccount(account.id, {
-          name: name.trim(),
-          // nobody changes their own role or access
-          ...(isMe ? {} : { role: choice.role, custom_role_id: choice.customId, ...(Object.keys(permissions).length ? { permissions } : {}) }),
-        });
-        if (employee) await updateEmployee(employee.id, { ...work, left_on: leftOn || null });
-        else await createEmployee(account.id, work);
+        const changes = {
+          ...(name.trim() !== account.name && { name: name.trim() }),
+          // nobody changes their own role or access, and giving a role has its own permission
+          ...(isMe || !mayRole ? {} : { role: choice.role, custom_role_id: choice.customId, ...(Object.keys(permissions).length ? { permissions } : {}) }),
+        };
+        if (Object.keys(changes).length) await updateAccount(account.id, changes);
+        // private details that came empty must not be saved back
+        const kept = hidden ? { job_title: work.job_title, joined_on: work.joined_on, team_id: work.team_id, manager_id: work.manager_id } : work;
+        if (employee) {
+          if (mayEdit || mayEnd || mayPrivate) await updateEmployee(employee.id, { ...kept, left_on: leftOn || null });
+        } else if (can(me, "people.create")) await createEmployee(account.id, mayPrivate ? work : kept);
       }
       await reload();
       router.push("/people");
@@ -346,6 +359,7 @@ function PersonForm({ account, employee, teams, choices, emails, newTeam, joined
       {isOn(0) ? (
       <section>
         <h3 tabIndex={-1}>Work details</h3>
+        <fieldset className="contents" disabled={!mayEdit}>
         <div className={TWO_COLUMNS}>
           <TextField label="Name" value={name} onChange={setName} error={shown(0, problems[0].name)} />
           {account ? null : (
@@ -374,16 +388,20 @@ function PersonForm({ account, employee, teams, choices, emails, newTeam, joined
           />
           <DateField label="Joined on" max={lastJoining} value={joinedOn} onChange={setJoinedOn} error={joinedError} />
           {employee ? (
-            <DateField label="Last day (when they leave)" optional min={joined} value={leftOn} onChange={setLeftOn} error={leftError} />
+            <fieldset className="contents" disabled={!mayEnd}>
+              <DateField label="Last day (when they leave)" optional min={joined} value={leftOn} onChange={setLeftOn} error={leftError} />
+            </fieldset>
           ) : null}
         </div>
+        </fieldset>
       </section>
       ) : null}
 
-      {isOn(1) ? (
+      {isOn(1) && !hidden ? (
       <section>
         <h3 tabIndex={-1}>Birthday and emergency details</h3>
         <p>Optional. They can fill these in later on their own profile.</p>
+        <fieldset className="contents" disabled={!mayPrivate}>
         <div className={TWO_COLUMNS}>
           <DateField
             label="Date of birth"
@@ -417,6 +435,7 @@ function PersonForm({ account, employee, teams, choices, emails, newTeam, joined
             error={shown(1, problems[1].phone)}
           />
         </div>
+        </fieldset>
       </section>
       ) : null}
 
@@ -430,9 +449,10 @@ function PersonForm({ account, employee, teams, choices, emails, newTeam, joined
           <section>
             <h3 tabIndex={-1}>Role</h3>
             <p>The role decides what {account ? "they" : name.trim()} can do.</p>
-            {fixedRole ? (
+            {fixedRole || (account && !mayRole) ? (
               <p>
-                <b>{choice.name}</b>. Only a super admin can change this role.
+                <b>{choice.name}</b>
+                {fixedRole ? ". Only a super admin can change this role." : ""}
               </p>
             ) : (
               <RoleCards value={role} onChange={setRole} options={roles} />
@@ -452,8 +472,8 @@ function PersonForm({ account, employee, teams, choices, emails, newTeam, joined
                       <AccessDialog
                         name={name.trim()}
                         role={choice.name}
+                        catalog={catalog}
                         included={choice.powers}
-                        powers={more}
                         given={shownExtras}
                         onDone={setExtras}
                       />,
@@ -466,9 +486,9 @@ function PersonForm({ account, employee, teams, choices, emails, newTeam, joined
             </h3>
             <p>Everyone can use their own profile and leave.</p>
             {choice.powers.length ? (
-              <AccessList included label={`Included with ${choice.name}`} powers={choice.powers} />
+              <AccessSummary included catalog={catalog} label={`Included with ${choice.name}`} powers={choice.powers} />
             ) : null}
-            {shownExtras.length ? <AccessList label="Additional access" powers={shownExtras} /> : null}
+            {shownExtras.length ? <AccessSummary catalog={catalog} label="Additional access" powers={shownExtras} /> : null}
             {unsaved.length ? (
               <p role="status" className="text-[13px] text-(--soft)">
                 Changed. It applies when you {account ? "save" : "add this person"}.
@@ -478,7 +498,7 @@ function PersonForm({ account, employee, teams, choices, emails, newTeam, joined
         </>
       )}
 
-      {account?.is_active && !isMe ? (
+      {account?.is_active && !isMe && mayEnd ? (
         <section>
           <h3>Switch off this account</h3>
           <p>They are signed out and cannot come back in. Their records stay.</p>
@@ -514,9 +534,11 @@ function PersonForm({ account, employee, teams, choices, emails, newTeam, joined
         </p>
         <div>
           {account || !step ? <Button onClick={() => router.push("/people")}>Cancel</Button> : <Button onClick={() => go(step - 1)}>Back</Button>}
-          <Button type="submit" variant="primary" busy={busy}>
-            {account ? "Save" : last ? "Add person" : `Next: ${STEPS[step + 1]}`}
-          </Button>
+          {!account || mayEdit || mayEnd || mayRole || (mayPrivate && !hidden) ? (
+            <Button type="submit" variant="primary" busy={busy}>
+              {account ? "Save" : last ? "Add person" : `Next: ${STEPS[step + 1]}`}
+            </Button>
+          ) : null}
         </div>
       </div>
       {account && !account.is_active ? <p className="px-6 pb-4 text-[13px] text-(--soft)">This account is switched off.</p> : null}

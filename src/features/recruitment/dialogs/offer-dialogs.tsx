@@ -169,7 +169,7 @@ export function AcceptedDialog({ candidate }: OfferDialogProps) {
         await reloadCandidate(candidate.id);
       }}
       // they have left this list, and the next step is on their own page
-      onDone={() => can(me, "onboarding.manage") && router.push(`/recruitment/applications/${candidate.id}`)}
+      onDone={() => can(me, "onboarding.read") && router.push(`/recruitment/applications/${candidate.id}`)}
     />
   );
 }
@@ -230,7 +230,7 @@ export function JoinedDialog({ candidate }: OfferDialogProps) {
       // after this dialog has closed
       onDone={() => {
         // after onboarding they already have an account
-        if (!can(me, "people.manage") || candidate.hasEmployee || candidate.onboarding) return;
+        if (!can(me, "people.create") || candidate.hasEmployee || candidate.onboarding) return;
         openDialog(
           <Dialog
             title={`Create an employee account for ${candidate.name}?`}

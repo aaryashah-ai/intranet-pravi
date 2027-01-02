@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { can } from "@/shared/lib/access";
 import { Button } from "@/shared/ui/button";
 import { LoadState } from "@/shared/ui/load-state";
 import { Panel } from "@/shared/ui/panel";
@@ -13,7 +14,7 @@ export const READERS: Record<AutomaticEmail["reader"], string> = { candidate: "C
 
 /** The emails that go out by themselves, one row each. */
 export function AutomaticEmails() {
-  const { run } = useApp();
+  const { me, run } = useApp();
   const { value: emails, error, reload } = useLoaded("automatic-emails", loadAutomaticEmails);
   if (!emails) return <LoadState error={error} onRetry={reload} />;
   const toggle = ({ key, subject, html, is_active }: AutomaticEmail) =>
@@ -41,11 +42,11 @@ export function AutomaticEmails() {
             <p className="mt-0.5 text-[13px] text-foreground/55">{email.subject}</p>
           </div>
           <div className="flex items-center gap-4">
-            <Link href={`/recruitment/templates/${email.key}`} className="pv-link" aria-label={`Edit ${email.name}, ${READERS[email.reader]}`}>
-              Edit
+            <Link href={`/recruitment/templates/${email.key}`} className="pv-link" aria-label={`${can(me, "email_templates.update") ? "Edit" : "View"} ${email.name}, ${READERS[email.reader]}`}>
+              {can(me, "email_templates.update") ? "Edit" : "View"}
             </Link>
             {/* new joiners cannot sign in without this one */}
-            {email.key === "onboarding_form" ? null : <Button onClick={() => toggle(email)}>{email.is_active ? "Switch off" : "Switch on"}</Button>}
+            {email.key === "onboarding_form" || !can(me, "email_templates.update") ? null : <Button onClick={() => toggle(email)}>{email.is_active ? "Switch off" : "Switch on"}</Button>}
           </div>
         </div>
       ))}

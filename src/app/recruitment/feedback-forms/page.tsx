@@ -6,7 +6,7 @@ import { can, isSuperAdmin } from "@/shared/lib/access";
 
 export default function Page() {
   return (
-    <AccessGate allow={(me) => can(me, "forms.edit") || isSuperAdmin(me)} otherwise="/recruitment/jobs">
+    <AccessGate allow={(me) => can(me, "feedback_forms.read") || isSuperAdmin(me)} otherwise="/recruitment/jobs">
       <FeedbackFormsView />
     </AccessGate>
   );

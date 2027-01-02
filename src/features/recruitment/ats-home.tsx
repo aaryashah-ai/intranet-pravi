@@ -14,7 +14,7 @@ import { TodoPanel } from "./todo-panel";
 export function AtsHome() {
   const { data, me, openDialog } = useApp();
   const families = jobFamilies(data.jobs).filter((f) => f.versions.some((job) => job.status !== "closed"));
-  const mayPost = can(me, "jobs.manage");
+  const mayPost = can(me, "jobs.create");
   return (
     <div className="pv-overview">
       <h1 className="sr-only">ATS</h1>

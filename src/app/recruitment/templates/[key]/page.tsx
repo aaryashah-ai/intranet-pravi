@@ -8,7 +8,7 @@ import { can } from "@/shared/lib/access";
 export default function Page() {
   const { key } = useParams<{ key: string }>();
   return (
-    <AccessGate allow={(me) => can(me, "templates.edit")} otherwise="/recruitment/jobs">
+    <AccessGate allow={(me) => can(me, "email_templates.read")} otherwise="/recruitment/jobs">
       <AutomaticEmailPage emailKey={key} />
     </AccessGate>
   );

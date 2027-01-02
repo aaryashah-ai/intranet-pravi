@@ -2,6 +2,7 @@
 
 import { Plus } from "lucide-react";
 import { useState } from "react";
+import { can } from "@/shared/lib/access";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
 import { EmptyState } from "@/shared/ui/empty-state";
@@ -28,16 +29,18 @@ const KINDS: { value: TemplateKind; label: string }[] = [
 
 /** Wording of the emails HR sends to candidates. */
 export function TemplatesView() {
-  const { openDialog } = useApp();
+  const { me, openDialog } = useApp();
   const { value: templates, error, reload } = useLoaded("templates", loadTemplates);
   const edit = (template?: Template) => openDialog(<TemplateDialog template={template} onSaved={reload} />);
   return (
     <>
       <PageHeader title="Email templates" note="Emails that go out by themselves, and wording HR starts from when they write to a candidate.">
+        {can(me, "email_templates.create") ? (
         <Button variant="primary" onClick={() => edit()}>
           <Plus className="size-4" />
           New template
         </Button>
+        ) : null}
       </PageHeader>
       <SettingsTabs />
       <div className="mb-7">
@@ -72,7 +75,7 @@ interface TemplateListProps {
 }
 
 function TemplateList({ title, templates, onEdit, onChanged }: TemplateListProps) {
-  const { run } = useApp();
+  const { me, run } = useApp();
   if (!templates.length) return null;
   const toggle = ({ id, is_active }: Template) =>
     run(
@@ -94,8 +97,8 @@ function TemplateList({ title, templates, onEdit, onChanged }: TemplateListProps
             <p className="mt-0.5 text-[13px] text-foreground/55">{template.subject}</p>
           </div>
           <div className="flex gap-2">
-            <Button onClick={() => onEdit(template)}>Edit</Button>
-            <Button onClick={() => toggle(template)}>{template.is_active ? "Switch off" : "Use again"}</Button>
+            {can(me, "email_templates.update") ? <Button onClick={() => onEdit(template)}>Edit</Button> : null}
+            {can(me, "email_templates.delete") ? <Button onClick={() => toggle(template)}>{template.is_active ? "Switch off" : "Use again"}</Button> : null}
           </div>
         </div>
       ))}

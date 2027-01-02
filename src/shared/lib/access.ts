@@ -1,61 +1,53 @@
 import type { AccountRole, Me, Tone } from "./types";
 
-/** Powers a person can hold. The backend checks every one of them again. */
+/** What a person may do, as `area.action`. The backend checks every one of them again. Their names and what they need come from it. */
 export type Permission =
-  | "jobs.manage"
-  | "candidates.manage"
-  | "reviews.assign"
-  | "reviews.do"
-  | "interviews.schedule"
-  | "interviews.take"
-  | "calls.log"
-  | "pay.view"
-  | "feedback.confidential"
-  | "forms.edit"
-  | "templates.edit"
-  | "people.manage"
-  | "onboarding.manage"
-  | "departments.manage"
-  | "leave.view"
-  | "leave.requests"
-  | "leave.approve"
-  | "leave.manage"
-  | "leave.types"
-  | "holidays.manage"
-  | "ai.use"
-  | "ai.manage";
+  | "people.read" | "people.create" | "people.update" | "people.delete"
+  | "personal_details.read" | "personal_details.update"
+  | "user_roles.update"
+  | "departments.read" | "departments.create" | "departments.update" | "departments.delete"
+  | "onboarding.read" | "onboarding.create" | "onboarding.update" | "onboarding.delete"
+  | "joiner_verification.update"
+  | "onboarding_forms.read" | "onboarding_forms.create" | "onboarding_forms.update" | "onboarding_forms.delete"
+  | "leave_requests.read" | "leave_approvals.update"
+  | "leave_balances.read" | "leave_balances.update"
+  | "leave_policy.update"
+  | "leave_types.create" | "leave_types.update" | "leave_types.delete"
+  | "holidays.create" | "holidays.update" | "holidays.delete"
+  | "jobs.read" | "jobs.create" | "jobs.update" | "jobs.delete"
+  | "candidates.read" | "candidates.create" | "candidates.update"
+  | "offers.read" | "offers.create" | "offers.update"
+  | "review_assignments.create" | "my_reviews.update"
+  | "interviews.read" | "interviews.create" | "interviews.update" | "interviews.delete"
+  | "my_interview_feedback.create"
+  | "calls.read" | "calls.create"
+  | "confidential_feedback.read" | "confidential_feedback.update"
+  | "feedback_forms.read" | "feedback_forms.update"
+  | "email_templates.read" | "email_templates.create" | "email_templates.update" | "email_templates.delete"
+  | "assistant.create" | "assistant_usage.read";
 
 export const can = (me: Me, permission: Permission) => me.permissions.includes(permission);
 
-/** Sees every candidate and moves them between stages. */
-export const isStaff = (me: Me) => can(me, "candidates.manage");
+export const canAny = (me: Me, ...permissions: Permission[]) => permissions.some((p) => can(me, p));
+
+/** Moves candidates between stages. */
+export const isStaff = (me: Me) => can(me, "candidates.update");
 export const isSuperAdmin = (me: Me) => me.role === "super_admin";
-export const canLogCalls = (me: Me) => me.role === "hr" && can(me, "calls.log");
+export const canLogCalls = (me: Me) => me.role === "hr" && can(me, "calls.create");
 export const usesRecruitment = (me: Me) =>
-  (["jobs.manage", "candidates.manage", "reviews.do", "interviews.take", "interviews.schedule"] as const).some((p) => can(me, p));
-export const usesPeople = (me: Me) => can(me, "people.manage") || can(me, "departments.manage") || can(me, "onboarding.manage");
+  canAny(me, "jobs.read", "candidates.read", "my_reviews.update", "my_interview_feedback.create", "interviews.read");
+export const usesPeople = (me: Me) => canAny(me, "people.read", "departments.read", "onboarding.read", "onboarding_forms.read");
 
-/** Access that is of no use without the other one. The backend checks this too. */
-const NEEDS: Partial<Record<Permission, Permission>> = { "calls.log": "pay.view", "leave.approve": "leave.requests", "leave.types": "leave.manage" };
-/** Adds or takes out one power, together with what it needs or what needs it. */
-export function switchPower(chosen: Permission[], power: Permission, included: Permission[] = []): Permission[] {
-  if (chosen.includes(power)) return chosen.filter((p) => p !== power && NEEDS[p] !== power);
-  const needed = NEEDS[power];
-  return [...chosen, ...(needed && !chosen.includes(needed) && !included.includes(needed) ? [needed] : []), power];
-}
-/** Leaves out what cannot work because something it needs is missing. */
-export const usable = (chosen: Permission[], included: Permission[]) =>
-  chosen.filter((p) => !NEEDS[p] || chosen.includes(NEEDS[p]) || included.includes(NEEDS[p]));
-
-export const seesBalances = (me: Me) => can(me, "leave.view") || can(me, "leave.manage");
+export const seesBalances = (me: Me) => can(me, "leave_balances.read");
 
 /** HR and admins run the accounts of employees and HR. Those of admins are for super admins. The backend checks this too. */
 const runsPeople = (me: Me) => isSuperAdmin(me) || me.role === "admin" || me.role === "hr";
 /** Whether this person may open and change accounts with this role, or give the role to someone. */
 export const mayManageRole = (me: Me, role: AccountRole) =>
   isSuperAdmin(me) || (role !== "super_admin" && role !== "admin");
-/** Whether this person may give someone a built-in role. */
-export const mayGiveRole = (me: Me, role: AccountRole) => mayManageRole(me, role) && (runsPeople(me) || role === "employee");
+/** Whether this person may give someone a built-in role. Anything but Employee needs "Roles of people". */
+export const mayGiveRole = (me: Me, role: AccountRole) =>
+  role === "employee" || (mayManageRole(me, role) && can(me, "user_roles.update") && runsPeople(me));
 /** Only a super admin gives access beyond the role. The backend checks this too. */
 export const mayGiveMore = isSuperAdmin;
 
@@ -75,43 +67,3 @@ export const ROLE_NOTES: Record<AccountRole, string> = {
 };
 
 export const roleTone = (role: AccountRole): Tone => (role === "hr" ? "hr" : role === "employee" ? "emp" : "admin");
-
-/** Permissions by the part of the portal they belong to. */
-export const PERMISSION_GROUPS: { title: string; note: string; powers: Permission[] }[] = [
-  {
-    title: "Recruitment",
-    note: "Jobs, candidates and interviews in the ATS.",
-    powers: [
-      "jobs.manage", "candidates.manage", "reviews.assign", "reviews.do", "interviews.schedule", "interviews.take",
-      "calls.log", "pay.view", "feedback.confidential", "forms.edit", "templates.edit",
-    ],
-  },
-  { title: "HRMS", note: "Everyone can ask for leave. This is for running it.", powers: ["leave.requests", "leave.approve", "leave.view", "leave.manage", "leave.types", "holidays.manage"] },
-  { title: "General", note: "Accounts, departments and teams.", powers: ["people.manage", "onboarding.manage", "departments.manage"] },
-  { title: "Assistant", note: "Ask सारथी only shows what the person may see anyway.", powers: ["ai.use", "ai.manage"] },
-];
-
-export const PERMISSION_NAMES: Record<Permission, string> = {
-  "jobs.manage": "Create and post jobs",
-  "candidates.manage": "See every candidate and move them on",
-  "reviews.assign": "Give resumes to reviewers",
-  "reviews.do": "Review resumes",
-  "interviews.schedule": "Schedule interviews",
-  "interviews.take": "Interview candidates",
-  "calls.log": "Log screening calls",
-  "pay.view": "See pay and call notes",
-  "feedback.confidential": "Read confidential feedback and share it",
-  "forms.edit": "Edit feedback forms",
-  "templates.edit": "Edit email templates",
-  "people.manage": "Add people and edit their records",
-  "onboarding.manage": "Onboard new joiners and edit their forms",
-  "departments.manage": "Manage departments and teams",
-  "leave.view": "See everyone's leave balance",
-  "leave.requests": "View everyone's leave requests",
-  "leave.approve": "Approve leave requests that moved to HR",
-  "leave.manage": "Change leave balances and the leave policy",
-  "leave.types": "Add leave types",
-  "holidays.manage": "Add, change and remove holidays",
-  "ai.use": "Use Ask सारथी",
-  "ai.manage": "See how often Ask सारथी is used",
-};

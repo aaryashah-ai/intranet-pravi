@@ -35,7 +35,7 @@ export function InterviewEmails({ candidate, round }: { candidate: Candidate; ro
         {round.emails.map((email) => (
           <li key={email.id}>
             {email.recipient}, {KINDS[email.kind]}: {stateOf(email)}
-            {email.can_resend && can(me, "interviews.schedule") ? (
+            {email.can_resend && can(me, "interviews.update") ? (
               <Button variant="ghost" className="ml-1 h-7 px-2 text-[13px]" onClick={() => again(email)}>
                 Send again
               </Button>

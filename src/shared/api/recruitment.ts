@@ -278,7 +278,7 @@ function toFeedback(f: FeedbackOut): Feedback {
 /* ---------- interviews of one candidate ---------- */
 /** The list says something about the rounds of people at these steps. Others are read when their panel opens. */
 const STEPS_WITH_ROUNDS: Step[] = ["schedule_pending", "scheduled", "conducted", "feedback_pending", "feedback_submitted", "on_hold"];
-const mayReadRounds = (me: Me) => (["interviews.schedule", "interviews.take", "candidates.manage"] as const).some((p) => can(me, p));
+const mayReadRounds = (me: Me) => (["interviews.read", "my_interview_feedback.create", "candidates.read"] as const).some((p) => can(me, p));
 
 async function toRound(me: Me, i: InterviewOut): Promise<Round> {
   const path = `${BASE}/interviews/${i.id}`;
@@ -286,8 +286,8 @@ async function toRound(me: Me, i: InterviewOut): Promise<Round> {
   const isMine = i.panel_ids.includes(me.id);
   const feedback = isOver && i.feedback_complete ? await orElse(api.get<FeedbackOut>(`${path}/feedback/`), null) : null;
   const [skips, access] = await Promise.all([
-    !feedback && (isMine || isStaff(me) || can(me, "interviews.schedule")) ? orElse(api.get<Skip[]>(`${path}/skips/`), []) : [],
-    feedback?.confidential && can(me, "feedback.confidential")
+    !feedback && (isMine || can(me, "candidates.read") || can(me, "interviews.read")) ? orElse(api.get<Skip[]>(`${path}/skips/`), []) : [],
+    feedback?.confidential && can(me, "confidential_feedback.read")
       ? orElse(api.get<{ manager_id: string; status: Access["status"] }[]>(`${path}/feedback/access/`), [])
       : [],
   ]);
@@ -331,7 +331,7 @@ async function complete(me: Me, candidates: Candidate[]) {
     eachOf(at(...STEPS_WITH_ROUNDS), async (c) => {
       c.rounds = await loadRounds(me, c.id);
     }),
-    can(me, "reviews.do") && at("shortlist_pending").some((c) => c.reviewerId === me.id)
+    can(me, "my_reviews.update") && at("shortlist_pending").some((c) => c.reviewerId === me.id)
       ? everyPage<{ id: string; application_id: string }>(`${BASE}/reviews/mine/`, { status: "pending" }).then((reviews) => {
           for (const review of reviews) {
             const candidate = byId.get(review.application_id);
@@ -339,7 +339,7 @@ async function complete(me: Me, candidates: Candidate[]) {
           }
         })
       : null,
-    can(me, "pay.view")
+    can(me, "calls.read")
       ? eachOf(at("screened", "approval_pending", "call_pending", "called", "offer_sent"), async (c) => {
           const call = await latestCall(c.id);
           c.expectedPay = call?.expected_pay ?? null;
@@ -347,7 +347,7 @@ async function complete(me: Me, candidates: Candidate[]) {
           c.noticeDays = call?.notice_period_days ?? c.noticeDays;
         })
       : null,
-    can(me, "pay.view") && at("screening_pending").length
+    can(me, "calls.read") && at("screening_pending").length
       ? everyPage<CallOut>(`${BASE}/screening-callbacks/`, { through: "2100-01-01T00:00:00Z" }).then((calls) => {
           for (const call of calls) {
             const candidate = byId.get(call.application_id);
@@ -360,7 +360,7 @@ async function complete(me: Me, candidates: Candidate[]) {
 }
 
 async function loadJobs(me: Me, applications: ApplicationOut[]): Promise<Job[]> {
-  if (can(me, "jobs.manage")) {
+  if (can(me, "jobs.update")) {
     const jobs = await everyPage<JobOut>(`${BASE}/jobs/`);
     return eachOf(jobs, async (job) => toJob(job, await loadChannels(job.id)));
   }
@@ -437,8 +437,8 @@ interface InterviewSettingsOut {
 
 export async function loadConfig(me: Me): Promise<Config> {
   const [reviews, interviews] = await Promise.all([
-    isSuperAdmin(me) || can(me, "reviews.assign") ? api.get<ReviewSettingsOut>(`${BASE}/settings/recruitment/`) : null,
-    mayReadRounds(me) || can(me, "forms.edit") || isSuperAdmin(me) ? api.get<InterviewSettingsOut>(`${BASE}/settings/interviews/`) : null,
+    isSuperAdmin(me) || can(me, "review_assignments.create") ? api.get<ReviewSettingsOut>(`${BASE}/settings/recruitment/`) : null,
+    mayReadRounds(me) || can(me, "feedback_forms.read") || isSuperAdmin(me) ? api.get<InterviewSettingsOut>(`${BASE}/settings/interviews/`) : null,
   ]);
   return {
     ...DEFAULT_CONFIG,
@@ -671,7 +671,7 @@ export async function loadFile(me: Me, candidate: Candidate): Promise<CandidateF
   const [application, history, calls, rounds, emails, offerCalls] = await Promise.all([
     api.get<ApplicationOut>(`${path}/`),
     api.get<HistoryOut>(`${path}/history/`),
-    can(me, "pay.view") ? orElse(everyPage<CallOut>(`${path}/calls/`), []) : [],
+    can(me, "calls.read") ? orElse(everyPage<CallOut>(`${path}/calls/`), []) : [],
     candidate.rounds.length ? candidate.rounds : loadRounds(me, candidate.id),
     inOffer || (isStaff(me) && candidate.step === "rejected") ? everyPage<CandidateFile["emails"][number]>(`${path}/emails/`) : [],
     inOffer ? api.get<OfferCallOut[]>(`${path}/offer-calls/`) : [],

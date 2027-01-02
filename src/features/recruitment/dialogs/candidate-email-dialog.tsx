@@ -37,7 +37,7 @@ export function CandidateEmailDialog({ candidate, kind, onSent }: Props) {
       ) : (
         <p className="text-[14px]">
           There is no email template yet.{" "}
-          {can(me, "templates.edit") ? (
+          {can(me, "email_templates.read") ? (
             <Link href="/recruitment/templates" className="pv-link">
               Write one
             </Link>

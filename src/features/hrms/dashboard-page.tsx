@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loadOwnTeams } from "@/shared/api/people";
 import { loadApprovals, loadBalance, loadCalendar, loadCelebrations, loadHolidays, type Celebration } from "@/shared/api/leave";
-import { can, isSuperAdmin } from "@/shared/lib/access";
+import { isSuperAdmin, canAny } from "@/shared/lib/access";
 import { cn } from "@/shared/lib/cn";
 import { addDays, formatNumber, today } from "@/shared/lib/format";
 import { longDay, shortDay } from "@/shared/lib/month";
@@ -102,7 +102,7 @@ export function DashboardPage() {
                 Review requests{value.waiting ? ` (${value.waiting})` : ""}
               </Button>
             ) : null}
-            {can(me, "holidays.manage") ? <Button onClick={() => router.push(HOLIDAYS)}>Manage holidays</Button> : null}
+            {canAny(me, "holidays.create", "holidays.update", "holidays.delete") ? <Button onClick={() => router.push(HOLIDAYS)}>Manage holidays</Button> : null}
           </div>
           <div className="grid items-start gap-6 md:grid-cols-2">
             {value.balance ? <Metrics title="My leave" href={leaveHref("overview")} tiles={balanceTiles(value.balance)} /> : null}

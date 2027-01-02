@@ -137,7 +137,7 @@ const FACTS: Partial<Record<Step, Fact[]>> = {
       label: "Wants to read it",
       width: 150,
       value: ({ rounds }, me) =>
-        can(me, "feedback.confidential")
+        can(me, "confidential_feedback.update")
           ? namesOf(rounds.flatMap((r) => r.access.filter((a) => a.status === "pending").map((a) => a.managerId))) || null
           : null,
     },

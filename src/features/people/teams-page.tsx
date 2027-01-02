@@ -22,10 +22,12 @@ import type { Department } from "@/shared/lib/types";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
+import { can, canAny } from "@/shared/lib/access";
 
 /** Departments, each with its teams. A person's department is the one of their team. */
 export function TeamsPage() {
-  const { openDialog, reload: reloadApp } = useApp();
+  const { me, openDialog, reload: reloadApp } = useApp();
+  const mayChange = canAny(me, "departments.update", "departments.delete");
   const { value, error, reload } = useLoaded("teams", async () => {
     const [departments, teams] = await Promise.all([loadDepartments(), loadTeams()]);
     return { departments, teams };
@@ -38,10 +40,12 @@ export function TeamsPage() {
   return (
     <>
       <PageHeader title="Departments and teams" note="Jobs belong to a department, and people to a team.">
-        <Button variant="primary" onClick={() => editDepartment()}>
-          <Plus className="size-4" />
-          Add a department
-        </Button>
+        {can(me, "departments.create") ? (
+          <Button variant="primary" onClick={() => editDepartment()}>
+            <Plus className="size-4" />
+            Add a department
+          </Button>
+        ) : null}
       </PageHeader>
       {!value ? (
         <LoadState error={error} onRetry={reload} />
@@ -58,8 +62,8 @@ export function TeamsPage() {
                 description={department.headId ? `Led by ${nameOf(department.headId)}` : "No head chosen"}
                 action={
                   <span className="flex gap-2">
-                    <Button onClick={() => editDepartment(department)}>Edit</Button>
-                    {department.active ? <Button onClick={() => editTeam()}>Add a team</Button> : null}
+                    {mayChange ? <Button onClick={() => editDepartment(department)}>Edit</Button> : null}
+                    {department.active && can(me, "departments.create") ? <Button onClick={() => editTeam()}>Add a team</Button> : null}
                   </span>
                 }
               >
@@ -82,9 +86,11 @@ export function TeamsPage() {
                             .join(" · ")}
                         </span>
                       </span>
-                      <Button aria-label={`Edit ${team.name}`} onClick={() => editTeam(team)}>
-                        Edit
-                      </Button>
+                      {mayChange ? (
+                        <Button aria-label={`Edit ${team.name}`} onClick={() => editTeam(team)}>
+                          Edit
+                        </Button>
+                      ) : null}
                     </div>
                   ))
                 ) : (

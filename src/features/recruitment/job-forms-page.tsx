@@ -23,7 +23,7 @@ export function JobFormsPage({ jobId }: { jobId: string }) {
   const { data, me } = useApp();
   const router = useRouter();
   const job = data.jobs.find((j) => j.id === jobId);
-  const allowed = !!job && can(me, "forms.edit");
+  const allowed = !!job && can(me, "feedback_forms.update");
   useEffect(() => {
     if (!allowed) router.replace(job ? jobHref(jobId) : "/recruitment/jobs");
   }, [allowed, job, jobId, router]);

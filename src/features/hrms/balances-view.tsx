@@ -38,7 +38,7 @@ const COLUMNS = ["Leaves left", "Pending", "Taken", "Unpaid"];
 /** Everyone's balance. HR and super admins add and remove days here, and a name opens every change behind it. */
 export function BalancesView() {
   const { me, openDialog } = useApp();
-  const mayChange = can(me, "leave.manage");
+  const mayChange = can(me, "leave_balances.update");
   const [query, setQuery] = useState("");
   const { value, error, reload } = useLoaded("balances", loadBalances);
   if (!value) return <LoadState error={error} onRetry={reload} />;
@@ -134,7 +134,7 @@ export function BalancesView() {
 export function PersonBalance({ id }: { id: string }) {
   const { me, openDialog, run } = useApp();
   // only super admins change their own balance, and nobody credits their own birthday
-  const mayCreditDay = can(me, "leave.manage") && id !== me.id;
+  const mayCreditDay = can(me, "leave_balances.update") && id !== me.id;
   const mayChange = mayCreditDay || (id === me.id && isSuperAdmin(me));
   const { value, error, reload } = useLoaded(id, async () => {
     const [balance, entries] = await Promise.all([loadBalance(id), loadLedger(id)]);
@@ -160,7 +160,7 @@ export function PersonBalance({ id }: { id: string }) {
       <Balance balance={balance} />
       <Panel
         title="Every change"
-        description={id === me.id && can(me, "leave.manage") && !mayChange ? "Someone else in HR adds or removes your days." : undefined}
+        description={id === me.id && can(me, "leave_balances.update") && !mayChange ? "Someone else in HR adds or removes your days." : undefined}
         action={
           manage ? <Button onClick={() => openDialog(<CorrectionDialog id={id} balance={balance} onSaved={reload} />)}>Credit or remove days</Button> : null
         }

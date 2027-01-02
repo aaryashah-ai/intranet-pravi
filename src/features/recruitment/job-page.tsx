@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { MenuButton } from "@/shared/ui/menu-button";
 import { JOB_STATUSES } from "@/shared/config/options";
-import { can, isStaff } from "@/shared/lib/access";
+import { can, canAny } from "@/shared/lib/access";
 import { useOpenCandidate } from "@/shared/lib/candidate-panel";
 import { nameOf } from "@/shared/lib/people";
 import { candidatesForJob } from "@/shared/lib/selectors";
@@ -154,20 +154,20 @@ function JobHeader({ job, people }: { job: Job; people: Candidate[] }) {
               <ChevronDown className="size-4" />
             </MenuButton>
           ) : null}
-          {can(me, "jobs.manage") ? (
+          {canAny(me, "jobs.create", "jobs.update", "candidates.create") ? (
             <>
-              <PostingChips job={job} />
-              <Button onClick={() => openDialog(<JobDialog job={job} />)}>Edit job</Button>
+              {can(me, "jobs.update") ? <PostingChips job={job} /> : null}
+              {canAny(me, "jobs.update", "jobs.delete") ? <Button onClick={() => openDialog(<JobDialog job={job} />)}>Edit job</Button> : null}
               <MenuButton
                 label="More for this job"
                 items={[
-                  ...(isStaff(me)
+                  ...(can(me, "candidates.create")
                     ? [
                         { label: "Add referred candidates", onClick: () => openDialog(<ResumeZipDialog job={job} referred />) },
                         { label: "Import candidates", onClick: () => openDialog(<ResumeZipDialog job={job} />) },
                       ]
                     : []),
-                  { label: "Open a new version", onClick: () => openDialog(<JobDialog again={versions[0]} />) },
+                  ...(can(me, "jobs.create") ? [{ label: "Open a new version", onClick: () => openDialog(<JobDialog again={versions[0]} />) }] : []),
                 ]}
               >
                 <Ellipsis className="size-4" />

@@ -67,7 +67,7 @@ function FormsEditor({ saved }: { saved: RoundConfig[] }) {
   const [selected, setSelected] = useState("0");
   const at = Math.min(Number(selected), rounds.length - 1);
   const { questions } = rounds[at];
-  const mayEdit = can(me, "forms.edit");
+  const mayEdit = can(me, "feedback_forms.update");
 
   const setQuestions = (next: Question[]) =>
     setRounds(rounds.map((round, i) => (i === at ? { ...round, questions: next } : round)));

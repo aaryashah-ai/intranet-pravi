@@ -10,6 +10,7 @@ import { useApp } from "@/shared/store/app-store";
 import { Button } from "@/shared/ui/button";
 import { LoadState } from "@/shared/ui/load-state";
 import { PageHeader } from "@/shared/ui/page-header";
+import { can } from "@/shared/lib/access";
 import { JoinersTabs } from "./joiners-tabs";
 import { PracticeLabel } from "./practice";
 import { StartDialog } from "./start-dialog";
@@ -19,7 +20,8 @@ const OVER = ["done", "stopped"];
 
 /** Everybody between the accepted offer and the first day. */
 export function JoinersPage() {
-  const { openDialog } = useApp();
+  const { me, openDialog } = useApp();
+  const mayStart = can(me, "onboarding.create") && can(me, "people.create");
   const { value, error, reload } = useLoaded("joiners", loadJoiners);
   const begin = (person?: ToStart) => openDialog(<StartDialog applicationId={person?.application_id} name={person?.full_name} onStarted={reload} />);
   const groups = [
@@ -30,7 +32,7 @@ export function JoinersPage() {
     <>
       <PageHeader title="New joiners" note="From the accepted offer to the first day.">
         {value?.practice ? <PracticeLabel /> : null}
-        {value?.can_start ? (
+        {value?.can_start && mayStart ? (
           <Button variant="primary" onClick={() => begin()}>
             <Plus className="size-4" />
             Add a new joiner
@@ -48,7 +50,7 @@ export function JoinersPage() {
                     <b>{person.full_name}</b>
                     <small>{person.job_title}, accepted the offer</small>
                   </span>
-                  {value.can_start ? (
+                  {value.can_start && mayStart ? (
                     <Button onClick={() => begin(person)}>Start onboarding</Button>
                   ) : null}
                 </div>

@@ -22,7 +22,7 @@ import {
   type JoinerResult,
   type TeamChoice,
 } from "@/shared/api/onboarding";
-import { PERMISSION_NAMES, ROLE_NAMES } from "@/shared/lib/access";
+import { ROLE_NAMES, can } from "@/shared/lib/access";
 import { isDay } from "@/shared/lib/days";
 import { formatDate, today } from "@/shared/lib/format";
 import { useLoaded } from "@/shared/lib/use-loaded";
@@ -47,7 +47,8 @@ const matters = (row: JoinerAnswer) => row.is_required || given(row);
 
 /** One new joiner: HR checks the forms here and then opens the intranet for them. */
 export function JoinerPage({ id }: { id: string }) {
-  const { openDialog, toast } = useApp();
+  const { me, openDialog, toast } = useApp();
+  const mayChange = can(me, "onboarding.update");
   const { value: loaded, error, reload } = useLoaded(`joiner-${id}`, () => loadJoiner(id));
   const setup = useLoaded("onboarding-new", () => loadOnboardingSetup()).value;
   const [changed, setChanged] = useState<Joiner>();
@@ -95,18 +96,19 @@ export function JoinerPage({ id }: { id: string }) {
 
   const { status } = joiner;
   const isOpen = status === "sent" || status === "sent_back";
-  const canCheck = status === "to_verify";
-  const hasLogin = isOpen || canCheck || status === "done";
+  const canCheck = status === "to_verify" && mayChange;
+  const toVerify = status === "to_verify";
+  const hasLogin = isOpen || toVerify || status === "done";
   const rows = joiner.answers.filter(matters);
   const again = rows.filter((row) => row.state === "again");
   const left = rows.filter((row) => row.state === "open");
   const askAgain = (row: JoinerAnswer) => openDialog(<AgainDialog joinerId={id} row={row} onSaved={setChanged} />);
   const menu = [
-    ...(isOpen || canCheck ? [{ label: "Change details", onClick: () => openDialog(<DetailsDialog joiner={joiner} teams={setup?.teams ?? []} onSaved={setChanged} />) }] : []),
-    ...(hasLogin
+    ...(mayChange && (isOpen || toVerify) ? [{ label: "Change details", onClick: () => openDialog(<DetailsDialog joiner={joiner} teams={setup?.teams ?? []} onSaved={setChanged} />) }] : []),
+    ...(hasLogin && mayChange
       ? [{ label: "Send the sign-in email again", onClick: () => void act("send", () => sendSignInAgain(id), "The sign-in email was sent again", "The email is on its way") }]
       : []),
-    ...(joiner.application_id || status === "stopped" || status === "creating"
+    ...(!can(me, "onboarding.delete") || joiner.application_id || status === "stopped" || status === "creating"
       ? []
       : [
           {
@@ -140,7 +142,7 @@ export function JoinerPage({ id }: { id: string }) {
             {joiner.application_id ? <Link href={`/recruitment/applications/${joiner.application_id}`}>Open in ATS</Link> : null}
           </p>
         </div>
-        {joiner.is_practice && hasLogin ? <Button onClick={() => void openAsJoiner()}>See it as the new joiner</Button> : null}
+        {joiner.is_practice && hasLogin && mayChange ? <Button onClick={() => void openAsJoiner()}>See it as the new joiner</Button> : null}
         {menu.length ? (
           <MenuButton label="More actions" items={menu}>
             <Ellipsis className="size-4" />
@@ -167,7 +169,7 @@ export function JoinerPage({ id }: { id: string }) {
                   <AnswerRow
                     key={row.id}
                     row={row}
-                    canCheck={(canCheck && matters(row)) || (status === "done" && row.files.length > 0 && row.state !== "ok")}
+                    canCheck={(canCheck && matters(row)) || (mayChange && status === "done" && row.files.length > 0 && row.state !== "ok")}
                     shown={file?.id}
                     busy={busy === row.id}
                     onOpen={setFile}
@@ -197,7 +199,7 @@ export function JoinerPage({ id }: { id: string }) {
                 Send back
               </Button>
             </section>
-          ) : canCheck ? (
+          ) : toVerify ? (
             <Verify
               key={joiner.id}
               joiner={joiner}
@@ -428,6 +430,7 @@ function PlaceFields({ place, onChange, teams }: { place: Place; onChange: (plac
 function Verify({ joiner, left, busy, onVerify }: { joiner: Joiner; left: number; busy: boolean; onVerify: (joiningOn: string | null) => void }) {
   const [day, setDay] = useState("");
   const [error, setError] = useState("");
+  const { me } = useApp();
   const verify = () => {
     if (!joiner.joining_on && !isDay(day)) return setError("Choose the joining date.");
     setError("");
@@ -449,12 +452,12 @@ function Verify({ joiner, left, busy, onVerify }: { joiner: Joiner; left: number
       <p role="alert" className="text-[13px] text-(--st-danger) empty:hidden">
         {error}
       </p>
-      {joiner.can_create ? (
+      {joiner.can_create && can(me, "joiner_verification.update") ? (
         <Button variant="primary" busy={busy} disabled={left > 0} onClick={verify}>
           {left ? `${left} ${left === 1 ? "answer" : "answers"} left to check` : "Verify and open the intranet"}
         </Button>
       ) : (
-        <p>Verifying needs the access “{PERMISSION_NAMES["people.manage"]}”.</p>
+        <p>Somebody with the access to verify joiners does this.</p>
       )}
     </section>
   );
@@ -467,6 +470,7 @@ interface NeedsHelpProps {
 }
 
 function NeedsHelp({ joiner, busy, onTry }: NeedsHelpProps) {
+  const { me } = useApp();
   const own = joiner.company_email.split("@")[0];
   const [address, setAddress] = useState(own);
   const taken = useAddressCheck(address, joiner.application_id, own);
@@ -479,7 +483,7 @@ function NeedsHelp({ joiner, busy, onTry }: NeedsHelpProps) {
       <h2>Needs help</h2>
       <p>{problemText(joiner.problem)}</p>
       {joiner.google_id ? <Facts facts={[["Company email", joiner.company_email]]} /> : <AddressField value={address} onChange={setAddress} domain={joiner.company_domain} error={taken} />}
-      {joiner.can_create ? (
+      {joiner.can_create && can(me, "onboarding.update") ? (
         <div className="acts">
           <Button variant="primary" busy={busy === "try"} onClick={() => again("try", false)}>
             Try again

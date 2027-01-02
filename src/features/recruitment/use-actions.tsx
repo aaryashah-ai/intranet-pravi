@@ -60,8 +60,14 @@ export function useActions({ onGiveFeedback }: Options) {
   const router = useRouter();
   const refresh = useRefresh();
   const staff = isStaff(me);
-  const mayAssign = can(me, "reviews.assign");
-  const maySchedule = can(me, "interviews.schedule");
+  const mayAssign = can(me, "review_assignments.create");
+  const maySchedule = can(me, "interviews.create");
+  const mayMove = can(me, "interviews.update") || staff;
+  const mayConfirm = can(me, "interviews.update");
+  const mayCancel = can(me, "interviews.delete");
+  // offers: calls and the offer email are added, the answer and the joining date are changed
+  const mayOffer = can(me, "offers.create");
+  const mayAnswer = can(me, "offers.update");
 
   /** A move that needs no explanation. */
   const move = async (people: Candidate[], to: Move, done: string) => {
@@ -104,7 +110,7 @@ export function useActions({ onGiveFeedback }: Options) {
     const makeOffer = {
       label: "Offer",
       onClick: async () => {
-        if (await move(people, "call_pending", `${who} picked for an offer`)) openDialog(<OfferCallDialog candidate={candidate} />);
+        if ((await move(people, "call_pending", `${who} picked for an offer`)) && mayOffer) openDialog(<OfferCallDialog candidate={candidate} />);
       },
     };
     const interviewAgain = (label: string) => ({
@@ -192,16 +198,16 @@ export function useActions({ onGiveFeedback }: Options) {
         };
 
       case "scheduled":
-        if (!booked || !(maySchedule || staff)) return {};
+        if (!booked || !(mayMove || mayCancel)) return {};
         return {
-          other: { label: "Edit interview", onClick: () => openDialog(<ScheduleDialog candidate={candidate} moving={booked} />) },
-          more: maySchedule
+          other: mayMove ? { label: "Edit interview", onClick: () => openDialog(<ScheduleDialog candidate={candidate} moving={booked} />) } : undefined,
+          more: mayCancel
             ? [{ label: "Cancel interview", onClick: () => openDialog(<CancelInterviewDialog candidate={candidate} round={booked} />) }]
             : [],
         };
 
       case "conducted":
-        if (!booked || !needsConfirmation(booked) || !(mine || maySchedule)) return {};
+        if (!booked || !needsConfirmation(booked) || !(mine || mayConfirm)) return {};
         return {
           main: {
             label: "It took place",
@@ -242,12 +248,12 @@ export function useActions({ onGiveFeedback }: Options) {
 
       case "call_pending":
         return forStaff({
-          main: single ? { label: "Call about the offer", onClick: () => openDialog(<OfferCallDialog candidate={single} />) } : undefined,
+          main: single && mayOffer ? { label: "Call about the offer", onClick: () => openDialog(<OfferCallDialog candidate={single} />) } : undefined,
           more: [hold],
         });
 
       case "called":
-        if (!single) return {};
+        if (!single || !mayOffer) return {};
         return forStaff({
           main: { label: "Send offer email", onClick: () => openDialog(<OfferEmailDialog candidate={single} />) },
           more: [{ label: "They said no", onClick: () => openDialog(<OfferDeclinedDialog candidate={single} />) }],
@@ -258,10 +264,11 @@ export function useActions({ onGiveFeedback }: Options) {
         const accepted = { label: "They accepted", onClick: () => openDialog(<AcceptedDialog candidate={single} />) };
         const again = { label: "Send the email again", onClick: () => openDialog(<OfferEmailDialog candidate={single} />) };
         const failed = single.offerEmail === "failed";
+        const resend = failed && mayOffer;
         return forStaff({
-          main: failed ? again : accepted,
-          other: failed ? accepted : undefined,
-          no: { label: "They rejected", onClick: () => openDialog(<OfferRejectedDialog candidate={single} />) },
+          main: resend ? again : mayAnswer ? accepted : undefined,
+          other: resend && mayAnswer ? accepted : undefined,
+          no: mayAnswer ? { label: "They rejected", onClick: () => openDialog(<OfferRejectedDialog candidate={single} />) } : undefined,
         });
       }
 
@@ -280,11 +287,11 @@ export function useActions({ onGiveFeedback }: Options) {
         if (!single) return {};
         const { onboarding } = single;
         const showOnboarding =
-          onboarding && can(me, "onboarding.manage")
+          onboarding && can(me, "onboarding.read")
             ? { label: "Onboarding", onClick: () => router.push(`/people/joiners/${onboarding.id}`) }
             : undefined;
         if (single.joinedAt) {
-          if (onboarding || single.hasEmployee || !can(me, "people.manage")) return forStaff({ main: showOnboarding });
+          if (onboarding || single.hasEmployee || !can(me, "people.create")) return forStaff({ main: showOnboarding });
           return forStaff({ main: { label: "Create employee account", onClick: () => router.push(newEmployeeHref(single.id)) } });
         }
         const joined = { label: "Mark joined", onClick: () => openDialog(<JoinedDialog candidate={single} />) };
@@ -294,7 +301,8 @@ export function useActions({ onGiveFeedback }: Options) {
         };
         const no = { label: "Did not join", onClick: () => openDialog(<DidNotJoinDialog candidate={single} />) };
         // the backend leaves this access out where onboarding is switched off
-        const mayStart = !onboarding && can(me, "onboarding.manage") && can(me, "people.manage");
+        const mayStart = !onboarding && can(me, "onboarding.create") && can(me, "people.create");
+        if (!mayAnswer) return forStaff({ main: showOnboarding });
         if (mayStart) {
           const start = () => openDialog(<StartDialog applicationId={single.id} name={name} onStarted={() => refresh([single])} />);
           return forStaff({ main: { label: "Start onboarding", onClick: start }, no, more: [date, joined] });

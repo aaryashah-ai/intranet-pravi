@@ -31,7 +31,7 @@ const whenIs = (day: string) => {
 /** Company holidays this year or next. They do not count as leave. */
 export function HolidaysView() {
   const { me, openDialog, run } = useApp();
-  const manage = can(me, "holidays.manage");
+  const [mayAdd, mayChange, mayRemove] = [can(me, "holidays.create"), can(me, "holidays.update"), can(me, "holidays.delete")];
   const thisYear = yearOf(today());
   const years = [thisYear, String(Number(thisYear) + 1)];
   const [picked, setYear] = useState<string>();
@@ -79,7 +79,7 @@ export function HolidaysView() {
           options={years.map((y) => ({ value: y, label: y, count: of(y).length }))}
           onChange={setYear}
         />
-        {manage ? (
+        {mayAdd ? (
           <Button variant="primary" onClick={() => edit()}>
             <Plus className="size-4" />
             Add a holiday
@@ -95,14 +95,18 @@ export function HolidaysView() {
                 {h.name}
                 <small>{whenIs(h.day)}</small>
               </p>
-              {manage ? (
+              {mayChange || mayRemove ? (
                 <span className="flex">
-                  <button type="button" title="Edit" aria-label={`Edit ${h.name}`} className={FOCUS_RING} onClick={() => edit(h)}>
-                    <Pencil aria-hidden="true" />
-                  </button>
-                  <button type="button" title="Remove" aria-label={`Remove ${h.name}`} className={cn("gone", FOCUS_RING)} onClick={() => remove(h)}>
-                    <Trash2 aria-hidden="true" />
-                  </button>
+                  {mayChange ? (
+                    <button type="button" title="Edit" aria-label={`Edit ${h.name}`} className={FOCUS_RING} onClick={() => edit(h)}>
+                      <Pencil aria-hidden="true" />
+                    </button>
+                  ) : null}
+                  {mayRemove ? (
+                    <button type="button" title="Remove" aria-label={`Remove ${h.name}`} className={cn("gone", FOCUS_RING)} onClick={() => remove(h)}>
+                      <Trash2 aria-hidden="true" />
+                    </button>
+                  ) : null}
                 </span>
               ) : null}
             </li>

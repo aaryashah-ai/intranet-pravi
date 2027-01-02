@@ -3,43 +3,36 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { deleteRole, saveBuiltInRole, saveRole } from "@/shared/api/people";
-import { PERMISSION_GROUPS, PERMISSION_NAMES, switchPower, type Permission } from "@/shared/lib/access";
+import { deleteRole, loadPermissions, saveBuiltInRole, saveRole, type PermissionInfo } from "@/shared/api/people";
+import type { Permission } from "@/shared/lib/access";
 import { plural } from "@/shared/lib/format";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
 import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
-import { Switch } from "@/shared/ui/controls";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { TextField } from "@/shared/ui/field";
 import { LoadState } from "@/shared/ui/load-state";
 import { SelectField } from "@/shared/ui/select";
 import { NOBODY, orNobody } from "@/features/recruitment/dialogs/shared";
-import { AccessList } from "./access-list";
+import { AccessGrid, ticked, unticked } from "./access-grid";
 import { loadRoleList, type RoleChoice } from "./person-page";
-
-/** Only HR logs calls, so no other role can have it. */
-const groupsOf = (role?: RoleChoice) =>
-  PERMISSION_GROUPS.map((g) => ({ ...g, powers: g.powers.filter((p) => p !== "calls.log" || role?.value === "hr") }));
-/** Access that switches on other access. */
-const ALSO: Partial<Record<Permission, string>> = {
-  "leave.approve": "Also turns on viewing them.",
-  "leave.types": "Also turns on changing balances and the leave policy.",
-};
-const names = (powers: Permission[]) => powers.map((p) => PERMISSION_NAMES[p].toLowerCase()).join(", ");
 
 /** Creates a role (no id), or changes one. Super admins always have full access, so that role can only be read. */
 export function RolePage({ id }: { id?: string }) {
-  const { value: choices, error, reload } = useLoaded(id ?? "new", loadRoleList);
+  const { value, error, reload } = useLoaded(id ?? "new", async () => {
+    const [choices, catalog] = await Promise.all([loadRoleList(), loadPermissions()]);
+    return { choices, catalog };
+  });
+  const choices = value?.choices;
   const role = choices?.find((c) => c.value === id);
   return (
     <div className="pv-form">
       <Link href="/people/roles" className="pv-back">
         ← Roles
       </Link>
-      {!choices ? (
+      {!value || !choices ? (
         <LoadState error={error} onRetry={reload} />
       ) : id && !role ? (
         <EmptyState title="This role does not exist" note="Choose another one under Settings." />
@@ -52,9 +45,9 @@ export function RolePage({ id }: { id?: string }) {
               : `${plural(role.people ?? 0, "person", "people")} with this role.${role.value === "super_admin" ? " Super admins always have full access." : role.customId ? "" : " It is built in, so its name stays."}`}
           </p>
           {role?.value === "super_admin" ? (
-            <AccessList included label={`Included with ${role.name}`} powers={role.powers} />
+            <AccessGrid catalog={value.catalog} chosen={[]} included={role.powers} />
           ) : (
-            <RoleForm role={role} choices={choices} />
+            <RoleForm role={role} choices={choices} catalog={value.catalog} />
           )}
         </>
       )}
@@ -62,7 +55,7 @@ export function RolePage({ id }: { id?: string }) {
   );
 }
 
-function RoleForm({ role, choices }: { role?: RoleChoice; choices: RoleChoice[] }) {
+function RoleForm({ role, choices, catalog }: { role?: RoleChoice; choices: RoleChoice[]; catalog: PermissionInfo[] }) {
   const { openDialog, reload } = useApp();
   const { busy, error, setError, submit } = useSubmit();
   const router = useRouter();
@@ -76,6 +69,17 @@ function RoleForm({ role, choices }: { role?: RoleChoice; choices: RoleChoice[] 
   const people = role?.people ?? 0;
   const added = powers.filter((p) => !role?.powers.includes(p));
   const removed = role?.powers.filter((p) => !powers.includes(p)) ?? [];
+  /** Only HR logs calls, so no other role can have it. */
+  const hidden: Permission[] = role?.value === "hr" ? [] : ["calls.create"];
+  const names = (keys: Permission[]) =>
+    catalog.filter((p) => keys.includes(p.key)).map((p) => `${{ read: "see", create: "add", update: "change", delete: "remove" }[p.action]} ${p.area_name.toLowerCase()}`).join(", ");
+  /** Seeing everything, apart from what is private: that is ticked by hand. */
+  const viewOnly = () => {
+    const keys = catalog
+      .filter((p) => p.action === "read" && !["personal_details", "calls", "confidential_feedback"].includes(p.area))
+      .map((p) => p.key);
+    setPowers(ticked([], keys, catalog));
+  };
 
   const save = () =>
     submit(async () => {
@@ -127,30 +131,20 @@ function RoleForm({ role, choices }: { role?: RoleChoice; choices: RoleChoice[] 
             value={copied}
             onChange={(value) => {
               setCopied(value);
-              setPowers(choices.find((c) => c.value === value)?.powers.filter((p) => p !== "calls.log") ?? []);
+              setPowers(unticked(choices.find((c) => c.value === value)?.powers ?? [], hidden, catalog));
             }}
             options={[orNobody("No access"), ...choices.filter((c) => c.powers.length).map((c) => ({ value: c.value, label: `A copy of ${c.name}` }))]}
           />
         )}
       </section>
       )}
-      {groupsOf(role).map((group) => (
-        <section key={group.title} aria-label={group.title}>
-          <h3>{group.title}</h3>
-          <p>{group.note}</p>
-          <div className="divide-y divide-foreground/[0.07]">
-            {group.powers.map((power) => (
-              <div key={power} className="flex min-h-[46px] items-center justify-between gap-4 text-[14px]">
-                <span>
-                  {PERMISSION_NAMES[power]}
-                  {ALSO[power] ? <small className="block text-[12.5px] text-(--soft)">{ALSO[power]}</small> : null}
-                </span>
-                <Switch label={PERMISSION_NAMES[power]} checked={powers.includes(power)} onChange={() => setPowers(switchPower(powers, power))} />
-              </div>
-            ))}
-          </div>
-        </section>
-      ))}
+      <section aria-label="Access">
+        <h3>
+          Access
+          <Button onClick={viewOnly}>View only</Button>
+        </h3>
+        <AccessGrid catalog={catalog} chosen={powers} hidden={hidden} onChange={setPowers} />
+      </section>
       {role && !builtIn ? (
         <section>
           <h3>Delete this role</h3>
@@ -184,7 +178,7 @@ function RoleForm({ role, choices }: { role?: RoleChoice; choices: RoleChoice[] 
       ) : null}
       <div className="send">
         <p role="alert" className="text-(--st-danger)">
-          {error || (added.includes("leave.manage") ? "People with this role can change anyone's leave balance and the leave policy." : "")}
+          {error || (added.includes("leave_balances.update") ? "People with this role can change anyone's leave balance and the leave policy." : "")}
         </p>
         <div>
           <Button onClick={() => router.push("/people/roles")}>Cancel</Button>

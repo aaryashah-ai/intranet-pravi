@@ -11,6 +11,7 @@ import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { LoadState } from "@/shared/ui/load-state";
 import { PageHeader } from "@/shared/ui/page-header";
+import { can } from "@/shared/lib/access";
 import { FormEditor, IconButton } from "./form-editor";
 import { JoinersTabs } from "./joiners-tabs";
 
@@ -26,7 +27,7 @@ export function contents({ questions }: Pick<FormTemplate, "questions">) {
 /** Every form that HR can send to a new joiner. */
 export function FormTemplates() {
   const router = useRouter();
-  const { openDialog, toast } = useApp();
+  const { me, openDialog, toast } = useApp();
   const { value: forms, error, reload } = useLoaded("onboarding-forms", loadForms);
   const remove = async (form: FormTemplate) => {
     try {
@@ -49,10 +50,12 @@ export function FormTemplates() {
   return (
     <>
       <PageHeader title="Form templates" note="HR adds these when onboarding starts. Forms that were already sent stay as they are.">
-        <Button variant="primary" onClick={() => router.push(`${LIST}/new`)}>
-          <Plus className="size-4" />
-          New form
-        </Button>
+        {can(me, "onboarding_forms.create") ? (
+          <Button variant="primary" onClick={() => router.push(`${LIST}/new`)}>
+            <Plus className="size-4" />
+            New form
+          </Button>
+        ) : null}
       </PageHeader>
       <JoinersTabs />
       {!forms ? (
@@ -67,9 +70,9 @@ export function FormTemplates() {
                     <Link href={`${LIST}/${form.id}`}>{form.name}</Link>
                     <small>{contents(form)}</small>
                   </span>
-                  <IconButton label={`Edit ${form.name}`} icon={Pencil} onClick={() => router.push(`${LIST}/${form.id}`)} />
-                  <IconButton label={`Copy ${form.name}`} icon={Copy} onClick={() => router.push(`${LIST}/new?copy=${form.id}`)} />
-                  <IconButton label={`Delete ${form.name}`} icon={Trash2} onClick={() => ask(form)} />
+                  {can(me, "onboarding_forms.update") ? <IconButton label={`Edit ${form.name}`} icon={Pencil} onClick={() => router.push(`${LIST}/${form.id}`)} /> : null}
+                  {can(me, "onboarding_forms.create") ? <IconButton label={`Copy ${form.name}`} icon={Copy} onClick={() => router.push(`${LIST}/new?copy=${form.id}`)} /> : null}
+                  {can(me, "onboarding_forms.delete") ? <IconButton label={`Delete ${form.name}`} icon={Trash2} onClick={() => ask(form)} /> : null}
                 </li>
               ))}
             </ul>
@@ -85,7 +88,8 @@ export function FormTemplates() {
 /** One template on its own page. id is "new" for another one, with copyOf to start from what exists. */
 export function FormTemplatePage({ id, copyOf }: { id: string; copyOf?: string }) {
   const router = useRouter();
-  const { toast } = useApp();
+  const { me, toast } = useApp();
+  const mayChange = can(me, id === "new" ? "onboarding_forms.create" : "onboarding_forms.update");
   const { value: forms, error, reload } = useLoaded("onboarding-forms", loadForms);
   const isNew = id === "new";
   const source = forms?.find((form) => form.id === (isNew ? copyOf : id));
@@ -100,6 +104,7 @@ export function FormTemplatePage({ id, copyOf }: { id: string; copyOf?: string }
       ) : !isNew && !form ? (
         <EmptyState title="This form was deleted" note="Choose another one under Form templates." />
       ) : (
+        <fieldset className="contents" disabled={!mayChange}>
         <FormEditor
           form={form}
           tick={{ label: "Add to every new joiner by default", checked: form?.is_default ?? false }}
@@ -110,6 +115,7 @@ export function FormTemplatePage({ id, copyOf }: { id: string; copyOf?: string }
             router.push(LIST);
           }}
         />
+        </fieldset>
       )}
     </>
   );

@@ -14,8 +14,8 @@ import { DecideSkipDialog } from "./dialogs/reason-dialogs";
 /** Requests about this candidate to skip feedback, or to read confidential feedback. Shown only while there are any. */
 export function CandidateRequests({ candidate: { id, jobId } }: { candidate: Candidate }) {
   const { data, me, run, reloadCandidate, openDialog } = useApp();
-  const skips = can(me, "interviews.schedule") || isSuperAdmin(me) ? skipRequests(data, jobId).filter((x) => x.candidate.id === id) : [];
-  const access = can(me, "feedback.confidential") ? accessRequests(data, jobId).filter((x) => x.candidate.id === id) : [];
+  const skips = can(me, "interviews.read") || isSuperAdmin(me) ? skipRequests(data, jobId).filter((x) => x.candidate.id === id) : [];
+  const access = can(me, "confidential_feedback.update") ? accessRequests(data, jobId).filter((x) => x.candidate.id === id) : [];
   if (!skips.length && !access.length) return null;
 
   const decideAccess = ({ candidate, round }: CandidateRound, who: string, allow: boolean) =>

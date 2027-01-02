@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loadDepartments, loadTeams, loadTeamTree } from "@/shared/api/people";
-import { can } from "@/shared/lib/access";
+import { can, canAny } from "@/shared/lib/access";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
 import { Button } from "@/shared/ui/button";
@@ -55,8 +55,8 @@ export function TeamPage({ id }: { id: string }) {
       ) : (
         <>
           <PageHeader title={team.name} note={[department.name, parent && `Part of ${parent.name}`, count, !team.is_active && "Closed"].filter(Boolean).join(" · ")}>
-            {can(me, "people.manage") && team.selectable ? <Button onClick={addPerson}>Add a person</Button> : null}
-            <Button onClick={editTeam}>Edit</Button>
+            {can(me, "people.create") && team.selectable ? <Button onClick={addPerson}>Add a person</Button> : null}
+            {canAny(me, "departments.update", "departments.delete") ? <Button onClick={editTeam}>Edit</Button> : null}
           </PageHeader>
           <TeamTree people={value.tree.people} hasManager={value.tree.has_manager} onChooseManager={editTeam} />
           {inside.length ? (
