@@ -717,7 +717,7 @@ export const sendCandidateEmail = (kind: EmailKind, requestId: string, id: strin
 export interface AutomaticEmail extends EmailDraft {
   key: string;
   name: string;
-  reader: "candidate" | "interviewer" | "hr" | "joiner";
+  reader: "candidate" | "interviewer" | "hr" | "admin" | "joiner";
   is_active: boolean;
   is_custom: boolean;
   updated_at: string | null;
