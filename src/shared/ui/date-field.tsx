@@ -27,17 +27,19 @@ interface DateFieldProps extends DayRange {
   optional?: boolean;
   /** Marked as a field that has to be filled in. */
   required?: boolean;
+  /** Somebody tried to go on, so an error is shown even for a box that was never visited. */
+  insist?: boolean;
 }
 
 /** A date that can be typed as dd/mm/yyyy or picked from a calendar. Days outside min and max cannot be picked. */
-export function DateField({ label, value, onChange, hint, error, opensOn, yearFirst = false, optional = false, required, min, max }: DateFieldProps) {
+export function DateField({ label, value, onChange, hint, error, opensOn, yearFirst = false, optional = false, required, insist, min, max }: DateFieldProps) {
   const [open, setOpen] = useState(false);
   const [left, setLeft] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const shown = isDay(value) ? showDay(value) : value;
-  // not while the date is still being typed
-  const problem = left || isDay(value) ? error : undefined;
+  // not while the date is still being typed, unless the form was sent on like this
+  const problem = insist || left || isDay(value) ? error : undefined;
 
   const close = (refocus: boolean) => {
     setOpen(false);

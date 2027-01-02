@@ -247,7 +247,8 @@
   font-weight: 400;
   color: var(--soft);
 }
-.wl-field > :is(input, textarea) {
+.wl-field > :is(input, textarea),
+.wl-field > .ph > input {
   display: block;
   width: 100%;
   padding: 10px 12px;
@@ -260,7 +261,8 @@
   min-height: 80px;
   resize: vertical;
 }
-.wl-field > [aria-invalid] {
+.wl-field > [aria-invalid],
+.wl-field > .ph > [aria-invalid] {
   border-color: var(--st-danger);
 }
 .wl-field > small {
@@ -761,7 +763,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
   /* smaller text makes iPhones zoom in */
-  .wl-field > :is(input, textarea) {
+  .wl-field > :is(input, textarea),
+  .wl-field > .ph > input {
     font-size: 16px;
   }
   .wl-doc {

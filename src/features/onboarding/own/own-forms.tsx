@@ -3,6 +3,7 @@
 import { Check, CircleAlert, Clock, FileText, Lock, MessageSquareText } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Req } from "@/shared/ui/field";
+import { PhoneInput } from "@/shared/ui/phone-field";
 import { removeFile, saveAnswer, submitForms, uploadFile, type OwnAnswer as Answer, type OwnForms as Forms, ownFileUrl } from "@/shared/api/my-onboarding";
 import { addDays, formatDate, today } from "@/shared/lib/format";
 import { errorText } from "@/shared/store/app-store";
@@ -331,7 +332,6 @@ function Questions({ rows, props }: { rows: Answer[]; props: (row: Answer) => Qu
 const required = (row: Answer) => (row.is_required ? <Req /> : null);
 /** The youngest anybody may be, as the backend checks it. */
 const LATEST_BIRTH = () => `${Number(today().slice(0, 4)) - 15}${today().slice(4)}`;
-const PHONE = { inputMode: "tel", type: "tel" } as const;
 const AUTOFILL: Record<string, string> = { name: "name", phone: "tel", date_of_birth: "bday", address: "street-address" };
 
 function Question({ row, error, change }: QuestionProps) {
@@ -382,10 +382,12 @@ function Question({ row, error, change }: QuestionProps) {
           </label>
           {row.kind === "long_text" ? (
             <textarea {...shared} rows={3} maxLength={2000} onChange={(event) => setValue(event.target.value)} />
+          ) : row.kind === "phone" ? (
+            <PhoneInput {...shared} onChange={setValue} />
           ) : (
             <input
               {...shared}
-              {...(row.kind === "phone" ? PHONE : { type: row.kind === "date" ? "date" : "text" })}
+              type={row.kind === "date" ? "date" : "text"}
               maxLength={200}
               max={row.kind !== "date" || !row.fills ? undefined : row.fills === "date_of_birth" ? LATEST_BIRTH() : today()}
               onChange={(event) => setValue(event.target.value)}

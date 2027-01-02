@@ -1,6 +1,8 @@
 import type { JobStatus, QuestionType } from "@/shared/lib/types";
 
 export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+/** How an emergency contact can be related to the person. */
+export const RELATIONS = ["Father", "Mother", "Wife", "Husband", "Brother", "Sister", "Son", "Daughter", "Friend", "Other"];
 
 export const CALL_RESULTS = [
   { value: "connected", label: "Connected" },

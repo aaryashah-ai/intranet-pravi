@@ -11,6 +11,8 @@ interface MeOut {
   name: string;
   role: AccountRole;
   permissions: string[];
+  /** A new company address is firstname.lastname at this. */
+  company_domain: string;
   /** A new joiner. Only their onboarding forms open until HR has verified them. */
   is_joining: boolean;
 }
@@ -60,6 +62,7 @@ export interface PersonalDetails {
   date_of_birth: string | null;
   address: string | null;
   emergency_contact_name: string | null;
+  emergency_contact_relation: string | null;
   emergency_contact_phone: string | null;
   blood_group: string | null;
   wedding_date: string | null;
@@ -159,7 +162,7 @@ export interface PermissionInfo {
 export interface AccountDetail extends Account {
   permissions: string[];
 }
-export interface WorkDetails extends Partial<Pick<PersonalDetails, "date_of_birth" | "wedding_date" | "blood_group" | "emergency_contact_name" | "emergency_contact_phone" | "phone" | "personal_email">> {
+export interface WorkDetails extends Partial<Pick<PersonalDetails, "date_of_birth" | "wedding_date" | "blood_group" | "emergency_contact_name" | "emergency_contact_relation" | "emergency_contact_phone" | "phone" | "personal_email">> {
   job_title: string;
   joined_on: string;
   left_on?: string | null;

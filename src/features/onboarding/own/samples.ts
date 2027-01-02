@@ -8,6 +8,7 @@ const BY_FIELD: Record<string, string> = {
   phone: "+91 90000 00001",
   address: "12 Test Road, Ahmedabad 380001",
   emergency_contact_name: "Test Contact",
+  emergency_contact_relation: "Father",
   emergency_contact_phone: "+91 90000 00002",
   blood_group: "O+",
   wedding_date: "2022-02-11",

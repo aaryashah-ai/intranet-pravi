@@ -4,6 +4,8 @@ import { useState } from "react";
 import { addFromZip, readResumeZip, type ZipResume } from "@/shared/api/recruitment";
 import { cn } from "@/shared/lib/cn";
 import { plural } from "@/shared/lib/format";
+import { isMobile, WRONG_MOBILE } from "@/shared/lib/phone";
+import { PhoneInput } from "@/shared/ui/phone-field";
 import type { Job } from "@/shared/lib/types";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { errorText, useApp } from "@/shared/store/app-store";
@@ -99,11 +101,13 @@ export function ResumeZipDialog({ job, referred = false }: { job: Job; /** They 
     return same.length > 1 ? "Two people have this email." : "";
   };
 
+  const phoneProblem = (row: Row) => (row.phone && !isMobile(row.phone) ? WRONG_MOBILE : "");
+
   const save = () => {
     setTried(true);
     const wrongDetails = adding.filter((r) => DETAILS.some(({ key }) => detailProblem(key, r.details))).map((r) => r.file);
     if (wrongDetails.length) setRows((all) => all.map((r) => (wrongDetails.includes(r.file) ? { ...r, editing: true } : r)));
-    if (wrongDetails.length || adding.some((r) => !r.full_name.trim() || emailProblem(r))) return setError("Check the boxes marked in red.");
+    if (wrongDetails.length || adding.some((r) => !r.full_name.trim() || emailProblem(r) || phoneProblem(r))) return setError("Check the boxes marked in red.");
     const list = adding.map((r) => ({
       file: r.file,
       full_name: r.full_name.trim(),
@@ -204,14 +208,17 @@ export function ResumeZipDialog({ job, referred = false }: { job: Job; /** They 
                           />
                           {wrongEmail ? <p className="pv-err mt-1">{wrongEmail}</p> : null}
                         </div>
-                        <input
-                          type="tel"
-                          aria-label={`Phone in ${name}`}
-                          placeholder="Phone"
-                          className={inputClass()}
-                          value={row.phone}
-                          onChange={(e) => change(row.file, { phone: e.target.value })}
-                        />
+                        <div className="min-w-0">
+                          <PhoneInput
+                            aria-label={`Phone in ${name}`}
+                            placeholder="Phone"
+                            aria-invalid={checked && phoneProblem(row) ? true : undefined}
+                            className={inputClass(checked && !!phoneProblem(row))}
+                            value={row.phone}
+                            onChange={(value) => change(row.file, { phone: value })}
+                          />
+                          {checked && phoneProblem(row) ? <p className="pv-err mt-1">{phoneProblem(row)}</p> : null}
+                        </div>
                         {referred ? (
                           <Select
                             label={`Referred by, for ${name}`}

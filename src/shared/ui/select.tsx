@@ -196,9 +196,9 @@ export function Select({ id, label, value, options: all, onChange, search }: Sel
 }
 
 /** Select with its label above it. */
-export function SelectField({ hint, required, ...props }: Omit<SelectProps, "id"> & { hint?: string; required?: boolean }) {
+export function SelectField({ hint, required, error, ...props }: Omit<SelectProps, "id"> & { hint?: string; required?: boolean; error?: string }) {
   return (
-    <Field label={props.label} hint={hint} required={required}>
+    <Field label={props.label} hint={hint} required={required} error={error}>
       {(id) => <Select id={id} {...props} />}
     </Field>
   );

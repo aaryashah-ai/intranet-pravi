@@ -36,6 +36,7 @@ export interface Me {
   email: string;
   role: AccountRole;
   permissions: string[];
+  company_domain: string;
 }
 
 /* ---------- jobs ---------- */

@@ -2,6 +2,8 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Req } from "@/shared/ui/field";
+import { PhoneInput } from "@/shared/ui/phone-field";
+import { isMobile, WRONG_MOBILE } from "@/shared/lib/phone";
 import { ApiError } from "@/shared/api/client";
 import type { Consent } from "@/shared/api/careers";
 import { Turnstile } from "./turnstile";
@@ -49,6 +51,7 @@ export function ApplyForm({ slug, jobTitle, consent, siteKey, trackingCode }: Ap
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const [phone, setPhone] = useState("");
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -56,9 +59,11 @@ export function ApplyForm({ slug, jobTitle, consent, siteKey, trackingCode }: Ap
     const form = new FormData(event.currentTarget);
     const resume = form.get("resume") as File;
     if (resume.size > MAX_BYTES) return setError("Your resume is too large. Use a file under 5 MB.");
+    if (!isMobile(phone)) return setError(WRONG_MOBILE);
     if (!token) return setError("Wait for the security check to finish, then send again.");
     // an optional answer that was left empty is not sent at all
     if (!String(form.get("masters")).trim()) form.delete("masters");
+    form.set("phone", phone);
     form.set("consent", "true");
     form.set("consent_version", consent.version);
     form.set("bot_token", token);
@@ -95,7 +100,7 @@ export function ApplyForm({ slug, jobTitle, consent, siteKey, trackingCode }: Ap
           <input name="email" type="email" required maxLength={254} autoComplete="email" />
         </Field>
         <Field label="Phone" required>
-          <input name="phone" type="tel" required maxLength={40} autoComplete="tel" />
+          <PhoneInput name="phone" required autoComplete="tel-national" value={phone} onChange={setPhone} />
         </Field>
         <Field label="Current city" required>
           <input name="city" required maxLength={100} autoComplete="address-level2" />

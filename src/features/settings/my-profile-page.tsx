@@ -6,12 +6,14 @@ import { Button } from "@/shared/ui/button";
 import { SaveBar, useDraft } from "@/shared/ui/floating-bar";
 import { LoadState } from "@/shared/ui/load-state";
 import { MyDocuments } from "@/features/onboarding/staff-documents";
-import { BLOOD_GROUPS } from "@/shared/config/options";
+import { BLOOD_GROUPS, RELATIONS } from "@/shared/config/options";
 import { loadMyRecord, saveMyRecord, type Employee, type PersonalDetails } from "@/shared/api/people";
 import { MEETING_NAMES } from "@/shared/api/recruitment";
 import { FOCUS_RING } from "@/shared/ui/styles";
 import { cn } from "@/shared/lib/cn";
-import { formatDate, initials, isPhone, toneOf, today } from "@/shared/lib/format";
+import { formatDate, initials, toneOf, today } from "@/shared/lib/format";
+import { isMobile, WRONG_MOBILE } from "@/shared/lib/phone";
+import { PhoneInput } from "@/shared/ui/phone-field";
 import { nameOf } from "@/shared/lib/people";
 import type { MeetingProvider } from "@/shared/lib/types";
 import { useLoaded } from "@/shared/lib/use-loaded";
@@ -113,6 +115,7 @@ const toDraft = (e: Employee): Draft => ({
   date_of_birth: e.date_of_birth ?? "",
   address: e.address ?? "",
   emergency_contact_name: e.emergency_contact_name ?? "",
+  emergency_contact_relation: e.emergency_contact_relation ?? "",
   emergency_contact_phone: e.emergency_contact_phone ?? "",
   blood_group: e.blood_group ?? "",
   wedding_date: e.wedding_date ?? "",
@@ -126,9 +129,9 @@ const isEmail = (text: string) => /^\S+@\S+\.\S+$/.test(text);
 
 /** Fields that are checked before saving. All of them may stay empty. */
 const CHECKS: Partial<Record<keyof PersonalDetails, [isValid: (text: string) => boolean, message: string]>> = {
-  phone: [isPhone, "Enter a valid phone number."],
+  phone: [isMobile, WRONG_MOBILE],
   personal_email: [isEmail, "Enter a valid email address."],
-  emergency_contact_phone: [isPhone, "Enter a valid phone number."],
+  emergency_contact_phone: [isMobile, WRONG_MOBILE],
 };
 
 function ProfileForm({ employee }: { employee: Employee }) {
@@ -147,7 +150,8 @@ function ProfileForm({ employee }: { employee: Employee }) {
   };
   const errorOf = (field: keyof PersonalDetails) => {
     const [isValid, message] = CHECKS[field] ?? [];
-    return draft[field] && isValid && !isValid(draft[field].trim()) ? message : undefined;
+    // what was saved long ago is only asked about when it is changed
+    return draft[field] && draft[field] !== saved[field] && isValid && !isValid(draft[field].trim()) ? message : undefined;
   };
 
   const onSave = useCallback(
@@ -183,6 +187,19 @@ function ProfileForm({ employee }: { employee: Employee }) {
         </div>
       ) : (
         <div>{!saved[field] ? "—" : props.type === "date" ? formatDate(saved[field]) : saved[field]}</div>
+      )}
+    </Row>
+  );
+
+  const mobile = (field: "phone" | "emergency_contact_phone", title: string) => (
+    <Row title={title} inline={!editing.personal}>
+      {editing.personal ? (
+        <div>
+          <PhoneInput aria-label={title} aria-invalid={errorOf(field) ? true : undefined} value={draft[field]} onChange={(value) => set(field, value)} />
+          {errorOf(field) ? <p className="pv-err">{errorOf(field)}</p> : null}
+        </div>
+      ) : (
+        <div>{saved[field] || "—"}</div>
       )}
     </Row>
   );
@@ -238,11 +255,23 @@ function ProfileForm({ employee }: { employee: Employee }) {
                 <div>{saved.blood_group || "—"}</div>
               )}
             </Row>
-            {input("phone", "Phone", { type: "tel", autoComplete: "tel" })}
+            {mobile("phone", "Phone")}
             {input("personal_email", "Personal email", { type: "email", autoComplete: "email" })}
             {input("address", "Home address", { autoComplete: "street-address" })}
             {input("emergency_contact_name", "Emergency contact")}
-            {input("emergency_contact_phone", "Emergency contact number", { type: "tel" })}
+            <Row title="Relation With Them" inline={!editing.personal}>
+              {editing.personal ? (
+                <select aria-label="Relation with emergency contact" value={draft.emergency_contact_relation} onChange={(e) => set("emergency_contact_relation", e.target.value)}>
+                  <option value="">Not set</option>
+                  {RELATIONS.map((relation) => (
+                    <option key={relation}>{relation}</option>
+                  ))}
+                </select>
+              ) : (
+                <div>{saved.emergency_contact_relation || "—"}</div>
+              )}
+            </Row>
+            {mobile("emergency_contact_phone", "Emergency contact number")}
           </Card>
           <MyDocuments />
         </div>
