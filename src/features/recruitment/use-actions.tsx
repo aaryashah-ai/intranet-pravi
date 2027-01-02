@@ -305,10 +305,11 @@ export function useActions({ onGiveFeedback }: Options) {
         if (!mayAnswer) return forStaff({ main: showOnboarding });
         if (mayStart) {
           const start = () => openDialog(<StartDialog applicationId={single.id} name={name} onStarted={() => refresh([single])} />);
-          return forStaff({ main: { label: "Start Onboarding", onClick: start }, no, more: [date, joined] });
+          return forStaff({ main: { label: "Start Onboarding", onClick: start }, no, more: [date] });
         }
-        if (showOnboarding && onboarding?.status !== "done") return forStaff({ main: showOnboarding, no, more: [date, joined] });
-        return forStaff({ main: joined, other: showOnboarding, no, more: [date] });
+        if (showOnboarding) return forStaff({ main: showOnboarding, no, more: [date] });
+        // Joining is recorded by itself once HR has verified the forms. Only without onboarding does somebody say so.
+        return forStaff({ main: !onboarding && !can(me, "onboarding.read") ? joined : undefined, no, more: [date] });
       }
 
       case "rejected":
