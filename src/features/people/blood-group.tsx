@@ -1,10 +1,14 @@
 import { BLOOD_GROUPS } from "@/shared/config/options";
+import { Req } from "@/shared/ui/field";
 
 /** All blood groups at once, positive above negative. Pressing the chosen one again clears it. */
-export function BloodGroupField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export function BloodGroupField({ value, onChange, required, error }: { value: string; onChange: (value: string) => void; required?: boolean; error?: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5" role="group" aria-label="Blood group">
-      <span className="text-[13px] leading-5 font-medium">Blood group</span>
+      <span className="text-[13px] leading-5 font-medium">
+        Blood group
+        {required ? <Req /> : null}
+      </span>
       <div className="pp-blood">
         {BLOOD_GROUPS.map((group) => (
           <button
@@ -19,6 +23,7 @@ export function BloodGroupField({ value, onChange }: { value: string; onChange: 
           </button>
         ))}
       </div>
+      {error ? <p className="pv-err">{error}</p> : null}
     </div>
   );
 }

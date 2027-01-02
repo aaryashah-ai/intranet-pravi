@@ -32,7 +32,11 @@ import {
   type WorkDetails,
 } from "@/shared/api/people";
 import { addYears, isDay, yearsBetween } from "@/shared/lib/days";
-import { isPhone, today } from "@/shared/lib/format";
+import { RELATIONS } from "@/shared/config/options";
+import { companyEmailProblem, suggestedEmail } from "@/shared/lib/company-email";
+import { today } from "@/shared/lib/format";
+import { isMobile, WRONG_MOBILE } from "@/shared/lib/phone";
+import { PhoneField } from "@/shared/ui/phone-field";
 import type { AccountRole, Candidate } from "@/shared/lib/types";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
@@ -123,7 +127,7 @@ export function PersonPage({ id, teamId, applicationId }: { id?: string; teamId?
           <p className="mt-1 mb-5 text-[14px] text-(--soft)">{value.account?.email ?? "They sign in with the company email you add here."}</p>
           {joined ? (
             <p className="mb-5 text-[14px]">
-              Filled in from the application of <b>{joined.name}</b>. Check it, and add the company email.
+              Filled in from the application of <b>{joined.name}</b>. Check it, and the company email.
             </p>
           ) : null}
           <PersonForm {...value} joined={joined} newTeam={value.teams.find((t) => t.id === teamId && t.selectable)} />
@@ -172,7 +176,9 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
   const mayPrivate = !account || can(me, "personal_details.update");
 
   const [name, setName] = useState(account?.name ?? candidate?.name ?? "");
-  const [email, setEmail] = useState("");
+  /** null until somebody writes in the box: until then it follows the name. */
+  const [writtenEmail, setEmail] = useState<string | null>(null);
+  const email = writtenEmail ?? (account ? "" : suggestedEmail(name, me.company_domain, emails));
   const [role, setRole] = useState(savedRole);
   const choice = choiceOf(role);
   const [extras, setExtras] = useState<Permission[]>(savedExtras);
@@ -187,7 +193,11 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
   const [weddingDate, setWeddingDate] = useState(employee?.wedding_date ?? "");
   const [bloodGroup, setBloodGroup] = useState(employee?.blood_group ?? "");
   const [contactName, setContactName] = useState(employee?.emergency_contact_name ?? "");
+  const [relation, setRelation] = useState(employee?.emergency_contact_relation ?? "");
   const [contactPhone, setContactPhone] = useState(employee?.emergency_contact_phone ?? "");
+  // somebody new is added with all of these. Without the right to write them nobody could be added if they were asked for
+  const needed = !account && can(me, "personal_details.update");
+  const missingWhen = (value: string, message: string) => (needed && !value.trim() ? message : "");
 
   const joined = isDay(joinedOn) ? joinedOn : today();
   const lastJoining = addYears(today(), 1);
@@ -241,19 +251,25 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
       name: name.trim() ? "" : "Add a name.",
       email: account
         ? ""
-        : !/^\S+@\S+\.\S+$/.test(mail)
+        : !mail
           ? "Add their company email."
-          : emails.includes(mail)
-            ? "Someone already has an account with this email."
-            : "",
+          : companyEmailProblem(mail, me.company_domain) ||
+            (emails.includes(mail) ? "Someone already has an account with this email." : ""),
       jobTitle: jobTitle.trim() ? "" : "Add a job title.",
       joined: joinedError,
       left: leftError,
     },
     {
-      birth: birthError,
+      birth: birthError || missingWhen(birthDate, "Add their date of birth."),
       wedding: weddingError,
-      phone: contactPhone.trim() && !isPhone(contactPhone.trim()) ? "Enter a valid phone number." : "",
+      blood: missingWhen(bloodGroup, "Choose their blood group."),
+      contact: missingWhen(contactName, "Add a name."),
+      relation: missingWhen(relation, "Choose the relation."),
+      // a number that was saved long ago is only asked about when it is changed
+      phone:
+        contactPhone && contactPhone !== (employee?.emergency_contact_phone ?? "") && !isMobile(contactPhone)
+          ? WRONG_MOBILE
+          : missingWhen(contactPhone, "Add their number."),
     },
     {},
   ] as const;
@@ -300,6 +316,7 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
       wedding_date: weddingDate || null,
       blood_group: bloodGroup || null,
       emergency_contact_name: contactName.trim() || null,
+      emergency_contact_relation: relation || null,
       emergency_contact_phone: contactPhone.trim() || null,
     };
     const permissions = Object.fromEntries(unsaved.map((p) => [p, shownExtras.includes(p)]));
@@ -311,7 +328,8 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
           role: choice.role,
           custom_role_id: choice.customId,
           permissions,
-          employee: { ...work, ...(candidate && { phone: candidate.phone, personal_email: candidate.email }) },
+          // a number from before the rule is left out, and they add theirs on their profile
+          employee: { ...work, ...(candidate && { phone: isMobile(candidate.phone ?? "") ? candidate.phone : null, personal_email: candidate.email }) },
           application_id: candidate?.id ?? null,
         }).catch((problem) => {
           // the backend also checks the email, which is on the first step
@@ -373,7 +391,17 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
         <h3 tabIndex={-1}>Work Details</h3>
         <fieldset className="contents" disabled={!mayEdit}>
         <div className={TWO_COLUMNS}>
-          <TextField label="Name" required value={name} onChange={setName} error={shown(0, problems[0].name)} />
+          <TextField
+            label="Name"
+            required
+            value={name}
+            onChange={(value) => {
+              setName(value);
+              // a box that was emptied is filled from the name again
+              if (writtenEmail === "") setEmail(null);
+            }}
+            error={shown(0, problems[0].name)}
+          />
           {account ? null : (
             <TextField label="Company email" required type="email" value={email} onChange={setEmail} error={shown(0, problems[0].email)} />
           )}
@@ -416,18 +444,20 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
       {isOn(1) && !hidden ? (
       <section>
         <h3 tabIndex={-1}>Birthday and Emergency Details</h3>
-        <p>They can fill these in later on their own profile.</p>
+        {account ? <p>They can fill these in later on their own profile.</p> : null}
         <fieldset className="contents" disabled={!mayPrivate}>
         <div className={TWO_COLUMNS}>
           <DateField
             label="Date of birth"
-            optional
+            optional={!needed}
+            required={needed}
             yearFirst
             max={lastBirthDate}
             opensOn={addYears(joined, -25)}
             value={birthDate}
             onChange={setBirthDate}
-            error={birthError}
+            error={birthError || shown(1, problems[1].birth)}
+            insist={checked.includes(1)}
             hint={isDay(birthDate) ? `${yearsBetween(birthDate, today())} years old` : undefined}
           />
           <DateField
@@ -441,15 +471,17 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
             error={weddingError}
             hint="A day off when it is a working day. Colleagues see the day, never the year."
           />
-          <BloodGroupField value={bloodGroup} onChange={setBloodGroup} />
-          <TextField label="Emergency contact name" value={contactName} onChange={setContactName} />
-          <TextField
-            label="Emergency contact number"
-            type="tel"
-            value={contactPhone}
-            onChange={setContactPhone}
-            error={shown(1, problems[1].phone)}
+          <BloodGroupField value={bloodGroup} onChange={setBloodGroup} required={needed} error={shown(1, problems[1].blood)} />
+          <TextField label="Emergency contact name" required={needed} value={contactName} onChange={setContactName} error={shown(1, problems[1].contact)} />
+          <SelectField
+            label="Relation with emergency contact"
+            required={needed}
+            value={relation}
+            onChange={setRelation}
+            options={[{ value: "", label: "Choose" }, ...RELATIONS.map((r) => ({ value: r, label: r }))]}
+            error={shown(1, problems[1].relation)}
           />
+          <PhoneField label="Emergency contact number" required={needed} value={contactPhone} onChange={setContactPhone} error={shown(1, problems[1].phone)} />
         </div>
         </fieldset>
       </section>
