@@ -15,7 +15,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { TextField } from "@/shared/ui/field";
 import { LoadState } from "@/shared/ui/load-state";
 import { SelectField } from "@/shared/ui/select";
-import { NOBODY, orNobody } from "@/features/recruitment/dialogs/shared";
+import { orNobody } from "@/features/recruitment/dialogs/shared";
 import { AccessGrid, ticked, unticked } from "./access-grid";
 import { loadRoleList, type RoleChoice } from "./person-page";
 
@@ -61,8 +61,9 @@ function RoleForm({ role, choices, catalog }: { role?: RoleChoice; choices: Role
   const router = useRouter();
   const [name, setName] = useState(role?.name ?? "");
   const [note, setNote] = useState(role?.note ?? "");
-  const [powers, setPowers] = useState<Permission[]>(role?.powers ?? []);
-  const [copied, setCopied] = useState(NOBODY);
+  // a new role starts with what an employee has
+  const [powers, setPowers] = useState<Permission[]>((role ?? choices.find((c) => c.value === "employee"))?.powers ?? []);
+  const [copied, setCopied] = useState("employee");
   const [nameError, setNameError] = useState("");
 
   const builtIn = !!role && !role.customId;
@@ -134,7 +135,7 @@ function RoleForm({ role, choices, catalog }: { role?: RoleChoice; choices: Role
               setCopied(value);
               setPowers(unticked(choices.find((c) => c.value === value)?.powers ?? [], hidden, catalog));
             }}
-            options={[orNobody("No access"), ...choices.filter((c) => c.powers.length).map((c) => ({ value: c.value, label: `A copy of ${c.name}` }))]}
+            options={[orNobody("Only what everyone has"), ...choices.filter((c) => c.powers.length || c.value === "employee").map((c) => ({ value: c.value, label: `A copy of ${c.name}` }))]}
           />
         )}
       </section>

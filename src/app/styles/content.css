@@ -37,6 +37,16 @@ main div[class~="border"] {
   background-color: #fff;
   box-shadow: var(--lift);
 }
+/* text boxes have to be seen on white, so they are darker than the lines around cards */
+main [class~="border"][class~="border-foreground/30"] {
+  border-color: color-mix(in srgb, var(--foreground) 30%, transparent) !important;
+}
+main [class~="border"][class~="border-foreground/30"]:hover {
+  border-color: color-mix(in srgb, var(--foreground) 45%, transparent) !important;
+}
+main [class~="border"][class~="border-foreground/30"]:is(:focus, :focus-within) {
+  border-color: color-mix(in srgb, var(--foreground) 60%, transparent) !important;
+}
 /* titled groups of rows */
 .pv-panel {
   overflow: hidden;

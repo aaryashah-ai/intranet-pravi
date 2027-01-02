@@ -242,6 +242,12 @@
   --bar-ink: #8a1f4d;
   --bar-edge: #d9558a;
 }
+/* the person is on leave for it */
+.lc .birthday.taken {
+  --bar: #b8336a;
+  --bar-ink: #fff;
+  --bar-edge: #7d1a45;
+}
 :is(.lc, .lm) [data-person="1"] { --bar: #d3e2fc; --bar-ink: #14397f; --bar-edge: #4a7fdc; }
 :is(.lc, .lm) [data-person="2"] { --bar: #e5dafa; --bar-ink: #4b2a91; --bar-edge: #8a62d6; }
 :is(.lc, .lm) [data-person="3"] { --bar: #cdeef0; --bar-ink: #0d5259; --bar-edge: #2fa2ac; }
@@ -496,9 +502,11 @@
 .lt tbody th + td small {
   max-width: 100px; /* the reason, beside a name */
 }
+/* Approve and Reject side by side, with Approve Part under them */
 .lt .act {
   display: flex;
   flex-wrap: wrap;
+  max-width: 150px;
   gap: 6px;
   margin-top: 6px;
 }
@@ -506,7 +514,42 @@
   margin-top: 0;
 }
 .lt .ld a {
-  max-width: 96px;
+  max-width: 132px;
+}
+.lt .act > button:nth-of-type(2):not(:last-of-type) {
+  order: 1;
+}
+/* how much of that day is leave */
+.lt-part {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 1px 8px 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--ink, #111) 16%, transparent);
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.lt-part i {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: currentColor;
+}
+.lt-part[data-part$="half"] {
+  border-color: #e0a54a;
+  background: #fdf3e0;
+  color: #7a4b06;
+  font-weight: 600;
+}
+.lt-part[data-part="first_half"] i {
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+.lt-part[data-part="second_half"] i {
+  background: linear-gradient(90deg, transparent 50%, currentColor 50%);
 }
 /* documents of a request, one link each */
 .ld {
@@ -986,6 +1029,15 @@
   }
   .leave-fill .tight .lc-bar small {
     display: none;
+  }
+  /* someone's birthday or anniversary always says which it is, and whether they are on leave for it */
+  .leave-fill .tight .lc-bar.birthday:has(small) {
+    height: auto;
+    line-height: 1.15;
+    padding-block: 1px;
+  }
+  .leave-fill .tight .lc-bar.birthday small {
+    display: block;
   }
   .leave-side,
   .leave-side > section,
@@ -1602,4 +1654,120 @@
   .lp .lp-number {
     width: 64px;
   }
+}
+
+/* choosing one's own birthday or anniversary */
+.lc-own {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #f2b8cd;
+  border-radius: 12px;
+  background: #fdf1f5;
+  font-size: 13.5px;
+}
+.lc-own > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: #8a1f4d;
+}
+.lc-own > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* which Saturdays of a month are off */
+.lp-week {
+  display: flex;
+  gap: 8px;
+}
+.lp-week button {
+  min-width: 52px;
+  height: 36px;
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.lp-week button[aria-pressed="true"] {
+  border-color: var(--orange-deep);
+  background: var(--orange-pale);
+  font-weight: 700;
+  color: var(--orange-deep);
+}
+.lp-week button:disabled {
+  cursor: default;
+}
+/* days at a time and days a year, one under the other */
+.lp-two {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: 12.5px;
+  color: var(--soft);
+  white-space: nowrap;
+}
+
+/* the request form is kept short, so that it fits the window */
+.lf .lc-picked {
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.lf .lc-picked p {
+  padding: 5px 10px;
+  font-size: 13.5px;
+}
+.lf .lc-pick .lc-head {
+  padding: 6px 8px 6px 14px;
+}
+.lf .lc-pick .lc-head h2 {
+  font-size: 16px;
+}
+.lf .lc-pick .lc-names {
+  padding-block: 5px;
+}
+.lf .lc-pick .row button {
+  height: 32px;
+  font-size: 13.5px;
+}
+.lf .lc-pick .row button i {
+  bottom: 2px;
+}
+.lf .lc-pick .lc-key {
+  gap: 2px 12px;
+  padding: 7px 12px;
+  font-size: 11.5px;
+}
+.lf .lc-part:not(.lc-ends) [role="radiogroup"] {
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
+  gap: 6px;
+}
+.lf .lc-part [role="radio"] {
+  height: 34px;
+  padding-inline: 6px;
+  font-size: 12.5px;
+}
+.lf .lc-part [role="radio"] > span:last-child {
+  gap: 6px;
+}
+.lf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.lf-chip svg {
+  width: 12px;
+  height: 12px;
 }

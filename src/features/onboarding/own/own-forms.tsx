@@ -246,9 +246,10 @@ export function OwnFormsWizard({ form, onSent }: { form: Forms; onSent: () => vo
   );
 }
 
+/** An answer as text. Files that were added are shown as links instead. */
 const shownValue = (row: Answer) =>
   row.kind === "file"
-    ? row.files.map((f) => f.file_name).join(", ") || (row.later_on ? `Comes on ${formatDate(row.later_on)}` : "")
+    ? row.later_on ? `Comes on ${formatDate(row.later_on)}` : ""
     : row.kind === "date" && row.value
       ? formatDate(row.value)
       : row.value;
@@ -266,7 +267,15 @@ function Summary({ name, rows, onChange }: { name: string; rows: Answer[]; onCha
         {rows.map((row) => (
           <div key={row.id}>
             <dt>{row.label}</dt>
-            <dd data-missing={row.is_required && !isDone(row) ? "" : undefined}>{shownValue(row) || (row.is_required ? "Missing" : "–")}</dd>
+            <dd data-missing={row.is_required && !isDone(row) ? "" : undefined}>
+              {row.files.length
+                ? row.files.map((file) => (
+                    <a key={file.id} className="wl-link" href={ownFileUrl(file.id)} target="_blank" rel="noreferrer">
+                      {file.file_name}
+                    </a>
+                  ))
+                : shownValue(row) || (row.is_required ? "Missing" : "–")}
+            </dd>
           </div>
         ))}
       </dl>

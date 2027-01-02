@@ -26,6 +26,7 @@ import {
   updateEmployee,
   type AccountDetail,
   type Employee,
+  type LeaveGroup,
   type PermissionInfo,
   type Team,
   type WorkDetails,
@@ -45,6 +46,13 @@ import { RoleCards } from "./role-cards";
 const ROLE_ORDER: AccountRole[] = ["super_admin", "admin", "hr", "employee"];
 /** Someone new is added in steps. Everyone else is on one page, because people usually change a single field. */
 const STEPS = ["Work", "Personal", "Role and Access"];
+/** Who the leave policy covers. Support functions and short internships are outside it. */
+const LEAVE_GROUPS: { value: LeaveGroup; label: string }[] = [
+  { value: "consultant", label: "Consultant" },
+  { value: "support", label: "HR, Admin or Finance" },
+  { value: "intern", label: "Intern, 3 months or more" },
+  { value: "short_intern", label: "Intern, under 3 months" },
+];
 const MIN_AGE = 18;
 const NOT_A_DATE = "Enter a real date as dd/mm/yyyy.";
 /** A built-in role, or one a super admin created. People with a created role otherwise count as employees. */
@@ -171,6 +179,7 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
   const [jobTitle, setJobTitle] = useState(employee?.job_title ?? candidate?.jobTitle ?? "");
   const [joinedOn, setJoinedOn] = useState(employee?.joined_on ?? candidate?.joiningOn ?? today());
   const [leftOn, setLeftOn] = useState(employee?.left_on ?? "");
+  const [leaveGroup, setLeaveGroup] = useState<string>(employee?.leave_group ?? "consultant");
   const [teamId, setTeamId] = useState(employee?.team_id ?? newTeam?.id ?? NOBODY);
   const [managerId, setManagerId] = useState(employee?.manager_id ?? newTeam?.manager_id ?? NOBODY);
 
@@ -284,6 +293,7 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
     const work: WorkDetails = {
       job_title: jobTitle.trim(),
       joined_on: joinedOn,
+      leave_group: leaveGroup as LeaveGroup,
       team_id: chosen(teamId),
       manager_id: chosen(managerId),
       date_of_birth: birthDate || null,
@@ -316,7 +326,9 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
         };
         if (Object.keys(changes).length) await updateAccount(account.id, changes);
         // private details that came empty must not be saved back
-        const kept = hidden ? { job_title: work.job_title, joined_on: work.joined_on, team_id: work.team_id, manager_id: work.manager_id } : work;
+        const kept = hidden
+          ? { job_title: work.job_title, joined_on: work.joined_on, leave_group: work.leave_group, team_id: work.team_id, manager_id: work.manager_id }
+          : work;
         if (employee) {
           if (mayEdit || mayEnd || mayPrivate) await updateEmployee(employee.id, { ...kept, left_on: leftOn || null });
         } else if (can(me, "people.create")) await createEmployee(account.id, mayPrivate ? work : kept);
@@ -387,6 +399,10 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
             options={[orNobody(standIn), ...personOptions(data.people.map((p) => p.id).filter((p) => p !== employee?.id))]}
           />
           <DateField label="Joined on" required max={lastJoining} value={joinedOn} onChange={setJoinedOn} error={joinedError} />
+          {/* someone else says whether the policy covers them */}
+          <fieldset className="contents" disabled={isMe && !isSuperAdmin(me)}>
+            <SelectField label="Works as" required value={leaveGroup} onChange={setLeaveGroup} options={LEAVE_GROUPS} />
+          </fieldset>
           {employee ? (
             <fieldset className="contents" disabled={!mayEnd}>
               <DateField label="Last day (when they leave)" optional min={joined} value={leftOn} onChange={setLeftOn} error={leftError} />
@@ -484,10 +500,7 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
                 </Button>
               ) : null}
             </h3>
-            <p>Everyone can use their own profile and leave.</p>
-            {choice.powers.length ? (
-              <AccessSummary included catalog={catalog} label={`Included with ${choice.name}`} powers={choice.powers} />
-            ) : null}
+            <AccessSummary included catalog={catalog} label={`Included with ${choice.name}`} powers={choice.powers} />
             {shownExtras.length ? <AccessSummary catalog={catalog} label="Additional access" powers={shownExtras} /> : null}
             {unsaved.length ? (
               <p role="status" className="text-[13px] text-(--soft)">

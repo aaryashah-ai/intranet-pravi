@@ -189,7 +189,7 @@ export function PersonBalance({ id }: { id: string }) {
       </Panel>
       {special.length ? (
         <div className="mt-8">
-          <Panel title="Birthday and Wedding Anniversary" description="Credited by themselves when they are still to come. They do not use the balance.">
+          <Panel title="Birthday or Anniversary Leave" description="One day a year, for either of the two.">
             {special.map(([kind, leave]) => (
               <PanelRow key={kind} label={SPECIAL_DAYS[kind]} description={aboutDay(leave)}>
                 {mayCreditDay && leave.status === "not_credited" ? <Button onClick={() => credit(kind)}>Credit the Day</Button> : null}
@@ -207,7 +207,8 @@ function aboutDay({ status, day }: SpecialLeave) {
   const on = day ? formatDay(day) : "";
   const texts: Record<SpecialLeave["status"], string> = {
     credited: `Day off on ${on}.`,
-    not_credited: `${on}. Not credited.`,
+    not_credited: `${on}. Not used yet.`,
+    other_taken: "This year's day went to the other one.",
     day_off: `${on} is on a weekend or holiday, so there is no day off this year.`,
     no_date_of_birth: "No date of birth on their profile.",
     no_wedding_date: "No wedding date on their profile.",
@@ -258,7 +259,7 @@ function CorrectionDialog({ id, balance, startWith = "add", onSaved }: Correctio
           <SelectField
             label="Leave type"
             value={type}
-            options={[...(balance.leave_is_active ? [{ value: ORDINARY, label: "Leave" }] : []), ...types.map((t) => ({ value: t.leave_type_id, label: t.name }))]}
+            options={[...(balance.leave_is_active ? [{ value: ORDINARY, label: "Personal Leave" }] : []), ...types.map((t) => ({ value: t.leave_type_id, label: t.name }))]}
             onChange={setType}
           />
         ) : null}

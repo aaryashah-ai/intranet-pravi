@@ -12,6 +12,15 @@ const ACTIONS = [
   { id: "delete", label: "Remove" },
 ] as const;
 
+type Action = (typeof ACTIONS)[number]["id"];
+/** What comes with every account. Nobody gives it or takes it away, so these are shown but are no permissions. */
+const EVERYONE: { section: string; area: string; area_name: string; actions: Action[] }[] = [
+  { section: "People", area: "my_profile", area_name: "My Profile", actions: ["read", "update"] },
+  { section: "HRMS", area: "my_leave", area_name: "My Leave", actions: ["read", "create", "delete"] },
+];
+/** Areas that everybody sees. Only changing them is a permission. */
+const SEEN_BY_ALL = ["leave_policy", "leave_types", "holidays"];
+
 /** Adds the ticks and everything they need, also in other rows. */
 export function ticked(chosen: Permission[], add: Permission[], catalog: PermissionInfo[], included: Permission[] = []): Permission[] {
   const needs = new Map(catalog.map((p) => [p.key, p.needs]));
@@ -62,6 +71,7 @@ export function AccessGrid({ catalog, chosen, included = [], hidden = [], onChan
       {sections.map((section) => {
         const rows = shown.filter((p) => p.section === section);
         const areas = [...new Set(rows.map((p) => p.area))];
+        const basics = EVERYONE.filter((row) => row.section === section);
         return (
           <table key={section} aria-label={section}>
             <thead>
@@ -81,6 +91,14 @@ export function AccessGrid({ catalog, chosen, included = [], hidden = [], onChan
               </tr>
             </thead>
             <tbody>
+              {basics.map((row) => (
+                <tr key={row.area}>
+                  <th scope="row">{row.area_name}</th>
+                  {ACTIONS.map((action) => (
+                    <td key={action.id}>{row.actions.includes(action.id) ? <Always label={`${action.label}: ${row.area_name}`} /> : <span aria-hidden>–</span>}</td>
+                  ))}
+                </tr>
+              ))}
               {areas.map((area) => {
                 const own = rows.filter((p) => p.area === area);
                 const name = own[0].area_name;
@@ -100,7 +118,7 @@ export function AccessGrid({ catalog, chosen, included = [], hidden = [], onChan
                       if (!power) {
                         return (
                           <td key={action.id}>
-                            <span aria-hidden>–</span>
+                            {action.id === "read" && SEEN_BY_ALL.includes(area) ? <Always label={`${action.label}: ${name}`} /> : <span aria-hidden>–</span>}
                           </td>
                         );
                       }
@@ -136,14 +154,27 @@ export function AccessGrid({ catalog, chosen, included = [], hidden = [], onChan
   );
 }
 
+/** A tick that is always there. */
+function Always({ label }: { label: string }) {
+  return (
+    <button type="button" role="checkbox" aria-checked aria-disabled data-included aria-label={`${label} (everyone)`} title="Everyone has this">
+      <Check aria-hidden strokeWidth={3} />
+    </button>
+  );
+}
+
+const wordsOf = (actions: Action[]) => actions.map((id) => ACTIONS.find((a) => a.id === id)!.label.toLowerCase()).join(", ");
+
 /** What somebody has, one line for each area: "Jobs: see, add, change". */
 export function AccessSummary({ label, catalog, powers, included = false }: { label: string; catalog: PermissionInfo[]; powers: Permission[]; included?: boolean }) {
   const lines = [...new Set(catalog.filter((p) => powers.includes(p.key)).map((p) => p.area))].map((area) => {
     const own = catalog.filter((p) => p.area === area);
     const got = own.filter((p) => powers.includes(p.key));
-    const words = own.length > 1 && got.length === own.length ? "full" : got.map((p) => ACTIONS.find((a) => a.id === p.action)!.label.toLowerCase()).join(", ");
+    const words = own.length > 1 && got.length === own.length ? "full" : wordsOf(got.map((p) => p.action));
     return `${own[0].area_name}: ${words}`;
   });
+  // the role brings nothing of its own here, but it is the place where people look
+  if (included) lines.unshift(...EVERYONE.map((row) => `${row.area_name}: ${wordsOf(row.actions)}`));
   return (
     <div className="pp-access" data-included={included || undefined}>
       <h4>{label}</h4>

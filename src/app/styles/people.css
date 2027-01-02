@@ -677,6 +677,9 @@ main .pp-table .pp-group th {
   outline: 2px solid var(--blue);
   outline-offset: 1px;
 }
-.pp-grid tbody th {
+.pp-grid table :is(thead, tbody) th:first-child {
+  padding-left: 12px;
+}
+.pp-grid table tbody th[scope="row"] {
   background: none;
 }

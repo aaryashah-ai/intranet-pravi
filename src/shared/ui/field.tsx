@@ -9,7 +9,7 @@ export const inputClass = (invalid = false) =>
     "h-9 w-full rounded-[var(--r-control,10px)] border bg-white px-3 text-[14px] text-foreground outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-foreground/35 disabled:opacity-60",
     invalid
       ? "border-(--st-danger)/70 shadow-[0_0_0_3px_color-mix(in_oklab,var(--st-danger)_12%,transparent)]"
-      : "border-foreground/[0.12] hover:border-foreground/25 focus:border-foreground/40 focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--foreground)_10%,transparent)]",
+      : "border-foreground/30 hover:border-foreground/45 focus:border-foreground/60 focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--foreground)_10%,transparent)]",
   );
 
 export const textareaClass = cn(inputClass(), "h-auto py-2 leading-5");

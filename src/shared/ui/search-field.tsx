@@ -33,7 +33,7 @@ export function SearchField({ label, placeholder, value, onChange, className }: 
   return (
     <label
       className={cn(
-        "group relative flex h-9 items-center rounded-[var(--r-control,10px)] border border-foreground/[0.12] bg-background transition-[border-color,box-shadow] duration-150 hover:border-foreground/25 focus-within:border-foreground/40 focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--foreground)_10%,transparent)]",
+        "group relative flex h-9 items-center rounded-[var(--r-control,10px)] border border-foreground/30 bg-background transition-[border-color,box-shadow] duration-150 hover:border-foreground/45 focus-within:border-foreground/60 focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--foreground)_10%,transparent)]",
         className,
       )}
     >

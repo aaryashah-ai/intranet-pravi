@@ -428,6 +428,11 @@
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
+.wl-sum dd .wl-link {
+  display: block;
+  padding: 0;
+  font-size: inherit;
+}
 .wl-sum dd[data-missing] {
   color: var(--st-danger);
 }

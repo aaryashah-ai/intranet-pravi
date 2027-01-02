@@ -37,8 +37,10 @@ export const leaveDays = (leave: { days: string; unpaid_days?: string | null }) 
   const count = days === 0.5 ? "Half a day" : days === 1 ? "1 day" : `${formatNumber(days)} days`;
   return unpaid ? `${count} (${unpaid === days ? "unpaid" : `${formatNumber(unpaid)} unpaid`})` : count;
 };
-/** What this leave is called. Ordinary leave has no name of its own. */
-export const leaveName = (leave: { leave_type_name?: string | null }) => leave.leave_type_name ?? "Leave";
+/** What this leave is called. Ordinary leave has no name of its own: the leave policy calls it personal leave. */
+export const leaveName = (leave: { leave_type_name?: string | null; unpaid_days?: string | null }) =>
+  // teammates are not told the type, nor what is unpaid
+  leave.leave_type_name ?? (leave.unpaid_days === null ? "Leave" : "Personal Leave");
 /** What was asked for, when only part of it was approved. */
 export const askedFor = (leave: Pick<Leave, "asked_from_day" | "asked_to_day" | "asked_days">) =>
   leave.asked_from_day && leave.asked_to_day && leave.asked_days
@@ -124,6 +126,9 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
   // someone else has to agree, and once it has started only HR takes it back
   const mayEnd = leave.status === "approved" && leave.leave_type === "leave" && !waiting && leave.from_day > today();
   const alone = isSuperAdmin(me); // needs no approval, also for ending it
+  const special = leave.leave_type === "leave" ? null : `${SPECIAL_DAYS[leave.leave_type]} leave`;
+  // a birthday or anniversary day they took themselves, and that has not come yet
+  const ownDay = !!special && leave.status === "approved" && !leave.approver_id && leave.from_day > today();
   const [tone, Icon] = LOOKS[waiting ? "pending" : leave.status];
   const approver = (waiting ? withdrawal?.approver_name : leave.approver_name) ?? "";
 
@@ -143,7 +148,7 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
         </div>
         <div className="lq-line">
           <p>
-            {[leave.leave_type_name, weekdays(leave), !waiting && !leave.approver_id ? "No approval needed" : detail ? `Approver: ${approver}` : approver].filter(Boolean).join(" · ")}
+            {[special ?? leave.leave_type_name, weekdays(leave), !waiting && !leave.approver_id ? "No approval needed" : detail ? `Approver: ${approver}` : approver].filter(Boolean).join(" · ")}
           </p>
           {!detail ? (
             <Link href={`/leave/requests/${leave.id}`} className={cn("lq-more", FOCUS_RING)}>
@@ -186,6 +191,25 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
               }
             >
               {leave.status === "pending" ? "Withdraw Request" : "Cancel Leave"}
+            </button>
+          ) : null}
+          {actions === "cancel" && ownDay ? (
+            <button
+              type="button"
+              className={cn("lq-end", FOCUS_RING)}
+              onClick={() =>
+                openDialog(
+                  <ConfirmDialog
+                    title="Cancel This Leave?"
+                    note={`${special}, ${leaveDates(leave)}. You can use it again on your birthday or anniversary.`}
+                    confirmLabel="Cancel Leave"
+                    cancelLabel="Keep it"
+                    onConfirm={() => change(() => cancelLeave(leave.id), "Leave cancelled", "Cancelling the leave…")}
+                  />,
+                )
+              }
+            >
+              Cancel Leave
             </button>
           ) : null}
           {actions === "cancel" && mayEnd && !alone ? (

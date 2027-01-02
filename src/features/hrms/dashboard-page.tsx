@@ -50,7 +50,7 @@ export function DashboardPage() {
     ]);
     const others = (row: { employee_id: string }) => row.employee_id !== me.id;
     const away = new Set(
-      [...(team?.leaves.filter((l) => l.status === "approved") ?? []), ...(team?.birthdays ?? [])].filter(others).map((l) => l.employee_id),
+      [...(team?.leaves.filter((l) => l.status === "approved" && !l.working) ?? []), ...(team?.birthdays.filter((b) => b.on_leave) ?? [])].filter(others).map((l) => l.employee_id),
     );
     return { balance, celebrations, holidays, waiting: waiting.length, members: team?.people.filter(others).length ?? 0, away: away.size, inTeams: new Set(own.flatMap((t) => t.people.map((p) => p.id))).size };
   });
