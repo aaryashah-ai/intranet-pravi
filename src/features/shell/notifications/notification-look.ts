@@ -1,4 +1,4 @@
-import { Briefcase, CalendarClock, CalendarDays, Check, Undo2, X, type LucideIcon } from "lucide-react";
+import { Briefcase, CalendarClock, CalendarDays, Check, Undo2, UserRoundCheck, X, type LucideIcon } from "lucide-react";
 import type { NotificationItem } from "@/shared/lib/types";
 
 interface Look {
@@ -31,6 +31,7 @@ const LEAVE: Record<string, Look> = {
 };
 
 export function lookOf({ kind, tab, href }: NotificationItem): Look {
+  if (href.startsWith("/people/joiners/")) return { icon: UserRoundCheck, tone: "plain", opens: "Open new joiner" };
   if (tab === "ATS") return { icon: Briefcase, tone: "plain", opens: "Open candidate" };
   const look = LEAVE[kind.replace(/^leave\./, "").replace(/_cc$/, "")];
   if (!look) return { icon: CalendarDays, tone: "plain", opens: "Open" };

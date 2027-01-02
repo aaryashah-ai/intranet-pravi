@@ -14,7 +14,6 @@ export interface Plan {
   role: AccountRole;
   teamId: string;
   managerId: string;
-  experienced: boolean;
   /** "" follows the joining date. */
   dueOn: string;
 }
@@ -24,7 +23,6 @@ export const newPlan = (values: Partial<Plan> = {}): Plan => ({
   role: "employee",
   teamId: NOBODY,
   managerId: NOBODY,
-  experienced: false,
   dueOn: "",
   ...values,
 });
@@ -42,7 +40,6 @@ export const planValues = (plan: Plan): OnboardingPlan => ({
   role: plan.role,
   team_id: chosen(plan.teamId),
   manager_id: chosen(plan.managerId),
-  is_experienced: plan.experienced,
   due_on: dueDay(plan),
 });
 
@@ -69,7 +66,7 @@ interface PlanFieldsProps {
   departmentId?: string;
 }
 
-/** Where a new person will work, and which documents they are asked for. */
+/** Where a new person will work. */
 export function PlanFields({ plan, onChange, teams, departmentId }: PlanFieldsProps) {
   const { data } = useApp();
   const set = (values: Partial<Plan>) => onChange({ ...plan, ...values });
@@ -77,43 +74,25 @@ export function PlanFields({ plan, onChange, teams, departmentId }: PlanFieldsPr
   const ordered = [...teams].sort((a, b) => near(a) - near(b) || a.name.localeCompare(b.name));
   const people = [...data.people].sort((a, b) => a.name.localeCompare(b.name)).map((p) => p.id);
   return (
-    <>
-      <div className={TWO_COLUMNS}>
-        <DateField label="Joining date" value={plan.joiningOn} onChange={(joiningOn) => set({ joiningOn })} min={today()} optional />
-        <DateField label="Forms needed by" value={dueDay(plan)} onChange={(dueOn) => set({ dueOn })} min={today()} />
-        <SelectField
-          label="Team"
-          value={plan.teamId}
-          onChange={(teamId) => {
-            const lead = teams.find((t) => t.id === teamId)?.manager_id;
-            set({ teamId, ...(plan.managerId === NOBODY && lead ? { managerId: lead } : {}) });
-          }}
-          options={[orNobody("Decide later"), ...ordered.map((t) => ({ value: t.id, label: t.name }))]}
-        />
-        <SelectField
-          label="Reports to"
-          value={plan.managerId}
-          onChange={(managerId) => set({ managerId })}
-          search="Find a person"
-          options={[orNobody(plan.teamId === NOBODY ? "Decide later" : "The team's manager"), ...personOptions(people)]}
-        />
-        <RoleField role={plan.role} onChange={(role) => set({ role })} />
-      </div>
-      <fieldset className="jn-kind">
-        <legend>Documents for</legend>
-        {[
-          { experienced: false, name: "A fresher", note: "Identity, degree and bank" },
-          { experienced: true, name: "Someone experienced", note: "Plus salary slips and PF" },
-        ].map((kind) => (
-          <label key={kind.name}>
-            <input type="radio" name="kind" checked={plan.experienced === kind.experienced} onChange={() => set({ experienced: kind.experienced })} />
-            <span>
-              <b>{kind.name}</b>
-              {kind.note}
-            </span>
-          </label>
-        ))}
-      </fieldset>
-    </>
+    <div className={TWO_COLUMNS}>
+      <DateField label="Joining date" value={plan.joiningOn} onChange={(joiningOn) => set({ joiningOn })} min={today()} optional />
+      <RoleField role={plan.role} onChange={(role) => set({ role })} />
+      <SelectField
+        label="Team"
+        value={plan.teamId}
+        onChange={(teamId) => {
+          const lead = teams.find((t) => t.id === teamId)?.manager_id;
+          set({ teamId, ...(plan.managerId === NOBODY && lead ? { managerId: lead } : {}) });
+        }}
+        options={[orNobody("Decide later"), ...ordered.map((t) => ({ value: t.id, label: t.name }))]}
+      />
+      <SelectField
+        label="Reports to"
+        value={plan.managerId}
+        onChange={(managerId) => set({ managerId })}
+        search="Find a person"
+        options={[orNobody(plan.teamId === NOBODY ? "Decide later" : "The team's manager"), ...personOptions(people)]}
+      />
+    </div>
   );
 }

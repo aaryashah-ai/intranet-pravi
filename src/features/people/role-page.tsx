@@ -37,7 +37,7 @@ export function RolePage({ id }: { id?: string }) {
   return (
     <div className="pv-form">
       <Link href="/people/roles" className="pv-back">
-        ← Settings
+        ← Roles
       </Link>
       {!choices ? (
         <LoadState error={error} onRetry={reload} />

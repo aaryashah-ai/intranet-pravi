@@ -39,24 +39,48 @@ export function MyDocuments() {
   );
 }
 
-/** Documents of one person, for HR. Checking them happens on the page of the new joiner. */
+/** What one person sent with the onboarding forms, for HR. Checking it happens on the page of the new joiner. */
 export function EmployeeDocuments({ employeeId }: { employeeId: string }) {
   const { value } = useLoaded(`documents-${employeeId}`, () => loadEmployeeDocuments(employeeId));
-  if (!value?.documents.length) return null;
+  if (!value) return null;
+  const { documents, answers } = value;
+  const link = (
+    <Link className="pv-link" href={`/people/joiners/${value.onboarding_id}`}>
+      Onboarding
+    </Link>
+  );
   return (
-    <div role="region" aria-label="Documents" className="jn-staffdocs">
-      <div className="pv-cardhead">
-        <h2>Documents</h2>
-        <Link className="pv-link" href={`/people/joiners/${value.onboarding_id}`}>
-          Onboarding
-        </Link>
-      </div>
-      <div className="pv-card">
-        {value.documents.map((row) => (
-          <DocumentRow key={row.id} row={row} urlOf={joinerFileUrl} />
-        ))}
-      </div>
-    </div>
+    <>
+      {answers.length ? (
+        <div role="region" aria-label="Other details" className="jn-staffdocs">
+          <div className="pv-cardhead">
+            <h2>Other details</h2>
+            {documents.length ? null : link}
+          </div>
+          <div className="pv-card">
+            {answers.map((row) => (
+              <div key={row.id} className="pv-f">
+                <b>{row.label}</b>
+                <span className="jn-given">{row.kind === "date" ? formatDate(row.value) : row.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {documents.length ? (
+        <div role="region" aria-label="Documents" className="jn-staffdocs">
+          <div className="pv-cardhead">
+            <h2>Documents</h2>
+            {link}
+          </div>
+          <div className="pv-card">
+            {documents.map((row) => (
+              <DocumentRow key={row.id} row={row} urlOf={joinerFileUrl} />
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }
 

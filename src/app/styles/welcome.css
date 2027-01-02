@@ -1,4 +1,4 @@
-/* What a new joiner sees: how to sign in, the two forms, and that HR is checking them. Works on a phone too. */
+/* What a new joiner sees: how to sign in, the forms, and that HR is checking them. Works on a phone too. */
 .wl {
   display: flex;
   flex-direction: column;
@@ -34,6 +34,11 @@
 }
 .wl > main[data-narrow] {
   max-width: 580px;
+}
+.wl > main:has(> .wl-wait) {
+  display: grid;
+  align-content: center;
+  max-width: 920px;
 }
 .wl > footer {
   padding: 20px 24px;
@@ -465,48 +470,161 @@
   background: #dcefe3;
   color: #1d6b45;
 }
-.wl-done[data-wait] {
-  background: #fdf0c2;
-  color: #6f4a00;
+/* sent: HR is checking */
+.wl-wait {
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(11, 20, 48, 0.05), 0 30px 60px -40px rgba(11, 20, 48, 0.45);
 }
-.wl-track {
-  margin-top: 26px;
+.wl-wait > header {
+  padding: 52px 56px 48px;
+  background: radial-gradient(90% 140% at 100% 0%, #2a63d6 0%, transparent 60%), var(--blue-deep);
+  color: #fff;
 }
-.wl-track li {
+.wl-wait h1 {
+  font-size: clamp(36px, 5vw, 54px) !important;
+  color: #fff;
+}
+.wl-wait h1 + p {
+  max-width: 54ch;
+  margin-top: 14px;
+  font-size: 16.5px;
+  color: rgba(255, 255, 255, 0.82);
+}
+.wl-wait ol {
   display: grid;
-  grid-template-columns: 22px 1fr;
-  gap: 14px;
-  align-items: start;
-  padding-bottom: 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 44px;
+}
+.wl-wait li {
+  position: relative;
+  color: rgba(255, 255, 255, 0.62);
+}
+.wl-wait li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 15px;
+  left: 44px;
+  right: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.25);
+}
+.wl-wait li[data-done]::after {
+  background: #fff;
+}
+.wl-wait i {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.wl-wait i svg {
+  width: 16px;
+  height: 16px;
+}
+.wl-wait li[data-done] i {
+  border-color: #fff;
+  background: #fff;
+  color: var(--blue-deep);
+}
+.wl-wait li[aria-current] i {
+  border-color: var(--orange);
+}
+.wl-wait li[aria-current] i::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--orange);
+  animation: wl-pulse 1.8s ease-in-out infinite;
+}
+@keyframes wl-pulse {
+  50% {
+    transform: scale(0.6);
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wl-wait li[aria-current] i::before {
+    animation: none;
+  }
+}
+.wl-wait li b {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 600;
+}
+.wl-wait li:is([data-done], [aria-current]) b {
+  color: #fff;
+}
+.wl-wait li small {
+  font-size: 13.5px;
+}
+.wl-wait dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 40px;
+  padding: 36px 56px 40px;
+}
+.wl-wait dt {
+  font-size: 13.5px;
   color: var(--soft);
 }
-.wl-track li:last-child {
-  padding-bottom: 0;
+.wl-wait dd {
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
-.wl-track li > :is(svg, i) {
-  width: 22px;
-  height: 22px;
-  box-sizing: border-box;
-  border: 2px solid var(--rule);
-  border-radius: 50%;
+/* what HR wants corrected, one card each */
+.wl-fixes {
+  display: grid;
+  gap: 18px;
+  margin: 24px 0 18px;
 }
-.wl-track li[data-done] > svg {
-  padding: 3px;
-  border: 0;
+.wl-fixes .wl-card {
+  overflow: hidden;
+  padding: 0 28px 26px;
+}
+.wl-ask {
+  display: flex;
+  gap: 12px;
+  margin: 0 -28px;
+  padding: 16px 28px;
+  background: var(--orange-pale);
+  overflow-wrap: anywhere;
+}
+.wl-ask svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  margin-top: 2px;
+  color: var(--orange-deep);
+}
+.wl-ask b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.wl-fixes [data-done] .wl-ask {
   background: #dcefe3;
+}
+.wl-fixes [data-done] .wl-ask svg {
   color: #1d6b45;
 }
-.wl-track li[aria-current] > i {
-  border-color: #d9a400;
-  background: #fdf0c2;
+.wl-fixes .wl-docs {
+  margin-top: 8px;
+  border-top: 0;
 }
-.wl-track li[aria-current] {
-  font-weight: 600;
-  color: var(--ink);
-}
-.wl-track small {
-  display: block;
-  font-size: 13px;
+.wl-fixes + .wl-card .wl-agree {
+  margin-top: 0;
 }
 .wl > header small {
   font-size: 13.5px;
@@ -585,6 +703,32 @@
 }
 
 @media (max-width: 760px) {
+  .wl-wait > header {
+    padding: 32px 22px 28px;
+  }
+  .wl-wait ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    margin-top: 28px;
+  }
+  .wl-wait li {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: center;
+  }
+  .wl-wait li::after {
+    display: none;
+  }
+  .wl-wait i {
+    grid-row: span 2;
+    margin: 0;
+  }
+  .wl-wait dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 24px 22px;
+  }
   .wl > main {
     padding: 26px 16px 56px;
   }

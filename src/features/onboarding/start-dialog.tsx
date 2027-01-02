@@ -1,18 +1,45 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { TWO_COLUMNS } from "@/features/recruitment/dialogs/shared";
-import { checkAddress, loadOnboardingSetup, startJoiner, type JoinerResult, type OnboardingSetup } from "@/shared/api/onboarding";
+import { FileText, Pencil, Plus, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { NOBODY, TWO_COLUMNS } from "@/features/recruitment/dialogs/shared";
+import {
+  checkAddress,
+  loadForms,
+  loadOnboardingSetup,
+  saveForm,
+  startJoiner,
+  type FormTemplate,
+  type JoinerResult,
+  type OnboardingSetup,
+} from "@/shared/api/onboarding";
+import { ApiError } from "@/shared/api/client";
 import { isDay } from "@/shared/lib/days";
 import { addDays, today } from "@/shared/lib/format";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { errorText, useApp } from "@/shared/store/app-store";
+import { DateField } from "@/shared/ui/date-field";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
 import { Field, inputClass, TextField } from "@/shared/ui/field";
 import { LoadState } from "@/shared/ui/load-state";
+import { MenuButton } from "@/shared/ui/menu-button";
+import { FormEditor, IconButton, type FormValues } from "./form-editor";
+import { contents } from "./form-templates";
 import { dueDay, newPlan, PlanFields, planValues } from "./plan-fields";
 import { FillButton, WouldDialog } from "./practice";
+
+/** A form of this person: a template as it is, or changed for them only. */
+interface Chosen extends Pick<FormValues, "name" | "questions"> {
+  key: string;
+  /** The template it comes from. */
+  id: string | null;
+  isOwn: boolean;
+}
+/** The form that is open for a change, or a new one. */
+type Editing = Chosen | "new" | null;
+
+const asChosen = ({ id, name, questions }: FormTemplate): Chosen => ({ key: id, id, name, questions, isOwn: false });
 
 interface StartDialogProps {
   /** Somebody who accepted an offer. Without it, HR types who it is. */
@@ -21,18 +48,38 @@ interface StartDialogProps {
   onStarted: () => unknown;
 }
 
-/** The company account first: with it the new joiner signs in and fills in the two forms. */
+/** The company account first: with it the new joiner signs in and fills in the forms that HR adds here. */
 export function StartDialog({ applicationId, name, onStarted }: StartDialogProps) {
   const { value: setup, error, reload } = useLoaded(`onboarding-${applicationId ?? "new"}`, () => loadOnboardingSetup(applicationId));
+  const forms = useLoaded("onboarding-forms", loadForms);
+  const [editing, setEditing] = useState<Editing>(null);
+  const start = name ? `Start onboarding: ${name}` : "Add a new joiner";
   return (
-    <Dialog title={name ? `Start onboarding: ${name}` : "Add a new joiner"} note={setup?.candidate?.job_title}>
-      {setup ? <StartForm applicationId={applicationId} setup={setup} onStarted={onStarted} /> : <LoadState error={error} onRetry={reload} />}
+    <Dialog
+      title={editing ? `${editing === "new" ? "New form" : "Edit form"} for ${name ?? "this person"}` : start}
+      note={editing && editing !== "new" ? "The template stays as it is." : setup?.candidate?.job_title}
+      wide
+    >
+      {setup && forms.value ? (
+        <StartForm applicationId={applicationId} setup={setup} templates={forms.value} editing={editing} onEdit={setEditing} onStarted={onStarted} />
+      ) : (
+        <LoadState error={error ?? forms.error} onRetry={() => void Promise.all([reload(), forms.reload()])} />
+      )}
     </Dialog>
   );
 }
 
-function StartForm({ applicationId, setup, onStarted }: { applicationId?: string; setup: OnboardingSetup; onStarted: () => unknown }) {
-  const { data, openDialog } = useApp();
+interface StartFormProps {
+  applicationId?: string;
+  setup: OnboardingSetup;
+  templates: FormTemplate[];
+  editing: Editing;
+  onEdit: (form: Editing) => void;
+  onStarted: () => unknown;
+}
+
+function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, onStarted }: StartFormProps) {
+  const { data, openDialog, toast } = useApp();
   const { busy, error, setError, submit } = useSubmit();
   const known = setup.candidate;
   const candidate = data.candidates.find((c) => c.id === applicationId);
@@ -40,8 +87,7 @@ function StartForm({ applicationId, setup, onStarted }: { applicationId?: string
   const [plan, setPlan] = useState(() =>
     newPlan({
       joiningOn: known?.joining_on && known.joining_on >= today() ? known.joining_on : "",
-      managerId: job?.managerId ?? undefined,
-      experienced: (candidate?.experience ?? 0) >= 1,
+      managerId: job?.managerId ?? NOBODY,
     }),
   );
   const [name, setName] = useState("");
@@ -50,6 +96,11 @@ function StartForm({ applicationId, setup, onStarted }: { applicationId?: string
   const [google, setGoogle] = useState(true);
   const [address, setAddress] = useState((known?.suggested_email ?? "").split("@")[0]);
   const taken = useAddressCheck(address, applicationId);
+
+  const [templates, setTemplates] = useState(loaded);
+  /** In the order they are filled in. */
+  const [chosen, setChosen] = useState(() => loaded.filter((form) => form.is_default).map(asChosen));
+  const made = useRef(0);
 
   /** Fills in the company address, unless HR has typed one. */
   const suggest = async (fullName: string) => {
@@ -63,6 +114,7 @@ function StartForm({ applicationId, setup, onStarted }: { applicationId?: string
     if (!address.trim() || taken) return setError(taken || "Enter the company email.");
     if (plan.joiningOn && !isDay(plan.joiningOn)) return setError("Enter the joining date as dd/mm/yyyy.");
     if (!isDay(dueDay(plan)) || dueDay(plan) < today()) return setError("Choose until when the forms are needed.");
+    if (!chosen.length) return setError("Add at least one form.");
     let result: JoinerResult;
     void submit(async () => {
       result = await startJoiner({
@@ -72,6 +124,7 @@ function StartForm({ applicationId, setup, onStarted }: { applicationId?: string
         contact_email: email.trim(),
         company_name: address.trim(),
         create_google: google,
+        forms: chosen.map((form) => (form.isOwn ? { id: form.id, name: form.name, questions: form.questions } : { id: form.id! })),
         ...(known ? {} : { full_name: name.trim(), job_title: title.trim() }),
       });
       await onStarted();
@@ -92,27 +145,93 @@ function StartForm({ applicationId, setup, onStarted }: { applicationId?: string
     setPlan({ ...plan, joiningOn: plan.joiningOn || addDays(today(), 21) });
     setError("");
   };
+
+  if (editing) {
+    const isNew = editing === "new";
+    return (
+      <FormEditor
+        form={isNew ? undefined : editing}
+        tick={isNew ? { label: "Save as a template too", checked: false } : undefined}
+        saveLabel={isNew ? "Add form" : "Save changes"}
+        onCancel={() => onEdit(null)}
+        onSave={async ({ ticked, ...values }) => {
+          const others = isNew ? chosen : chosen.filter((form) => form.key !== editing.key);
+          if (others.some((form) => form.name.toLowerCase() === values.name.toLowerCase())) throw new ApiError("This person already has a form with this name.", 400);
+          if (!isNew) setChosen((now) => now.map((form) => (form.key === editing.key ? { ...form, ...values, isOwn: true } : form)));
+          else if (ticked) {
+            const saved = await saveForm(null, { ...values, is_default: false });
+            setTemplates((now) => [...now, saved]);
+            setChosen((now) => [...now, asChosen(saved)]);
+            toast(`${saved.name} saved as a template`);
+          } else setChosen((now) => [...now, { ...values, key: `new-${(made.current += 1)}`, id: null, isOwn: true }]);
+          onEdit(null);
+        }}
+      />
+    );
+  }
+
+  const firstName = (known?.full_name ?? name).trim().split(" ")[0] || "this person";
   return (
     <DialogForm submitLabel="Start onboarding" error={error} busy={busy} onSubmit={save}>
       {setup.practice ? <FillButton onClick={fill} /> : null}
-      {known ? null : (
-        <div className={TWO_COLUMNS} onBlur={() => void suggest(name)}>
-          <TextField label="Full name" value={name} onChange={setName} maxLength={200} />
-          <TextField label="Job title" value={title} onChange={setTitle} maxLength={200} />
+      <div className="jn-begin">
+        <div>
+          {known ? null : (
+            <div className={TWO_COLUMNS} onBlur={() => void suggest(name)}>
+              <TextField label="Full name" value={name} onChange={setName} maxLength={200} />
+              <TextField label="Job title" value={title} onChange={setTitle} maxLength={200} />
+            </div>
+          )}
+          <TextField label="Private email, for the sign-in details" type="email" value={email} onChange={setEmail} maxLength={254} />
+          <AddressField value={address} onChange={setAddress} domain={setup.company_domain} error={taken} />
+          <label className="jn-hand">
+            <input type="checkbox" checked={google} onChange={(event) => setGoogle(event.target.checked)} />
+            <span>
+              Create a Google account
+              {google ? null : <small>You make it in the Google Admin console yourself.</small>}
+            </span>
+          </label>
+          <hr />
+          <PlanFields plan={plan} onChange={setPlan} teams={setup.teams} departmentId={job?.departmentId} />
         </div>
-      )}
-      <TextField label="Private email, for the sign-in details" type="email" value={email} onChange={setEmail} maxLength={254} />
-      <div className="jn-google" data-on={google || undefined}>
-        <label>
-          <input type="checkbox" checked={google} onChange={(event) => setGoogle(event.target.checked)} />
-          <span>
-            <b>Create a Google account</b>
-            {google ? "They sign in with it and fill in the forms." : "You make this account in the Google Admin console yourself."}
-          </span>
-        </label>
-        <AddressField value={address} onChange={setAddress} domain={setup.company_domain} error={taken} />
+        <section aria-labelledby="forms-to-fill">
+          <h3 id="forms-to-fill">Forms to fill in</h3>
+          {chosen.length ? (
+            <ul>
+              {chosen.map((form) => (
+                <li key={form.key}>
+                  <i aria-hidden>
+                    <FileText />
+                  </i>
+                  <span>
+                    <b>{form.name}</b>
+                    <small>
+                      {contents(form)}
+                      {form.isOwn ? <em>Only for {firstName}</em> : null}
+                    </small>
+                  </span>
+                  <IconButton label={`Edit ${form.name}`} icon={Pencil} onClick={() => onEdit(form)} />
+                  <IconButton label={`Take ${form.name} out`} icon={X} onClick={() => setChosen((now) => now.filter(({ key }) => key !== form.key))} />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <MenuButton
+            label="Add a form"
+            className="jn-form-add"
+            items={[
+              ...templates
+                .filter(({ id }) => !chosen.some((form) => form.id === id))
+                .map((form) => ({ label: form.name, onClick: () => setChosen((now) => [...now, asChosen(form)]) })),
+              { label: "New form…", onClick: () => onEdit("new") },
+            ]}
+          >
+            <Plus className="size-4" />
+            Add a form
+          </MenuButton>
+          <DateField label="Needed by" value={dueDay(plan)} onChange={(dueOn) => setPlan({ ...plan, dueOn })} min={today()} />
+        </section>
       </div>
-      <PlanFields plan={plan} onChange={setPlan} teams={setup.teams} departmentId={job?.departmentId} />
     </DialogForm>
   );
 }

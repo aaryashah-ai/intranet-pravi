@@ -1,4 +1,4 @@
-import { LayoutDashboard, ListChecks, Sparkles, UserPlus, UserSearch, Users } from "lucide-react";
+import { LayoutDashboard, ListChecks, ShieldCheck, Sparkles, UserPlus, UserSearch, Users } from "lucide-react";
 import type { ComponentType } from "react";
 import { BriefcaseIcon, CalendarIcon, HomeIcon, TreeIcon } from "@/shared/ui/icons";
 import { can, isSuperAdmin, seesBalances, usesPeople, usesRecruitment } from "./access";
@@ -84,6 +84,7 @@ function recruitmentItems(): NavItem[] {
 /* ---------- people ---------- */
 const peopleItems = (me: Me): NavItem[] => [
   ...(can(me, "people.manage") ? [{ label: "People", href: "/people", icon: Users }] : []),
+  ...(isSuperAdmin(me) ? [{ label: "Roles", href: "/people/roles", icon: ShieldCheck }] : []),
   ...(can(me, "onboarding.manage") ? [{ label: "New joiners", href: "/people/joiners", icon: UserPlus }] : []),
   ...(can(me, "departments.manage") ? [{ label: "Teams", href: "/people/teams", icon: TreeIcon }] : []),
 ];
@@ -96,7 +97,6 @@ export function settingsPages(pathname: string, me: Me): { label: string; href: 
     return [...(isJob ? [{ label: "Feedback forms of this job", href: `/recruitment/jobs/${jobId}/settings` }] : []), ...recruitmentSettings(me)];
   }
   if (area === "leave" && runsLeave(me)) return [{ label: "Leave settings", href: CONFIG }];
-  if (area === "people" && isSuperAdmin(me)) return [{ label: "Role settings", href: "/people/roles" }];
   return [];
 }
 

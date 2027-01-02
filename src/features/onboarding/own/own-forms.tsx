@@ -1,8 +1,7 @@
 "use client";
 
-import { Check, CircleAlert, Clock, FileText, Lock } from "lucide-react";
+import { Check, CircleAlert, Clock, FileText, Lock, MessageSquareText } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import type { FormSection } from "@/shared/api/onboarding";
 import { removeFile, saveAnswer, submitForms, uploadFile, type OwnAnswer as Answer, type OwnForms as Forms } from "@/shared/api/my-onboarding";
 import { addDays, formatDate, today } from "@/shared/lib/format";
 import { errorText } from "@/shared/store/app-store";
@@ -10,10 +9,6 @@ import { FillButton } from "../practice";
 import { fillSample, wantsSample } from "./samples";
 import { shrink } from "./shrink";
 
-const SECTIONS: { id: FormSection; name: string }[] = [
-  { id: "details", name: "Personal details" },
-  { id: "documents", name: "Documents" },
-];
 export const ACCEPT = ".pdf,.jpg,.jpeg,.png";
 export const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -21,7 +16,7 @@ const isDone = (row: Answer) => !!(row.value || row.files.length || row.later_on
 const needed = (row: Answer) => (row.kind === "file" ? "Add this document." : row.kind === "choice" ? "Choose one." : "Fill this in.");
 export const fileSize = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
-/** Both forms of a new joiner, one after the other. Every answer is saved at once, so they can stop and go on later. */
+/** The forms of a new joiner, one after the other. Every answer is saved at once, so they can stop and go on later. */
 export function OwnFormsWizard({ form, onSent }: { form: Forms; onSent: () => void }) {
   const [answers, setAnswers] = useState(form.answers);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -43,8 +38,8 @@ export function OwnFormsWizard({ form, onSent }: { form: Forms; onSent: () => vo
   const failures = useRef<Record<string, string>>({});
 
   const again = form.status === "sent_back";
-  const sections = SECTIONS.filter((s) => answers.some((a) => a.section === s.id));
-  const steps = [...sections.map((s) => s.name), "Check and send"];
+  const names = [...new Set(answers.map((a) => a.form))];
+  const steps = [...names, "Check and send"];
   const showErrors = (all: Record<string, string>) => {
     failures.current = all;
     setErrors(all);
@@ -107,7 +102,7 @@ export function OwnFormsWizard({ form, onSent }: { form: Forms; onSent: () => vo
     setFilling(false);
   };
   /** The questions on the screen now. */
-  const here = again ? answers.filter((a) => a.can_change) : answers.filter((a) => a.section === sections[step]?.id);
+  const here = again ? answers.filter((a) => a.can_change) : answers.filter((a) => a.form === names[step]);
   const fillButton = form.practice && (filling || here.some(wantsSample)) ? <FillButton busy={filling} onClick={() => void fill(here)} /> : null;
 
   const go = (to: number) => {
@@ -117,7 +112,7 @@ export function OwnFormsWizard({ form, onSent }: { form: Forms; onSent: () => vo
     top.current?.scrollIntoView({ block: "start" });
   };
   const next = async () => {
-    if (await check(answers.filter((a) => a.section === sections[step].id))) go(step + 1);
+    if (await check(answers.filter((a) => a.form === names[step]))) go(step + 1);
   };
   const send = async () => {
     if (sending) return;
@@ -153,11 +148,24 @@ export function OwnFormsWizard({ form, onSent }: { form: Forms; onSent: () => vo
   if (again) {
     return (
       <div ref={top}>
-        <h1>Please correct {here.length === 1 ? "this" : "these"}</h1>
-        <p className="lead">Everything else is fine.</p>
-        <section className="wl-card wl-gap">
-          {fillButton}
-          <Questions key={filled} rows={here} props={props} />
+        <h1>{here.length === 1 ? "One thing to correct" : `${here.length} things to correct`}</h1>
+        <p className="lead">HR asked for {here.length === 1 ? "this change" : "these changes"}. Everything else is fine.</p>
+        {fillButton ? <div className="wl-gap">{fillButton}</div> : null}
+        <ul className="wl-fixes">
+          {here.map((row) => (
+            <li key={row.id} className="wl-card" data-done={row.is_corrected || undefined}>
+              <p className="wl-ask">
+                {row.is_corrected ? <Check aria-hidden strokeWidth={2.6} /> : <MessageSquareText aria-hidden />}
+                <span>
+                  <b>{row.is_corrected ? "Corrected" : `${form.hr_name} asks`}</b>
+                  {row.reason}
+                </span>
+              </p>
+              <Questions key={filled} rows={[row]} props={props} />
+            </li>
+          ))}
+        </ul>
+        <section className="wl-card">
           {agree}
           {alert}
           <div className="wl-foot">
@@ -173,13 +181,13 @@ export function OwnFormsWizard({ form, onSent }: { form: Forms; onSent: () => vo
     );
   }
 
-  const last = step === sections.length;
-  const complete = (n: number) => n < sections.length && answers.filter((a) => a.section === sections[n].id).every((a) => !a.is_required || isDone(a));
+  const last = step === names.length;
+  const complete = (n: number) => n < names.length && answers.filter((a) => a.form === names[n]).every((a) => !a.is_required || isDone(a));
   return (
     <div ref={top}>
       <h1>Welcome, {form.full_name.split(" ")[0]}</h1>
       <p className="lead">
-        You join us {form.joining_on ? `on ${formatDate(form.joining_on)} ` : ""}as {form.job_title}. Please send both forms by {formatDate(form.due_on)}.
+        You join us {form.joining_on ? `on ${formatDate(form.joining_on)} ` : ""}as {form.job_title}. Please send {names.length === 1 ? "the form" : "the forms"} by {formatDate(form.due_on)}.
       </p>
       <div className="wl-layout">
         <ol className="wl-steps">
@@ -199,14 +207,14 @@ export function OwnFormsWizard({ form, onSent }: { form: Forms; onSent: () => vo
           </div>
           {last ? (
             <>
-              {sections.map((section, n) => (
-                <Summary key={section.id} name={section.name} rows={answers.filter((a) => a.section === section.id)} onChange={() => go(n)} />
+              {names.map((name, n) => (
+                <Summary key={name} name={name} rows={answers.filter((a) => a.form === name)} onChange={() => go(n)} />
               ))}
               {agree}
             </>
           ) : (
             <>
-              {sections[step].id === "documents" ? (
+              {here.some((a) => a.kind === "file") ? (
                 <p className="wl-note">
                   <Lock aria-hidden /> PDF, JPG or PNG up to 5 MB. Encrypted. Only HR and super admins can open them.
                 </p>
@@ -359,7 +367,6 @@ function Question({ row, error, change }: QuestionProps) {
         </>
       )}
       {row.help ? <small>{row.help}</small> : null}
-      {row.reason && !row.is_corrected ? <p className="wl-err">HR: {row.reason}</p> : null}
       {error ? (
         <p className="wl-err" id={`${id}-e`}>
           {error}
@@ -484,7 +491,6 @@ function DocumentRow({ row, error, change, setError }: QuestionProps) {
           />
         </label>
       ) : null}
-      {reason ? <p className="wl-err">HR: {reason}</p> : null}
       {error ? (
         <p className="wl-err" role="alert">
           {error}

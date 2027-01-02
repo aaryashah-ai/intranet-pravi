@@ -1,6 +1,6 @@
 /** Documents from the onboarding of people who work here already. */
 import { api } from "./client";
-import type { AnswerState, JoinerFile } from "./onboarding";
+import type { AnswerState, JoinerFile, QuestionKind } from "./onboarding";
 
 const BASE = "/api/v1/my-documents";
 
@@ -19,6 +19,14 @@ export interface StaffDocument {
   can_change: boolean;
 }
 
+/** What a form asked for that has no field of its own in the employee record. */
+export interface GivenAnswer {
+  id: string;
+  label: string;
+  kind: QuestionKind;
+  value: string;
+}
+
 export const loadMyDocuments = () => api.get<StaffDocument[]>(`${BASE}/`);
 export const uploadDocument = (id: string, file: File) => {
   const form = new FormData();
@@ -29,4 +37,4 @@ export const removeDocument = (id: string, fileId: string) => api.delete<StaffDo
 export const myDocumentUrl = (fileId: string) => `${BASE}/files/${fileId}/`;
 /** For HR. onboarding_id is empty for people who started before there was an onboarding. */
 export const loadEmployeeDocuments = (employeeId: string) =>
-  api.get<{ onboarding_id: string | null; documents: StaffDocument[] }>(`/api/v1/onboarding/employees/${employeeId}/`);
+  api.get<{ onboarding_id: string | null; documents: StaffDocument[]; answers: GivenAnswer[] }>(`/api/v1/onboarding/employees/${employeeId}/`);
