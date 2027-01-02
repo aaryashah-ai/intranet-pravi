@@ -1089,3 +1089,87 @@
     margin-left: 0;
   }
 }
+
+/* who hears about missing feedback, from the first to the last, joined by a line */
+.fb li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto 34px;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 12px 20px;
+}
+.fb li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: calc(50% + 22px);
+  bottom: calc(-50% + 22px);
+  left: 37px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--rule);
+}
+.fb i {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--tile);
+  color: var(--ink-of-tile);
+}
+.fb i svg {
+  width: 18px;
+  height: 18px;
+}
+.fb li[data-kind="interviewer"] { --tile: #dfe8fd; --ink-of-tile: #1d4bb5; }
+.fb li[data-kind="manager"] { --tile: #fde6d2; --ink-of-tile: #a9500b; }
+.fb li[data-kind="hr"] { --tile: #dcf3e5; --ink-of-tile: #23704a; }
+.fb li[data-kind="admin"] { --tile: #eadffb; --ink-of-tile: #5a2ea6; }
+.fb li[data-off] { --tile: #eeeef0; --ink-of-tile: #9a9ca3; }
+.fb label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.fb small {
+  display: block;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--soft);
+}
+.fb li[data-off] label {
+  color: var(--soft);
+}
+.fb-when {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--soft);
+}
+/* the unit stands inside the box */
+.fb-hours {
+  position: relative;
+  display: block;
+}
+.fb-hours input {
+  padding-right: 50px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.fb-hours input::-webkit-inner-spin-button {
+  display: none;
+}
+.fb-hours > span {
+  position: absolute;
+  top: 50%;
+  right: 11px;
+  transform: translateY(-50%);
+  font-size: 12.5px;
+  pointer-events: none;
+}

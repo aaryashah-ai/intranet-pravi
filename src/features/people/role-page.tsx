@@ -73,7 +73,7 @@ function RoleForm({ role, choices, catalog }: { role?: RoleChoice; choices: Role
   /** Only HR logs calls, so no other role can have it. */
   const hidden: Permission[] = role?.value === "hr" ? [] : ["calls.create"];
   const names = (keys: Permission[]) =>
-    catalog.filter((p) => keys.includes(p.key)).map((p) => `${{ read: "see", create: "add", update: "change", delete: "remove" }[p.action]} ${p.area_name.toLowerCase()}`).join(", ");
+    catalog.filter((p) => keys.includes(p.key)).map((p) => `${p.area_name}: ${{ read: "see", create: "add", update: "change", delete: "remove" }[p.action]}`).join(", ");
   /** Seeing everything, apart from what is private: that is ticked by hand. */
   const viewOnly = () => {
     const keys = catalog

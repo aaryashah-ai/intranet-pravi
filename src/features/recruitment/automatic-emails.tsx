@@ -10,7 +10,7 @@ import { loadAutomaticEmails, saveAutomaticEmail, type AutomaticEmail } from "@/
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
 
-export const READERS: Record<AutomaticEmail["reader"], string> = { candidate: "Candidate", interviewer: "Interviewer", hr: "HR", admin: "Super Admin and Admins", joiner: "New Joiner" };
+export const READERS: Record<AutomaticEmail["reader"], string> = { candidate: "Candidate", interviewer: "Interviewer", manager: "Hiring Manager", hr: "HR", admin: "Super Admin and Admins", joiner: "New Joiner" };
 
 /** The emails that go out by themselves, one row each. */
 export function AutomaticEmails() {
