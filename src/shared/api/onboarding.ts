@@ -5,9 +5,6 @@ const BASE = "/api/v1/onboarding";
 
 export type JoinerStatus = "creating" | "needs_help" | "sent" | "to_verify" | "sent_back" | "done" | "stopped";
 export type QuestionKind = "text" | "long_text" | "phone" | "date" | "choice" | "file";
-/** The two forms of a new joiner. */
-export type FormSection = "details" | "documents";
-export type Audience = "everyone" | "experienced" | "freshers";
 
 /** What happened, or would happen in production. Only practice mode sends these. */
 export interface Would {
@@ -47,7 +44,8 @@ export interface JoinerFile {
 export type AnswerState = "open" | "ok" | "again";
 export interface JoinerAnswer {
   id: string;
-  section: FormSection;
+  /** Name of the form that asks this. */
+  form: string;
   fills: string | null;
   label: string;
   kind: QuestionKind;
@@ -72,7 +70,6 @@ export interface Joiner {
   team_name: string | null;
   manager_id: string | null;
   manager_name: string | null;
-  is_experienced: boolean;
   due_on: string;
   hr_name: string;
   company_email: string;
@@ -117,23 +114,33 @@ export interface OnboardingPlan {
   role: AccountRole;
   team_id: string | null;
   manager_id: string | null;
-  is_experienced: boolean;
   due_on: string | null;
 }
 
 export interface Question {
   id: string | null;
+  /** The field of the employee record that the answer goes into. */
   fills: string | null;
-  section: FormSection;
   label: string;
   help: string;
   kind: QuestionKind;
   choices: string[];
   is_required: boolean;
-  audience: Audience;
   may_come_later: boolean;
   max_files: number;
 }
+
+/** A form that HR can send to a new joiner. */
+export interface FormTemplate {
+  id: string;
+  name: string;
+  /** Already chosen when onboarding starts. */
+  is_default: boolean;
+  questions: Question[];
+}
+
+/** A template as it is, or with a name and questions of its own for one person. Without an id it was made for that person. */
+export type ChosenForm = { id: string } | { id: string | null; name: string; questions: Question[] };
 
 export const loadJoiners = () => api.get<{ practice: boolean; can_start: boolean; items: JoinerRow[]; to_start: ToStart[] }>(`${BASE}/`);
 export const loadOnboardingSetup = (applicationId?: string) =>
@@ -149,6 +156,8 @@ export const startJoiner = (
     /** The part before the @. */
     company_name: string;
     create_google: boolean;
+    /** The forms they fill in, in this order. */
+    forms: ChosenForm[];
   },
 ) => api.post<JoinerResult>(`${BASE}/`, values);
 export const changeJoiner = (
@@ -170,5 +179,8 @@ export const tryAccountAgain = (id: string, values: { google_by_hand: boolean; c
   api.post<JoinerResult>(`${BASE}/${id}/try-again/`, values);
 export const stopJoiner = (id: string) => api.post<JoinerResult>(`${BASE}/${id}/stop/`);
 export const joinerFileUrl = (fileId: string) => `${BASE}/files/${fileId}/`;
-export const loadQuestions = () => api.get<Question[]>(`${BASE}/form/`);
-export const saveQuestions = (questions: Omit<Question, "fills">[]) => api.put<Question[]>(`${BASE}/form/`, { questions });
+export const loadForms = () => api.get<FormTemplate[]>(`${BASE}/forms/`);
+/** Without an id it becomes a new template. */
+export const saveForm = (id: string | null, values: Omit<FormTemplate, "id">) =>
+  id ? api.put<FormTemplate>(`${BASE}/forms/${id}/`, values) : api.post<FormTemplate>(`${BASE}/forms/`, values);
+export const removeForm = (id: string) => api.delete<void>(`${BASE}/forms/${id}/`);

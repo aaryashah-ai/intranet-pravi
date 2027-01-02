@@ -16,7 +16,6 @@ import {
   stopJoiner,
   tryAccountAgain,
   verifyJoiner,
-  type FormSection,
   type Joiner,
   type JoinerAnswer,
   type JoinerFile,
@@ -42,16 +41,11 @@ import { PracticeLabel, WouldDialog } from "./practice";
 import { AddressField, useAddressCheck } from "./start-dialog";
 import { JoinerBadge, problemText } from "./status";
 
-const SECTIONS: { id: FormSection; name: string }[] = [
-  { id: "details", name: "Personal details" },
-  { id: "documents", name: "Documents" },
-];
-
 const given = (row: JoinerAnswer) => !!(row.value || row.files.length || row.later_on);
 /** What HR has to look at. Empty optional questions need no answer from HR either. */
 const matters = (row: JoinerAnswer) => row.is_required || given(row);
 
-/** One new joiner: HR checks the two forms here and then opens the intranet for them. */
+/** One new joiner: HR checks the forms here and then opens the intranet for them. */
 export function JoinerPage({ id }: { id: string }) {
   const { openDialog, toast } = useApp();
   const { value: loaded, error, reload } = useLoaded(`joiner-${id}`, () => loadJoiner(id));
@@ -156,15 +150,15 @@ export function JoinerPage({ id }: { id: string }) {
 
       <div className="jn-cols">
         <section className="jn-answers pv-panel" aria-label="Answers">
-          {SECTIONS.map((section) => {
-            const mine = joiner.answers.filter((row) => row.section === section.id);
+          {[...new Set(joiner.answers.map((row) => row.form))].map((form) => {
+            const mine = joiner.answers.filter((row) => row.form === form);
             const open = mine.filter((row) => matters(row) && row.state === "open");
-            return mine.length ? (
-              <div key={section.id}>
+            return (
+              <div key={form}>
                 <div className="jn-sec">
-                  <h2>{section.name}</h2>
+                  <h2>{form}</h2>
                   {canCheck && open.length ? (
-                    <Button busy={busy === section.id} onClick={() => void act(section.id, () => checkAnswers(id, open.map((row) => row.id), "ok"))}>
+                    <Button busy={busy === form} onClick={() => void act(form, () => checkAnswers(id, open.map((row) => row.id), "ok"))}>
                       All OK
                     </Button>
                   ) : null}
@@ -182,7 +176,7 @@ export function JoinerPage({ id }: { id: string }) {
                   />
                 ))}
               </div>
-            ) : null;
+            );
           })}
         </section>
 
@@ -199,7 +193,7 @@ export function JoinerPage({ id }: { id: string }) {
                   </li>
                 ))}
               </ul>
-              <Button variant="primary" busy={busy === "back"} onClick={() => void act("back", () => sendBack(id), `Sent back to ${joiner.full_name}`, "Sent back")}>
+              <Button variant="primary" busy={busy === "back"} onClick={() => void act("back", () => sendBack(id), "", `${joiner.full_name} can correct it now`)}>
                 Send back
               </Button>
             </section>
