@@ -51,17 +51,17 @@ export function TeamPage({ id }: { id: string }) {
       {!value ? (
         <LoadState error={error} onRetry={reload} />
       ) : !team || !department || !value.tree ? (
-        <EmptyState title="This team does not exist" note="Choose another one under Teams." />
+        <EmptyState title="This Team Does Not Exist" note="Choose another one under Teams." />
       ) : (
         <>
           <PageHeader title={team.name} note={[department.name, parent && `Part of ${parent.name}`, count, !team.is_active && "Closed"].filter(Boolean).join(" · ")}>
-            {can(me, "people.create") && team.selectable ? <Button onClick={addPerson}>Add a person</Button> : null}
+            {can(me, "people.create") && team.selectable ? <Button onClick={addPerson}>Add a Person</Button> : null}
             {canAny(me, "departments.update", "departments.delete") ? <Button onClick={editTeam}>Edit</Button> : null}
           </PageHeader>
           <TeamTree people={value.tree.people} hasManager={value.tree.has_manager} onChooseManager={editTeam} />
           {inside.length ? (
             <section className="mt-9">
-              <h2>Teams inside this one</h2>
+              <h2>Teams Inside This One</h2>
               <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-[14.5px]">
                 {inside.map((t) => (
                   <li key={t.id}>

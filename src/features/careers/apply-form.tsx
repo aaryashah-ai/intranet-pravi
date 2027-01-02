@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
+import { Req } from "@/shared/ui/field";
 import { ApiError } from "@/shared/api/client";
 import type { Consent } from "@/shared/api/careers";
 import { Turnstile } from "./turnstile";
@@ -78,46 +79,46 @@ export function ApplyForm({ slug, jobTitle, consent, siteKey, trackingCode }: Ap
   if (sent) {
     return (
       <section className="form" role="status">
-        <h2>Thank you</h2>
+        <h2>Thank You</h2>
         <p>We have your application for {jobTitle}. Our team will write to you by email.</p>
       </section>
     );
   }
   return (
     <form className="form" onSubmit={(event) => void submit(event)}>
-      <h2>Apply for this role</h2>
+      <h2>Apply for This Role</h2>
       <div className="fields">
-        <Field label="Full name">
+        <Field label="Full name" required>
           <input name="full_name" required maxLength={200} autoComplete="name" />
         </Field>
-        <Field label="Email">
+        <Field label="Email" required>
           <input name="email" type="email" required maxLength={254} autoComplete="email" />
         </Field>
-        <Field label="Phone">
+        <Field label="Phone" required>
           <input name="phone" type="tel" required maxLength={40} autoComplete="tel" />
         </Field>
-        <Field label="Current city">
+        <Field label="Current city" required>
           <input name="city" required maxLength={100} autoComplete="address-level2" />
         </Field>
-        <Field label="Years of experience">
+        <Field label="Years of experience" required>
           <input name="experience_years" type="number" required min={0} max={60} step={0.5} />
         </Field>
-        <Field label="Notice period (days)">
+        <Field label="Notice period (days)" required>
           <input name="notice_period_days" type="number" required min={0} max={365} />
         </Field>
-        <Field label="Class 10 result">
+        <Field label="Class 10 result" required>
           <input name="class_10" required maxLength={100} placeholder="88%" />
         </Field>
-        <Field label="Class 12 result">
+        <Field label="Class 12 result" required>
           <input name="class_12" required maxLength={100} placeholder="85%" />
         </Field>
-        <Field label="Degree">
+        <Field label="Degree" required>
           <input name="degree" required maxLength={200} placeholder="B.Com, Mumbai University" />
         </Field>
-        <Field label="Masters (optional)">
+        <Field label="Masters">
           <input name="masters" maxLength={200} />
         </Field>
-        <Field label="Resume (PDF or Word, up to 5 MB)" wide>
+        <Field label="Resume (PDF or Word, up to 5 MB)" required wide>
           <input name="resume" type="file" required accept=".pdf,.doc,.docx" />
         </Field>
       </div>
@@ -132,16 +133,19 @@ export function ApplyForm({ slug, jobTitle, consent, siteKey, trackingCode }: Ap
         </p>
       ) : null}
       <button type="submit" className="apply" disabled={busy}>
-        {busy ? "Sending…" : "Send application"}
+        {busy ? "Sending…" : "Send Application"}
       </button>
     </form>
   );
 }
 
-function Field({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
+function Field({ label, wide = false, required, children }: { label: string; wide?: boolean; required?: boolean; children: ReactNode }) {
   return (
     <label data-wide={wide ? "" : undefined}>
-      <span>{label}</span>
+      <span>
+        {label}
+        {required ? <Req /> : null}
+      </span>
       {children}
     </label>
   );

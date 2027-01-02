@@ -41,7 +41,7 @@ export function PeoplePage() {
         {can(me, "people.create") ? (
           <Button variant="primary" onClick={() => router.push("/people/new")}>
             <Plus className="size-4" />
-            Add a person
+            Add a Person
           </Button>
         ) : null}
       </PageHeader>
@@ -62,7 +62,7 @@ function PeopleTable({ people, query }: { people: Person[]; query: string }) {
 
   /** Highest first. */
   const groups = [
-    { name: "Super admins", people: people.filter((p) => p.account.role === "super_admin") },
+    { name: "Super Admins", people: people.filter((p) => p.account.role === "super_admin") },
     { name: "Admins", people: people.filter((p) => p.account.role === "admin") },
     { name: "HR", people: people.filter((p) => p.account.role === "hr") },
     ...created.map(({ id, name }) => ({ name, people: people.filter((p) => p.account.custom_role_id === id) })),
@@ -89,7 +89,7 @@ function PeopleTable({ people, query }: { people: Person[]; query: string }) {
         <thead>
           <tr>
             <th scope="col">Name</th>
-            <th scope="col" className="c-title">Job title</th>
+            <th scope="col" className="c-title">Job Title</th>
             <th scope="col" className="c-team">Team</th>
           </tr>
         </thead>

@@ -29,7 +29,7 @@ export function InterviewEmails({ candidate, round }: { candidate: Candidate; ro
   return (
     <details open={failed > 0}>
       <summary className="cursor-pointer">
-        {failed ? <span className="text-(--st-danger)">{failed} not delivered</span> : waiting ? `${waiting} on the way` : `${round.emails.length} sent`}
+        {failed ? <span className="text-(--st-danger)">{failed} not delivered</span> : waiting ? `${waiting} on the Way` : `${round.emails.length} Sent`}
       </summary>
       <ul className="mt-1.5 flex flex-col gap-1 text-[13px]">
         {round.emails.map((email) => (
@@ -37,7 +37,7 @@ export function InterviewEmails({ candidate, round }: { candidate: Candidate; ro
             {email.recipient}, {KINDS[email.kind]}: {stateOf(email)}
             {email.can_resend && can(me, "interviews.update") ? (
               <Button variant="ghost" className="ml-1 h-7 px-2 text-[13px]" onClick={() => again(email)}>
-                Send again
+                Send Again
               </Button>
             ) : null}
           </li>

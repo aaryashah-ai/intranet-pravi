@@ -27,7 +27,7 @@ export function AutomaticEmails() {
     );
   return (
     <Panel
-      title="Automatic emails"
+      title="Automatic Emails"
       description="Sent by themselves, about interviews, pending feedback and onboarding."
     >
       {emails.map((email) => (
@@ -46,7 +46,7 @@ export function AutomaticEmails() {
               {can(me, "email_templates.update") ? "Edit" : "View"}
             </Link>
             {/* new joiners cannot sign in without this one */}
-            {email.key === "onboarding_form" || !can(me, "email_templates.update") ? null : <Button onClick={() => toggle(email)}>{email.is_active ? "Switch off" : "Switch on"}</Button>}
+            {email.key === "onboarding_form" || !can(me, "email_templates.update") ? null : <Button onClick={() => toggle(email)}>{email.is_active ? "Switch Off" : "Switch On"}</Button>}
           </div>
         </div>
       ))}

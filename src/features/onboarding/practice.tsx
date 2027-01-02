@@ -22,7 +22,7 @@ export function FillButton({ busy, onClick }: { busy?: boolean; onClick: () => v
   return (
     <button type="button" className="jn-fill" disabled={busy} onClick={onClick}>
       <FlaskConical aria-hidden />
-      {busy ? "Filling…" : "Fill test details"}
+      {busy ? "Filling…" : "Fill Test Details"}
     </button>
   );
 }
@@ -78,7 +78,7 @@ export function WouldDialog({ title, would, joinerId }: WouldDialogProps) {
         <Button onClick={() => openDialog(null)}>Close</Button>
         {joinerId ? (
           <Button variant="primary" busy={busy} onClick={open}>
-            See it as the new joiner
+            See It as the New Joiner
           </Button>
         ) : null}
       </div>

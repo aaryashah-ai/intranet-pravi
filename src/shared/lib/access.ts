@@ -55,7 +55,7 @@ export const ROLE_NAMES: Record<AccountRole, string> = {
   employee: "Employee",
   hr: "HR",
   admin: "Admin",
-  super_admin: "Super admin",
+  super_admin: "Super Admin",
 };
 
 /** One line on what each role is for. */

@@ -86,7 +86,7 @@ export function PayField({ name, placeholder, value, onChange }: PayFieldProps) 
           aria-label={value.split ? `Enter ${name.toLowerCase()} pay as one amount` : `Split ${name.toLowerCase()} pay into fixed and variable`}
           onClick={toggle}
         >
-          {value.split ? "Use one amount" : "Split into fixed + variable"}
+          {value.split ? "Use One Amount" : "Split Into Fixed + Variable"}
         </button>
         {value.split && total !== null ? <span>Total ₹{withCommas(total)}</span> : null}
       </div>

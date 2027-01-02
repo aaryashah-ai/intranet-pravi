@@ -35,10 +35,10 @@ export function RolePage({ id }: { id?: string }) {
       {!value || !choices ? (
         <LoadState error={error} onRetry={reload} />
       ) : id && !role ? (
-        <EmptyState title="This role does not exist" note="Choose another one under Settings." />
+        <EmptyState title="This Role Does Not Exist" note="Choose another one under Settings." />
       ) : (
         <>
-          <h1>{role?.name ?? "Create a role"}</h1>
+          <h1>{role?.name ?? "Create a Role"}</h1>
           <p className="mt-1 mb-5 text-[14px] text-(--soft)">
             {!role
               ? "Give it a name and choose what people with it can do."
@@ -94,9 +94,9 @@ function RoleForm({ role, choices, catalog }: { role?: RoleChoice; choices: Role
     if (!people || !(added.length || removed.length)) return save();
     openDialog(
       <ConfirmDialog
-        title={`Change access for ${plural(people, "person", "people")}?`}
+        title={`Change Access for ${plural(people, "person", "people")}?`}
         note={[added.length && `They get: ${names(added)}.`, removed.length && `They lose: ${names(removed)}.`].filter(Boolean).join(" ")}
-        confirmLabel="Change access"
+        confirmLabel="Change Access"
         onConfirm={save}
       />,
     );
@@ -115,6 +115,7 @@ function RoleForm({ role, choices, catalog }: { role?: RoleChoice; choices: Role
       <section>
         <h3>Role</h3>
         <TextField
+          required
           label="Name"
           maxLength={60}
           value={name}
@@ -124,7 +125,7 @@ function RoleForm({ role, choices, catalog }: { role?: RoleChoice; choices: Role
             setNameError("");
           }}
         />
-        <TextField label="What it is for (optional)" maxLength={200} value={note} onChange={setNote} />
+        <TextField label="What it is for" maxLength={200} value={note} onChange={setNote} />
         {role ? null : (
           <SelectField
             label="Start from"
@@ -141,13 +142,13 @@ function RoleForm({ role, choices, catalog }: { role?: RoleChoice; choices: Role
       <section aria-label="Access">
         <h3>
           Access
-          <Button onClick={viewOnly}>View only</Button>
+          <Button onClick={viewOnly}>View Only</Button>
         </h3>
         <AccessGrid catalog={catalog} chosen={powers} hidden={hidden} onChange={setPowers} />
       </section>
       {role && !builtIn ? (
         <section>
-          <h3>Delete this role</h3>
+          <h3>Delete This Role</h3>
           {people ? (
             <p>Give the people with this role another one first.</p>
           ) : (
@@ -157,9 +158,9 @@ function RoleForm({ role, choices, catalog }: { role?: RoleChoice; choices: Role
                 onClick={() =>
                   openDialog(
                     <ConfirmDialog
-                      title={`Delete the ${role.name} role?`}
+                      title={`Delete the ${role.name} Role?`}
                       note="Nobody has it. This cannot be undone."
-                      confirmLabel="Delete role"
+                      confirmLabel="Delete Role"
                       onConfirm={() =>
                         submit(async () => {
                           await deleteRole(role.value);
@@ -170,7 +171,7 @@ function RoleForm({ role, choices, catalog }: { role?: RoleChoice; choices: Role
                   )
                 }
               >
-                Delete role
+                Delete Role
               </Button>
             </div>
           )}
@@ -183,7 +184,7 @@ function RoleForm({ role, choices, catalog }: { role?: RoleChoice; choices: Role
         <div>
           <Button onClick={() => router.push("/people/roles")}>Cancel</Button>
           <Button type="submit" variant="primary" busy={busy}>
-            {role ? "Save role" : "Create role"}
+            {role ? "Save Role" : "Create Role"}
           </Button>
         </div>
       </div>

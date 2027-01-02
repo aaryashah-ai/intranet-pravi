@@ -40,7 +40,7 @@ function Links({ items }: { items: ListItem[] }) {
 
 const GROUPS: { label: string; color: string; kinds: readonly string[] }[] = [
   ...CATEGORIES,
-  { label: "Leave requests", color: "#5b6785", kinds: ["leave"] },
+  { label: "Leave Requests", color: "#5b6785", kinds: ["leave"] },
 ];
 const sum = (items: ListItem[]) => items.reduce((total, { count = 1 }) => total + count, 0);
 
@@ -85,7 +85,7 @@ function PlainList({ card: { title, items } }: { card: ListCard }) {
       <Links items={all ? items : items.slice(0, FEW)} />
       {!all && items.length > FEW ? (
         <button type="button" className="more" onClick={() => setAll(true)}>
-          Show all {items.length}
+          Show All {items.length}
         </button>
       ) : null}
     </section>

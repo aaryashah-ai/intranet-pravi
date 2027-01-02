@@ -11,7 +11,7 @@ import { TeamTree } from "./team-tree";
 export function OwnTeams() {
   const { value: teams, error, reload } = useLoaded("own", loadOwnTeams);
   if (!teams) return <LoadState error={error} onRetry={reload} />;
-  if (!teams.length) return <EmptyState title="You are not in a team yet" note="Ask HR to add you to one." />;
+  if (!teams.length) return <EmptyState title="You Are Not in a Team Yet" note="Ask HR to add you to one." />;
   return teams.map((team) => (
     <section key={team.team_id} className="mb-9">
       <h2>{team.team_name}</h2>

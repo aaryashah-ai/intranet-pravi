@@ -76,7 +76,7 @@ export function TaskView({ card }: { card: TaskCard }) {
       ) : null}
       <footer>
         <Button disabled={busy !== null} onClick={() => void during("cancel", () => cancel(card))}>
-          {ready?.danger ? "Keep it" : "Cancel"}
+          {ready?.danger ? "Keep It" : "Cancel"}
         </Button>
         {ready ? (
           <Button variant={ready.danger ? "destructive" : "primary"} busy={busy === "confirm"} disabled={busy !== null} onClick={() => void during("confirm", () => confirm(card))}>
@@ -154,7 +154,7 @@ function QuestionView({ cardId, draft, question, busy, onAnswer }: QuestionProps
       ) : null}
       {(kind === "date" || kind === "time") && !own ? (
         <button type="button" className="more" onClick={() => setOwn(true)}>
-          {kind === "date" ? "Choose another day" : "Choose another time"}
+          {kind === "date" ? "Choose Another Day" : "Choose Another Time"}
         </button>
       ) : null}
       {kind === "date" && own ? (

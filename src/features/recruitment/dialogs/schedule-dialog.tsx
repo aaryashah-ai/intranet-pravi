@@ -78,17 +78,18 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
   };
 
   return (
-    <Dialog title={moving ? `Edit interview, round ${number}` : `Schedule round ${number}`} note={candidate.name} notePerson>
-      <DialogForm submitLabel={moving ? "Save changes" : "Schedule interview"} error={error} busy={busy} onSubmit={save}>
+    <Dialog title={moving ? `Edit Interview, Round ${number}` : `Schedule Round ${number}`} note={candidate.name} notePerson>
+      <DialogForm submitLabel={moving ? "Save Changes" : "Schedule Interview"} error={error} busy={busy} onSubmit={save}>
         <div className={TWO_COLUMNS}>
           <PersonField
             label="Interviewer"
+            required
             value={firstId}
             people={interviewers.filter((id) => id !== secondId)}
             onChange={setFirstId}
           />
           <PersonField
-            label="Second interviewer (optional)"
+            label="Second interviewer"
             value={secondId}
             nobody="Nobody"
             people={interviewers.filter((id) => id !== firstId)}
@@ -96,9 +97,9 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
           />
         </div>
         <div className={TWO_COLUMNS}>
-          <TextField label="Date" type="date" min={today()} value={date} onChange={setDate} />
-          <TextField label="Time (IST)" type="time" value={time} onChange={setTime} />
-          <SelectField label="Length" value={minutes} options={DURATIONS} onChange={setMinutes} />
+          <TextField label="Date" required type="date" min={today()} value={date} onChange={setDate} />
+          <TextField label="Time (IST)" required type="time" value={time} onChange={setTime} />
+          <SelectField label="Length" required value={minutes} options={DURATIONS} onChange={setMinutes} />
         </div>
         <label className="flex cursor-pointer items-start gap-3 rounded-[12px] border px-3.5 py-2.5 text-[14px]">
           <span className="mt-px">
@@ -123,7 +124,7 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
             candidate, the interviewers and HR get an email, and it is put in their calendars.
           </p>
         ) : null}
-        {moving ? <TextAreaField label="Why does it change?" rows={2} value={reason} onChange={setReason} /> : null}
+        {moving ? <TextAreaField label="Why does it change?" required rows={2} value={reason} onChange={setReason} /> : null}
       </DialogForm>
     </Dialog>
   );

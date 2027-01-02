@@ -36,10 +36,10 @@ export function ApprovalDialog({ people }: { people: Candidate[] }) {
   };
 
   return (
-    <Dialog title={asked ? "Change approver" : "Send for approval"} note={one ? one.name : plural(people.length, "candidate")}>
+    <Dialog title={asked ? "Change Approver" : "Send for Approval"} note={one ? one.name : plural(people.length, "candidate")}>
       {options.length ? (
-        <DialogForm submitLabel={asked ? "Change approver" : "Send"} error={error} busy={busy} onSubmit={save}>
-          <PersonField label="Who approves the interview?" value={approver} onChange={setApprover} people={options} />
+        <DialogForm submitLabel={asked ? "Change Approver" : "Send"} error={error} busy={busy} onSubmit={save}>
+          <PersonField label="Who approves the interview?" required value={approver} onChange={setApprover} people={options} />
           <p className="text-[13.5px] text-foreground/60">
             {asked ? `${nameOf(asked)} no longer has to answer.` : "Round 1 can be scheduled once they approve."}
           </p>
@@ -56,9 +56,9 @@ export function NotApprovedDialog({ candidate }: { candidate: Candidate }) {
   const refresh = useRefresh();
   return (
     <ReasonDialog
-      title={`Do not approve ${candidate.name}?`}
+      title={`Do Not Approve ${candidate.name}?`}
       note="They go back to HR, who sees your reason."
-      submitLabel="Do not approve"
+      submitLabel="Do Not Approve"
       destructive
       done="HR will decide what comes next"
       onSave={async (reason, id) => {

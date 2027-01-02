@@ -32,16 +32,16 @@ export function CandidateRequests({ candidate: { id, jobId } }: { candidate: Can
       {skips.map(({ candidate, round }) => (
         <RequestRow
           key={`skip-${round.id}`}
-          title={`${namesOf(round.interviewerIds)} asked to skip feedback on round ${round.number}`}
+          title={`${namesOf(round.interviewerIds)} Asked to Skip Feedback on Round ${round.number}`}
           detail={round.skip?.reason}
         >
           {isSuperAdmin(me) && !isMyRound(round, me) ? (
             <>
               <Button variant="primary" onClick={() => openDialog(<DecideSkipDialog candidate={candidate} round={round} approve />)}>
-                Approve skip
+                Approve Skip
               </Button>
               <Button onClick={() => openDialog(<DecideSkipDialog candidate={candidate} round={round} approve={false} />)}>
-                Ask for feedback
+                Ask for Feedback
               </Button>
             </>
           ) : (
@@ -54,11 +54,11 @@ export function CandidateRequests({ candidate: { id, jobId } }: { candidate: Can
         return (
           <RequestRow
             key={`access-${round.id}-${who}`}
-            title={`${nameOf(who)} asks to read the feedback on round ${round.number}`}
+            title={`${nameOf(who)} Asks to Read the Feedback on Round ${round.number}`}
             detail={`Interviewed by ${namesOf(round.interviewerIds)}`}
           >
             <Button variant="primary" onClick={() => decideAccess(item, who, true)}>
-              Give access
+              Give Access
             </Button>
             <Button onClick={() => decideAccess(item, who, false)}>Decline</Button>
           </RequestRow>

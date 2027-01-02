@@ -6,8 +6,8 @@ import { can } from "@/shared/lib/access";
 import { useApp } from "@/shared/store/app-store";
 
 const TABS = [
-  { label: "New joiners", href: "/people/joiners", see: "onboarding.read" },
-  { label: "Form templates", href: "/people/joiners/forms", see: "onboarding_forms.read" },
+  { label: "New Joiners", href: "/people/joiners", see: "onboarding.read" },
+  { label: "Form Templates", href: "/people/joiners/forms", see: "onboarding_forms.read" },
 ] as const;
 
 /** The people, and the forms they can get. */

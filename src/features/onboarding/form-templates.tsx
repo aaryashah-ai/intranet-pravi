@@ -43,17 +43,17 @@ export function FormTemplates() {
       <ConfirmDialog
         title={`Delete ${form.name}?`}
         note="New joiners who already have this form keep it."
-        confirmLabel="Delete form"
+        confirmLabel="Delete Form"
         onConfirm={() => void remove(form)}
       />,
     );
   return (
     <>
-      <PageHeader title="Form templates" note="HR adds these when onboarding starts. Forms that were already sent stay as they are.">
+      <PageHeader title="Form Templates" note="HR adds these when onboarding starts. Forms that were already sent stay as they are.">
         {can(me, "onboarding_forms.create") ? (
           <Button variant="primary" onClick={() => router.push(`${LIST}/new`)}>
             <Plus className="size-4" />
-            New form
+            New Form
           </Button>
         ) : null}
       </PageHeader>
@@ -79,7 +79,7 @@ export function FormTemplates() {
           </section>
         </div>
       ) : (
-        <EmptyState title="No forms yet" note="Make the first one, then add it when you start onboarding." />
+        <EmptyState title="No Forms Yet" note="Make the first one, then add it when you start onboarding." />
       )}
     </>
   );
@@ -97,18 +97,18 @@ export function FormTemplatePage({ id, copyOf }: { id: string; copyOf?: string }
   return (
     <>
       <Link className="jn-back" href={LIST}>
-        ← Form templates
+        ← Form Templates
       </Link>
       {!forms ? (
         <LoadState error={error} onRetry={reload} />
       ) : !isNew && !form ? (
-        <EmptyState title="This form was deleted" note="Choose another one under Form templates." />
+        <EmptyState title="This Form Was Deleted" note="Choose another one under Form templates." />
       ) : (
         <fieldset className="contents" disabled={!mayChange}>
         <FormEditor
           form={form}
           tick={{ label: "Add to every new joiner by default", checked: form?.is_default ?? false }}
-          saveLabel="Save form"
+          saveLabel="Save Form"
           onSave={async ({ ticked, ...values }) => {
             const saved = await saveForm(isNew ? null : id, { ...values, is_default: ticked });
             toast(`${saved.name} saved`);

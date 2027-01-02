@@ -25,10 +25,12 @@ interface DateFieldProps extends DayRange {
   yearFirst?: boolean;
   /** Can be left empty. */
   optional?: boolean;
+  /** Marked as a field that has to be filled in. */
+  required?: boolean;
 }
 
 /** A date that can be typed as dd/mm/yyyy or picked from a calendar. Days outside min and max cannot be picked. */
-export function DateField({ label, value, onChange, hint, error, opensOn, yearFirst = false, optional = false, min, max }: DateFieldProps) {
+export function DateField({ label, value, onChange, hint, error, opensOn, yearFirst = false, optional = false, required, min, max }: DateFieldProps) {
   const [open, setOpen] = useState(false);
   const [left, setLeft] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -44,7 +46,7 @@ export function DateField({ label, value, onChange, hint, error, opensOn, yearFi
   };
 
   return (
-    <Field label={label} hint={problem ? undefined : hint} error={problem}>
+    <Field label={label} hint={problem ? undefined : hint} error={problem} required={required}>
       {(id) => (
         <div ref={box} className="relative">
           <input
@@ -55,6 +57,7 @@ export function DateField({ label, value, onChange, hint, error, opensOn, yearFi
             className={cn(inputClass(!!problem), "pr-11 tabular-nums")}
             value={shown}
             aria-invalid={problem ? true : undefined}
+            aria-required={required}
             onChange={(e) => {
               setLeft(false);
               onChange(readDay(e.target.value, shown));

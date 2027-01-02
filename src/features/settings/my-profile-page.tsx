@@ -21,7 +21,7 @@ import { errorText, useApp } from "@/shared/store/app-store";
 export function MyProfilePage() {
   return (
     <section role="main" className="pv-set">
-      <h1>My profile</h1>
+      <h1>My Profile</h1>
       <p className="pv-lead mb-6!">How you appear to your team, and how to reach you.</p>
       <Profile />
     </section>
@@ -87,7 +87,7 @@ function Profile() {
 function Identity() {
   const { me } = useApp();
   return (
-    <Card title="About you">
+    <Card title="About You">
       <Row title="Initials" inline>
         <div>
           <div className="pv-ava pv-big" data-tone={toneOf(me.name)}>
@@ -98,7 +98,7 @@ function Identity() {
       <Row title="Name" inline>
         <div>{me.name}</div>
       </Row>
-      <Row title="Company email" inline>
+      <Row title="Company Email" inline>
         <div>{me.email}</div>
       </Row>
     </Card>
@@ -193,7 +193,7 @@ function ProfileForm({ employee }: { employee: Employee }) {
         <div>
           <Identity />
           <Card title="Work">
-            <Row title="Job title" inline>
+            <Row title="Job Title" inline>
               <div>{employee.job_title}</div>
             </Row>
             <Row title="Department" inline>
@@ -202,12 +202,12 @@ function ProfileForm({ employee }: { employee: Employee }) {
             <Row title="Team" inline>
               <div>{employee.team_name ?? "—"}</div>
             </Row>
-            <Row title="Reports to" inline>
+            <Row title="Reports To" inline>
               <div>{employee.manager_id ? nameOf(employee.manager_id) : "—"}</div>
             </Row>
           </Card>
           <Card title="Interviews" editing={editing.interviews} onEdit={edit("interviews")}>
-            <Row title="Where you like to meet" inline={!editing.interviews}>
+            <Row title="Where You Like to Meet" inline={!editing.interviews}>
               {editing.interviews ? (
                 <select aria-label="Where you like to meet" value={draft.provider} onChange={(e) => set("provider", e.target.value)}>
                   {Object.entries(MEETING_NAMES).map(([value, label]) => (
@@ -223,10 +223,10 @@ function ProfileForm({ employee }: { employee: Employee }) {
           </Card>
         </div>
         <div>
-          <Card title="Personal details" editing={editing.personal} onEdit={edit("personal")}>
+          <Card title="Personal Details" editing={editing.personal} onEdit={edit("personal")}>
             {input("date_of_birth", "Date of birth", { type: "date", max: today() })}
             {input("wedding_date", "Wedding anniversary", { type: "date", max: today() })}
-            <Row title="Blood group" inline={!editing.personal}>
+            <Row title="Blood Group" inline={!editing.personal}>
               {editing.personal ? (
                 <select aria-label="Blood group" value={draft.blood_group} onChange={(e) => set("blood_group", e.target.value)}>
                   <option value="">Not set</option>

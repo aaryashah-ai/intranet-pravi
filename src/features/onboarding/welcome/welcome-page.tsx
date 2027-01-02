@@ -23,12 +23,12 @@ export function WelcomePage() {
     started.current = true;
     const key = window.location.hash.slice(1);
     void (async () => {
-      if (!key) return setView({ name: "end", title: "This link is not complete", text: "Please open the button in your email from Pravi again." });
+      if (!key) return setView({ name: "end", title: "This Link Is Not Complete", text: "Please open the button in your email from Pravi again." });
       setLink(key);
       try {
         setView({ name: "account", person: await loadWelcome(key) });
       } catch (problem) {
-        setView({ name: "end", title: "This did not work", text: messageOf(problem) });
+        setView({ name: "end", title: "This Did Not Work", text: messageOf(problem) });
       }
     })();
   }, []);
@@ -105,7 +105,7 @@ function Account({ person, link }: { person: Welcome; link: string }) {
               <span>Already shown. Ask {person.hr_name} for a new one</span>
             ) : (
               <button type="button" className="wl-btn s" onClick={() => void show()}>
-                Show once
+                Show Once
               </button>
             )}
           </dd>
@@ -131,7 +131,7 @@ function Account({ person, link }: { person: Welcome; link: string }) {
           </span>
           {/* a full load, because nobody is signed in on this page */}
           <a className="wl-btn go" href={person.practice ? "/accounts/staging/login/" : "/login"}>
-            Open the intranet
+            Open the Intranet
           </a>
         </li>
       </ol>

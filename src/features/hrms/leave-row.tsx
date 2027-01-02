@@ -172,9 +172,9 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
               onClick={() =>
                 openDialog(
                   <ConfirmDialog
-                    title={leave.status === "pending" ? "Withdraw your leave request?" : "Cancel this leave?"}
+                    title={leave.status === "pending" ? "Withdraw Your Leave Request?" : "Cancel This Leave?"}
                     note={`${what}. ${goesBack} back to your balance.`}
-                    confirmLabel={leave.status === "pending" ? "Withdraw request" : "Cancel leave"}
+                    confirmLabel={leave.status === "pending" ? "Withdraw Request" : "Cancel Leave"}
                     cancelLabel="Keep it"
                     onConfirm={() =>
                       leave.status === "pending"
@@ -185,7 +185,7 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
                 )
               }
             >
-              {leave.status === "pending" ? "Withdraw request" : "Cancel leave"}
+              {leave.status === "pending" ? "Withdraw Request" : "Cancel Leave"}
             </button>
           ) : null}
           {actions === "cancel" && mayEnd && !alone ? (
@@ -195,10 +195,10 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
               onClick={() =>
                 openDialog(
                   <ReasonDialog
-                    title="Ask to cancel this leave?"
+                    title="Ask to Cancel This Leave?"
                     note={`${what}. It stays approved until your approver agrees. ${goesBack} back to your balance then.`}
                     label="Reason"
-                    submitLabel="Send request"
+                    submitLabel="Send Request"
                     done="Request to cancel sent"
                     onSave={async (reason) => {
                       await askToWithdraw(leave.id, reason);
@@ -208,7 +208,7 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
                 )
               }
             >
-              Ask to cancel this leave
+              Ask to Cancel This Leave
             </button>
           ) : null}
         </div>

@@ -59,7 +59,7 @@ export function HolidaysView() {
       <ConfirmDialog
         title={`Remove ${h.name}?`}
         note="Leave that was already asked for keeps its number of days."
-        confirmLabel="Remove holiday"
+        confirmLabel="Remove Holiday"
         onConfirm={() =>
           run(async () => {
             await deleteHoliday(h.id);
@@ -82,7 +82,7 @@ export function HolidaysView() {
         {mayAdd ? (
           <Button variant="primary" onClick={() => edit()}>
             <Plus className="size-4" />
-            Add a holiday
+            Add a Holiday
           </Button>
         ) : null}
       </div>
@@ -148,9 +148,10 @@ function HolidayDialog({ holiday, year, years, onSaved }: HolidayDialogProps) {
     }, "Holiday saved");
   };
   return (
-    <Dialog title={holiday ? "Edit holiday" : "Add a holiday"} note="Leave that was already asked for keeps its number of days.">
-      <DialogForm submitLabel="Save holiday" error={error} busy={busy} onSubmit={save}>
+    <Dialog title={holiday ? "Edit Holiday" : "Add a Holiday"} note="Leave that was already asked for keeps its number of days.">
+      <DialogForm submitLabel="Save Holiday" error={error} busy={busy} onSubmit={save}>
         <DateField
+          required
           label="Date"
           value={day}
           onChange={(value) => {
@@ -161,7 +162,7 @@ function HolidayDialog({ holiday, year, years, onSaved }: HolidayDialogProps) {
           opensOn={year === yearOf(today()) ? today() : `${year}-01-01`}
           {...range}
         />
-        <TextField label="Name" value={name} onChange={setName} />
+        <TextField label="Name" required value={name} onChange={setName} />
       </DialogForm>
     </Dialog>
   );

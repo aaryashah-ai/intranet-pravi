@@ -24,7 +24,7 @@ export function AccessDialog({ name, role, catalog, included, given, onDone }: A
   const [chosen, setChosen] = useState(given);
 
   return (
-    <Dialog title="Additional access" note={`Choose what ${name || "this person"} can do on top of the ${role} role. Grey ticks come with it.`}>
+    <Dialog title="Additional Access" note={`Choose what ${name || "this person"} can do on top of the ${role} role. Grey ticks come with it.`}>
       <DialogForm
         submitLabel="Done"
         onSubmit={() => {

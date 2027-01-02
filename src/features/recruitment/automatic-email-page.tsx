@@ -21,7 +21,7 @@ export function AutomaticEmailPage({ emailKey }: { emailKey: string }) {
   const { value: emails, error, reload } = useLoaded("automatic-emails", loadAutomaticEmails);
   const email = emails?.find((e) => e.key === emailKey);
   if (!emails) return <LoadState error={error} onRetry={reload} />;
-  if (!email) return <EmptyState title="There is no such email" note="Go back to the email templates and choose one." />;
+  if (!email) return <EmptyState title="There Is No Such Email" note="Go back to the email templates and choose one." />;
   return <Editor key={`${email.key}:${email.updated_at}`} email={email} onSaved={reload} />;
 }
 
@@ -63,7 +63,7 @@ function Editor({ email, onSaved }: { email: AutomaticEmail; onSaved: () => Prom
   return (
     <>
       <Link href="/recruitment/templates" className="pv-link mb-3 inline-block text-[13px]">
-        Email templates
+        Email Templates
       </Link>
       <PageHeader
         title={`${email.name}: ${READERS[email.reader]}`}
@@ -78,9 +78,9 @@ function Editor({ email, onSaved }: { email: AutomaticEmail; onSaved: () => Prom
             setHtml(email.default_html);
           }}
         >
-          Restore default
+          Restore Default
         </Button>
-        <Button onClick={test}>Send test to me</Button>
+        <Button onClick={test}>Send Test to Me</Button>
         <Button variant="primary" disabled={!changed || !draft.subject || !draft.html} onClick={save}>
           Save
         </Button>
@@ -90,7 +90,7 @@ function Editor({ email, onSaved }: { email: AutomaticEmail; onSaved: () => Prom
       <fieldset className="contents" disabled={!mayChange}>
       <div className="grid gap-6 xl:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-4">
-          <TextField label="Subject" value={subject} onChange={setSubject} maxLength={200} />
+          <TextField label="Subject" required value={subject} onChange={setSubject} maxLength={200} />
           <div>
             <p className="text-[13px] leading-5 font-medium">Placeholders</p>
             <p className="mb-2 text-[12.5px] text-foreground/50">Click one to put it into the HTML. It is filled in for each email.</p>
@@ -108,7 +108,7 @@ function Editor({ email, onSaved }: { email: AutomaticEmail; onSaved: () => Prom
               ))}
             </div>
           </div>
-          <Field label="HTML" hint="Paste a complete design or change this one. Pictures need a public https address.">
+          <Field label="HTML" required hint="Paste a complete design or change this one. Pictures need a public https address.">
             {(id) => (
               <textarea
                 id={id}
@@ -173,7 +173,7 @@ function Preview({ emailKey, subject, html }: { emailKey: string } & EmailDraft)
       <div className="overflow-hidden rounded-[12px] border bg-white">
         <p className="border-b px-4 py-2.5 text-[13.5px] font-semibold">{page?.subject ?? "…"}</p>
         <iframe
-          title="Email preview"
+          title="Email Preview"
           sandbox=""
           srcDoc={page?.html}
           style={{ width: WIDTHS[width] }}

@@ -38,7 +38,7 @@ export function TeamTree({ people, hasManager, onChooseManager }: TeamTreeProps)
                       <b>No manager yet</b>
                       {onChooseManager ? (
                         <Button className="mt-1.5" onClick={onChooseManager}>
-                          Choose a manager
+                          Choose a Manager
                         </Button>
                       ) : null}
                     </span>

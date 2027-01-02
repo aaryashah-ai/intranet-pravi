@@ -34,11 +34,11 @@ export function TemplatesView() {
   const edit = (template?: Template) => openDialog(<TemplateDialog template={template} onSaved={reload} />);
   return (
     <>
-      <PageHeader title="Email templates" note="Emails that go out by themselves, and wording HR starts from when they write to a candidate.">
+      <PageHeader title="Email Templates" note="Emails that go out by themselves, and wording HR starts from when they write to a candidate.">
         {can(me, "email_templates.create") ? (
         <Button variant="primary" onClick={() => edit()}>
           <Plus className="size-4" />
-          New template
+          New Template
         </Button>
         ) : null}
       </PageHeader>
@@ -61,7 +61,7 @@ export function TemplatesView() {
           ))}
         </div>
       ) : (
-        <EmptyState title="No templates yet" note="Write the first one for HR to start from." />
+        <EmptyState title="No Templates Yet" note="Write the first one for HR to start from." />
       )}
     </>
   );
@@ -98,7 +98,7 @@ function TemplateList({ title, templates, onEdit, onChanged }: TemplateListProps
           </div>
           <div className="flex gap-2">
             {can(me, "email_templates.update") ? <Button onClick={() => onEdit(template)}>Edit</Button> : null}
-            {can(me, "email_templates.delete") ? <Button onClick={() => toggle(template)}>{template.is_active ? "Switch off" : "Use again"}</Button> : null}
+            {can(me, "email_templates.delete") ? <Button onClick={() => toggle(template)}>{template.is_active ? "Switch Off" : "Use Again"}</Button> : null}
           </div>
         </div>
       ))}
@@ -122,14 +122,14 @@ function TemplateDialog({ template, onSaved }: { template?: Template; onSaved: (
   };
   return (
     <Dialog
-      title={template ? "Edit template" : "New template"}
+      title={template ? "Edit Template" : "New Template"}
       note={'Coloured tags are filled in for each email. Type "/" to add one.'}
     >
-      <DialogForm submitLabel="Save template" error={error} busy={busy} onSubmit={save}>
-        {template ? null : <SelectField label="For" value={kind} onChange={(value) => setKind(value as TemplateKind)} options={KINDS} />}
-        <TextField label="Name (only your team sees it)" value={name} onChange={setName} />
-        <SubjectField canInsert label="Subject" value={subject} onChange={setSubject} />
-        <FormattedField variables="insert" label="Message" value={body} onChange={setBody} />
+      <DialogForm submitLabel="Save Template" error={error} busy={busy} onSubmit={save}>
+        {template ? null : <SelectField label="For" required value={kind} onChange={(value) => setKind(value as TemplateKind)} options={KINDS} />}
+        <TextField label="Name (only your team sees it)" required value={name} onChange={setName} />
+        <SubjectField canInsert label="Subject" required value={subject} onChange={setSubject} />
+        <FormattedField variables="insert" label="Message" required value={body} onChange={setBody} />
       </DialogForm>
     </Dialog>
   );

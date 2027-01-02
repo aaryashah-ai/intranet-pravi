@@ -52,7 +52,7 @@ export function LoginPage({ error, notice }: { error?: string; notice?: string }
       <main>
         <div className="pv-login-card">
           <Logo />
-          <h1>Welcome back</h1>
+          <h1>Welcome Back</h1>
           <p>Sign in with your Pravi Google or Microsoft account to open the intranet.</p>
           {errorText ? (
             <div role="alert" className="pv-login-note error">

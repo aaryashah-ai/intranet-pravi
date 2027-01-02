@@ -104,21 +104,21 @@ export function JoinerPage({ id }: { id: string }) {
   const left = rows.filter((row) => row.state === "open");
   const askAgain = (row: JoinerAnswer) => openDialog(<AgainDialog joinerId={id} row={row} onSaved={setChanged} />);
   const menu = [
-    ...(mayChange && (isOpen || toVerify) ? [{ label: "Change details", onClick: () => openDialog(<DetailsDialog joiner={joiner} teams={setup?.teams ?? []} onSaved={setChanged} />) }] : []),
+    ...(mayChange && (isOpen || toVerify) ? [{ label: "Change Details", onClick: () => openDialog(<DetailsDialog joiner={joiner} teams={setup?.teams ?? []} onSaved={setChanged} />) }] : []),
     ...(hasLogin && mayChange
-      ? [{ label: "Send the sign-in email again", onClick: () => void act("send", () => sendSignInAgain(id), "The sign-in email was sent again", "The email is on its way") }]
+      ? [{ label: "Send the Sign-In Email Again", onClick: () => void act("send", () => sendSignInAgain(id), "The sign-in email was sent again", "The email is on its way") }]
       : []),
     ...(!can(me, "onboarding.delete") || joiner.application_id || status === "stopped" || status === "creating"
       ? []
       : [
           {
-            label: "Did not join",
+            label: "Did Not Join",
             onClick: () =>
               openDialog(
                 <ConfirmDialog
-                  title={`${joiner.full_name} does not join?`}
+                  title={`${joiner.full_name} Does Not Join?`}
                   note="Their account closes and the documents are deleted after 30 days."
-                  confirmLabel="Did not join"
+                  confirmLabel="Did Not Join"
                   onConfirm={() => void act("stop", () => stopJoiner(id), "", "Closed")}
                 />,
               ),
@@ -129,7 +129,7 @@ export function JoinerPage({ id }: { id: string }) {
   return (
     <>
       <Link className="jn-back" href="/people/joiners">
-        ← New joiners
+        ← New Joiners
       </Link>
       <header className="jn-head">
         <div>
@@ -142,7 +142,7 @@ export function JoinerPage({ id }: { id: string }) {
             {joiner.application_id ? <Link href={`/recruitment/applications/${joiner.application_id}`}>Open in ATS</Link> : null}
           </p>
         </div>
-        {joiner.is_practice && hasLogin && mayChange ? <Button onClick={() => void openAsJoiner()}>See it as the new joiner</Button> : null}
+        {joiner.is_practice && hasLogin && mayChange ? <Button onClick={() => void openAsJoiner()}>See It as the New Joiner</Button> : null}
         {menu.length ? (
           <MenuButton label="More actions" items={menu}>
             <Ellipsis className="size-4" />
@@ -186,7 +186,7 @@ export function JoinerPage({ id }: { id: string }) {
           {file ? <Viewer file={file} onClose={() => setFile(undefined)} /> : null}
           {canCheck && again.length ? (
             <section className="jn-side pv-panel">
-              <h2>To correct ({again.length})</h2>
+              <h2>To Correct ({again.length})</h2>
               <ul>
                 {again.map((row) => (
                   <li key={row.id}>
@@ -196,7 +196,7 @@ export function JoinerPage({ id }: { id: string }) {
                 ))}
               </ul>
               <Button variant="primary" busy={busy === "back"} onClick={() => void act("back", () => sendBack(id), "", `${joiner.full_name} can correct it now`)}>
-                Send back
+                Send Back
               </Button>
             </section>
           ) : toVerify ? (
@@ -217,7 +217,7 @@ export function JoinerPage({ id }: { id: string }) {
             <section className="jn-side pv-panel">
               {isOpen ? (
                 <>
-                  <h2>{status === "sent" ? "Waiting for the forms" : "Waiting for corrections"}</h2>
+                  <h2>{status === "sent" ? "Waiting for the Forms" : "Waiting for Corrections"}</h2>
                   <Facts
                     facts={[
                       ["Company email", joiner.company_email],
@@ -229,7 +229,7 @@ export function JoinerPage({ id }: { id: string }) {
                 </>
               ) : (
                 <>
-                  <h2>{status === "creating" ? "Creating the account…" : status === "done" ? "Verified" : "Did not join"}</h2>
+                  <h2>{status === "creating" ? "Creating the Account…" : status === "done" ? "Verified" : "Did Not Join"}</h2>
                   {status === "creating" && joiner.problem ? <p>{problemText(joiner.problem)}</p> : null}
                   {status === "stopped" && joiner.google_by_hand ? <p>If you made a Google account, close it in the Google Admin console.</p> : null}
                   <Facts
@@ -299,7 +299,7 @@ function AnswerRow({ row, canCheck, shown, busy, onOpen, onCheck, onAgain }: Ans
             <Check aria-hidden /> OK
           </button>
           <button type="button" className="again" aria-pressed={row.state === "again"} aria-label={`${row.label}: ask again`} disabled={busy} onClick={onAgain}>
-            <RotateCcw aria-hidden /> Ask again
+            <RotateCcw aria-hidden /> Ask Again
           </button>
         </div>
       ) : isOk ? (
@@ -316,8 +316,9 @@ function Viewer({ file, onClose }: { file: JoinerFile; onClose: () => void }) {
       <div>
         <b>{file.file_name}</b>
         <a href={url} target="_blank" rel="noreferrer">
-          Open in a new tab
+          Open in a New Tab
         </a>
+        <a href={`${url}?download=true`}>Download</a>
         <button type="button" aria-label="Close the document" onClick={onClose}>
           <X className="size-4" />
         </button>
@@ -336,9 +337,9 @@ function AgainDialog({ joinerId, row, onSaved }: { joinerId: string; row: Joiner
   const { busy, error, setError, submit } = useSubmit();
   const [reason, setReason] = useState(row.reason ?? "");
   return (
-    <Dialog title={`Ask again: ${row.label}`}>
+    <Dialog title={`Ask Again: ${row.label}`}>
       <DialogForm
-        submitLabel="Ask again"
+        submitLabel="Ask Again"
         error={error}
         busy={busy}
         onSubmit={() => {
@@ -346,7 +347,7 @@ function AgainDialog({ joinerId, row, onSaved }: { joinerId: string; row: Joiner
           void submit(async () => onSaved((await checkAnswers(joinerId, [row.id], "again", reason.trim())).joiner));
         }}
       >
-        <TextAreaField label="What has to be corrected?" value={reason} onChange={setReason} placeholder="The photo is blurred. Please scan it again." />
+        <TextAreaField label="What has to be corrected?" required value={reason} onChange={setReason} placeholder="The photo is blurred. Please scan it again." />
       </DialogForm>
     </Dialog>
   );
@@ -359,7 +360,7 @@ function DetailsDialog({ joiner, teams, onSaved }: { joiner: Joiner; teams: Team
   const [place, setPlace] = useState(placeOf(joiner));
   const [role, setRole] = useState(joiner.role);
   return (
-    <Dialog title="Change details" note={joiner.full_name}>
+    <Dialog title="Change Details" note={joiner.full_name}>
       <DialogForm
         submitLabel="Save"
         error={error}
@@ -384,12 +385,12 @@ function DetailsDialog({ joiner, teams, onSaved }: { joiner: Joiner; teams: Team
           );
         }}
       >
-        <TextField label="Private email" type="email" value={email} onChange={setEmail} maxLength={254} />
+        <TextField label="Private email" required type="email" value={email} onChange={setEmail} maxLength={254} />
         {email.trim().toLowerCase() === joiner.contact_email ? null : <p className="text-[13px] text-(--soft)">The old link stops working. Send the sign-in email again afterwards.</p>}
         <div className={TWO_COLUMNS}>
-          <DateField label="Forms needed by" value={due} onChange={setDue} />
+          <DateField label="Forms needed by" required value={due} onChange={setDue} />
           <PlaceFields place={place} onChange={setPlace} teams={teams} />
-          <RoleField role={role} onChange={setRole} />
+          <RoleField required role={role} onChange={setRole} />
         </div>
       </DialogForm>
     </Dialog>
@@ -408,7 +409,7 @@ function PlaceFields({ place, onChange, teams }: { place: Place; onChange: (plac
   const people = [...data.people].sort((a, b) => a.name.localeCompare(b.name)).map((p) => p.id);
   return (
     <>
-      <DateField label="Joining date" value={place.joiningOn} onChange={(joiningOn) => onChange({ ...place, joiningOn })} min={today()} />
+      <DateField label="Joining date" required value={place.joiningOn} onChange={(joiningOn) => onChange({ ...place, joiningOn })} min={today()} />
       <SelectField
         label="Team"
         value={place.teamId}
@@ -448,13 +449,13 @@ function Verify({ joiner, left, busy, onVerify }: { joiner: Joiner; left: number
           ["Joins on", joiner.joining_on && formatDate(joiner.joining_on)],
         ]}
       />
-      {joiner.joining_on ? null : <DateField label="Joining date" value={day} onChange={setDay} min={today()} />}
+      {joiner.joining_on ? null : <DateField label="Joining date" required value={day} onChange={setDay} min={today()} />}
       <p role="alert" className="text-[13px] text-(--st-danger) empty:hidden">
         {error}
       </p>
       {joiner.can_create && can(me, "joiner_verification.update") ? (
         <Button variant="primary" busy={busy} disabled={left > 0} onClick={verify}>
-          {left ? `${left} ${left === 1 ? "answer" : "answers"} left to check` : "Verify and open the intranet"}
+          {left ? `${left} ${left === 1 ? "answer" : "answers"} Left to Check` : "Verify and Open the Intranet"}
         </Button>
       ) : (
         <p>Somebody with the access to verify joiners does this.</p>
@@ -480,17 +481,17 @@ function NeedsHelp({ joiner, busy, onTry }: NeedsHelpProps) {
   };
   return (
     <section className="jn-side pv-panel">
-      <h2>Needs help</h2>
+      <h2>Needs Help</h2>
       <p>{problemText(joiner.problem)}</p>
       {joiner.google_id ? <Facts facts={[["Company email", joiner.company_email]]} /> : <AddressField value={address} onChange={setAddress} domain={joiner.company_domain} error={taken} />}
       {joiner.can_create && can(me, "onboarding.update") ? (
         <div className="acts">
           <Button variant="primary" busy={busy === "try"} onClick={() => again("try", false)}>
-            Try again
+            Try Again
           </Button>
           {joiner.google_by_hand || joiner.google_id || joiner.problem?.startsWith("intranet: ") ? null : (
             <Button busy={busy === "hand"} onClick={() => again("hand", true)}>
-              I made it in Google
+              I Made It in Google
             </Button>
           )}
         </div>

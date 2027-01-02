@@ -51,7 +51,7 @@ export function TodoPanel() {
         {open ? (
           <button type="button" className="pv-link flex items-center gap-1.5" onClick={() => pick(null)}>
             <ArrowLeft aria-hidden className="size-4" />
-            All categories
+            All Categories
           </button>
         ) : null}
       </header>

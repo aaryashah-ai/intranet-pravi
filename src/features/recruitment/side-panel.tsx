@@ -114,7 +114,7 @@ export function SidePanel({ label, onClose, top, children }: SidePanelProps) {
         aria-valuemin={SMALL}
         aria-valuemax={LARGE}
         aria-valuenow={Math.round(width)}
-        title="Drag to resize"
+        title="Drag to Resize"
         className="line"
         onPointerDown={(event) => {
           event.preventDefault();
@@ -132,7 +132,7 @@ export function SidePanel({ label, onClose, top, children }: SidePanelProps) {
         <Button
           variant="ghost"
           aria-label={isLarge ? "Back to the previous size" : "Full size"}
-          title={isLarge ? "Back to the previous size" : "Full size"}
+          title={isLarge ? "Back to the Previous Size" : "Full Size"}
           onClick={toggleSize}
           className="px-2 max-md:hidden!"
         >

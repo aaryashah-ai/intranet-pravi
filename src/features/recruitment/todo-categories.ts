@@ -64,7 +64,7 @@ export function todoCategories(data: AppData, me: Me): Category[] {
         category: "feedback",
         key: `access-${round.id}-${who}`,
         href: candidateHref(candidate),
-        title: `${nameOf(who)} asks to read feedback on ${candidate.name}`,
+        title: `${nameOf(who)} Asks to Read Feedback on ${candidate.name}`,
         job: candidate.jobTitle,
         count: 1,
       });

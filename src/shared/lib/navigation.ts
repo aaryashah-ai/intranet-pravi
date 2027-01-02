@@ -46,17 +46,17 @@ export const runsLeave = (me: Me) => canAny(me, "holidays.create", "holidays.upd
 /** The sections of the leave settings this person may open, the first one at the address of the page itself. */
 export const configSections = (me: Me) => [
   { id: "holidays", label: "Holidays", href: CONFIG },
-  { id: "policy", label: "Leave policy", href: `${CONFIG}/policy` },
+  { id: "policy", label: "Leave Policy", href: `${CONFIG}/policy` },
   ...(seesBalances(me) ? [{ id: "balances", label: "Balances", href: `${CONFIG}/balances` }] : []),
 ];
 
 function leaveItems(me: Me, people: AppData["people"]): NavItem[] {
   return [
     { label: "Dashboard", href: "/leave/dashboard", icon: LayoutDashboard },
-    { label: "My leave", href: leaveHref("overview"), icon: CalendarIcon, alsoOn: ["/leave/requests"] },
-    ...(seesTeamLeave(me, people) || hasTeam(me, people) ? [{ label: "My team", href: leaveHref("approvals"), icon: Users }] : []),
+    { label: "My Leave", href: leaveHref("overview"), icon: CalendarIcon, alsoOn: ["/leave/requests"] },
+    ...(seesTeamLeave(me, people) || hasTeam(me, people) ? [{ label: "My Team", href: leaveHref("approvals"), icon: Users }] : []),
     // whoever runs leave has it behind the gear
-    ...(runsLeave(me) ? [] : [{ label: "Holidays and policy", short: "Holidays", href: CONFIG, icon: Sparkles }]),
+    ...(runsLeave(me) ? [] : [{ label: "Holidays and Policy", short: "Holidays", href: CONFIG, icon: Sparkles }]),
   ];
 }
 
@@ -67,9 +67,9 @@ export const ATS_HOME = "/recruitment";
 
 /** Settings that apply to every job, for the people who may change them. */
 export const recruitmentSettings = (me: Me) => [
-  ...(isSuperAdmin(me) ? [{ label: "Hiring settings", href: "/recruitment/settings" }] : []),
-  ...(can(me, "feedback_forms.read") || isSuperAdmin(me) ? [{ label: "Standard feedback form", href: "/recruitment/feedback-forms" }] : []),
-  ...(can(me, "email_templates.read") ? [{ label: "Email templates", href: "/recruitment/templates" }] : []),
+  ...(isSuperAdmin(me) ? [{ label: "Hiring Settings", href: "/recruitment/settings" }] : []),
+  ...(can(me, "feedback_forms.read") || isSuperAdmin(me) ? [{ label: "Standard Feedback Form", href: "/recruitment/feedback-forms" }] : []),
+  ...(can(me, "email_templates.read") ? [{ label: "Email Templates", href: "/recruitment/templates" }] : []),
 ];
 
 /** Only what does not belong to one job. Calls, interviews and requests are inside each job, and Candidates finds someone in any of them. */
@@ -86,7 +86,7 @@ const peopleItems = (me: Me): NavItem[] => [
   ...(can(me, "people.read") ? [{ label: "People", href: "/people", icon: Users }] : []),
   ...(isSuperAdmin(me) ? [{ label: "Roles", href: "/people/roles", icon: ShieldCheck }] : []),
   ...(canAny(me, "onboarding.read", "onboarding_forms.read")
-    ? [{ label: "New joiners", href: can(me, "onboarding.read") ? "/people/joiners" : "/people/joiners/forms", icon: UserPlus }] : []),
+    ? [{ label: "New Joiners", href: can(me, "onboarding.read") ? "/people/joiners" : "/people/joiners/forms", icon: UserPlus }] : []),
   ...(can(me, "departments.read") ? [{ label: "Teams", href: "/people/teams", icon: TreeIcon }] : []),
 ];
 
@@ -95,9 +95,9 @@ export function settingsPages(pathname: string, me: Me): { label: string; href: 
   const [, area, list, jobId] = pathname.split("/");
   if (area === "recruitment") {
     const isJob = list === "jobs" && !!jobId && can(me, "feedback_forms.update");
-    return [...(isJob ? [{ label: "Feedback forms of this job", href: `/recruitment/jobs/${jobId}/settings` }] : []), ...recruitmentSettings(me)];
+    return [...(isJob ? [{ label: "Feedback Forms of This Job", href: `/recruitment/jobs/${jobId}/settings` }] : []), ...recruitmentSettings(me)];
   }
-  if (area === "leave" && runsLeave(me)) return [{ label: "Leave settings", href: CONFIG }];
+  if (area === "leave" && runsLeave(me)) return [{ label: "Leave Settings", href: CONFIG }];
   return [];
 }
 

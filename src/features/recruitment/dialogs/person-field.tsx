@@ -9,6 +9,7 @@ interface PersonFieldProps {
   people: PersonId[] | SelectOption[];
   /** First choice, for nobody in particular. */
   nobody?: string;
+  required?: boolean;
   hint?: string;
 }
 

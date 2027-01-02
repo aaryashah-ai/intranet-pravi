@@ -47,7 +47,7 @@ export function MessageList() {
         <p className="pv-md">Hi {me.name.split(" ")[0]}, how can I help you?</p>
         {messages.length || !status?.suggestions.length ? null : (
           <div className="ideas">
-            <h3>Try asking</h3>
+            <h3>Try Asking</h3>
             <ul>
               {status.suggestions.map((text) => (
                 <li key={text}>

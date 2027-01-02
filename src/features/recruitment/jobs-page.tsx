@@ -25,11 +25,11 @@ export function JobsPage() {
         <div>
           <h1>Jobs</h1>
           <div className="acts">
-            {closed ? <Button onClick={() => setShowClosed(!showClosed)}>{showClosed ? "Hide closed" : `Show closed (${closed})`}</Button> : null}
+            {closed ? <Button onClick={() => setShowClosed(!showClosed)}>{showClosed ? "Hide Closed" : `Show Closed (${closed})`}</Button> : null}
             {mayPost ? (
               <Button variant="primary" onClick={() => openDialog(<JobDialog />)}>
                 <Plus className="size-4" />
-                Post a job
+                Post a Job
               </Button>
             ) : null}
           </div>
@@ -43,7 +43,7 @@ export function JobsPage() {
         </div>
       ) : (
         <EmptyState
-          title={closed ? "No open jobs" : "No jobs yet"}
+          title={closed ? "No Open Jobs" : "No Jobs Yet"}
           note={mayPost ? "Post a job to start receiving applications." : "Jobs appear here when a resume or an interview is given to you."}
         />
       )}

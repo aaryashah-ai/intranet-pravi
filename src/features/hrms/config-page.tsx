@@ -26,7 +26,7 @@ export function ConfigPage({ section, person }: { section: string; person?: stri
   return (
     <>
       <PageHeader
-        title={runs ? "Leave settings" : "Holidays and policy"}
+        title={runs ? "Leave Settings" : "Holidays and Policy"}
         note={runs ? "Company holidays, the leave policy and everyone's leave days." : "Company holidays, and how leave works."}
       />
       {sections.length > 1 ? (

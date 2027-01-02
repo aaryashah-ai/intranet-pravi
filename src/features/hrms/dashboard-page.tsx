@@ -73,7 +73,7 @@ export function DashboardPage() {
         <LoadState error={error} onRetry={reload} />
       ) : (
         <>
-          <Panel title="Coming up">
+          <Panel title="Coming Up">
             {messages.length ? (
               <ul className="hd-news">
                 {messages.map(({ id, day, text, icon: Icon, kind }) => (
@@ -94,30 +94,30 @@ export function DashboardPage() {
             {value.balance ? (
               <Button variant="primary" onClick={() => openDialog(<LeaveDialog onSaved={reload} />)}>
                 <CalendarPlus className="size-4" />
-                {isSuperAdmin(me) ? "Add leave" : "Apply for leave"}
+                {isSuperAdmin(me) ? "Add Leave" : "Apply for Leave"}
               </Button>
             ) : null}
             {decides && value.members ? (
               <Button onClick={() => router.push(leaveHref("approvals"))}>
-                Review requests{value.waiting ? ` (${value.waiting})` : ""}
+                Review Requests{value.waiting ? ` (${value.waiting})` : ""}
               </Button>
             ) : null}
-            {canAny(me, "holidays.create", "holidays.update", "holidays.delete") ? <Button onClick={() => router.push(HOLIDAYS)}>Manage holidays</Button> : null}
+            {canAny(me, "holidays.create", "holidays.update", "holidays.delete") ? <Button onClick={() => router.push(HOLIDAYS)}>Manage Holidays</Button> : null}
           </div>
           <div className="grid items-start gap-6 md:grid-cols-2">
-            {value.balance ? <Metrics title="My leave" href={leaveHref("overview")} tiles={balanceTiles(value.balance)} /> : null}
+            {value.balance ? <Metrics title="My Leave" href={leaveHref("overview")} tiles={balanceTiles(value.balance)} /> : null}
             {decides ? (
               <Metrics
-                title="My team"
+                title="My Team"
                 href={leaveHref("approvals")}
                 tiles={[
-                  ["Team members", String(value.members)],
-                  ["Away today", String(value.away)],
-                  ["Pending approvals", String(value.waiting)],
+                  ["Team Members", String(value.members)],
+                  ["Away Today", String(value.away)],
+                  ["Pending Approvals", String(value.waiting)],
                 ]}
               />
             ) : looks ? (
-              <Metrics title="My team" href={leaveHref("approvals")} tiles={[["People in your team", String(value.inTeams)]]} />
+              <Metrics title="My Team" href={leaveHref("approvals")} tiles={[["People in your team", String(value.inTeams)]]} />
             ) : null}
           </div>
         </>

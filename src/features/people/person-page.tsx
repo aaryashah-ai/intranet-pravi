@@ -44,7 +44,7 @@ import { RoleCards } from "./role-cards";
 /** Highest first. */
 const ROLE_ORDER: AccountRole[] = ["super_admin", "admin", "hr", "employee"];
 /** Someone new is added in steps. Everyone else is on one page, because people usually change a single field. */
-const STEPS = ["Work", "Personal", "Role and access"];
+const STEPS = ["Work", "Personal", "Role and Access"];
 const MIN_AGE = 18;
 const NOT_A_DATE = "Enter a real date as dd/mm/yyyy.";
 /** A built-in role, or one a super admin created. People with a created role otherwise count as employees. */
@@ -111,7 +111,7 @@ export function PersonPage({ id, teamId, applicationId }: { id?: string; teamId?
       </Link>
       {value ? (
         <>
-          <h1>{value.account?.name ?? "Add a person"}</h1>
+          <h1>{value.account?.name ?? "Add a Person"}</h1>
           <p className="mt-1 mb-5 text-[14px] text-(--soft)">{value.account?.email ?? "They sign in with the company email you add here."}</p>
           {joined ? (
             <p className="mb-5 text-[14px]">
@@ -358,14 +358,14 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
     >
       {isOn(0) ? (
       <section>
-        <h3 tabIndex={-1}>Work details</h3>
+        <h3 tabIndex={-1}>Work Details</h3>
         <fieldset className="contents" disabled={!mayEdit}>
         <div className={TWO_COLUMNS}>
-          <TextField label="Name" value={name} onChange={setName} error={shown(0, problems[0].name)} />
+          <TextField label="Name" required value={name} onChange={setName} error={shown(0, problems[0].name)} />
           {account ? null : (
-            <TextField label="Company email" type="email" value={email} onChange={setEmail} error={shown(0, problems[0].email)} />
+            <TextField label="Company email" required type="email" value={email} onChange={setEmail} error={shown(0, problems[0].email)} />
           )}
-          <TextField label="Job title" value={jobTitle} onChange={setJobTitle} error={shown(0, problems[0].jobTitle)} />
+          <TextField label="Job title" required value={jobTitle} onChange={setJobTitle} error={shown(0, problems[0].jobTitle)} />
           <SelectField
             label="Team"
             value={teamId}
@@ -386,7 +386,7 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
             onChange={setManagerId}
             options={[orNobody(standIn), ...personOptions(data.people.map((p) => p.id).filter((p) => p !== employee?.id))]}
           />
-          <DateField label="Joined on" max={lastJoining} value={joinedOn} onChange={setJoinedOn} error={joinedError} />
+          <DateField label="Joined on" required max={lastJoining} value={joinedOn} onChange={setJoinedOn} error={joinedError} />
           {employee ? (
             <fieldset className="contents" disabled={!mayEnd}>
               <DateField label="Last day (when they leave)" optional min={joined} value={leftOn} onChange={setLeftOn} error={leftError} />
@@ -399,8 +399,8 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
 
       {isOn(1) && !hidden ? (
       <section>
-        <h3 tabIndex={-1}>Birthday and emergency details</h3>
-        <p>Optional. They can fill these in later on their own profile.</p>
+        <h3 tabIndex={-1}>Birthday and Emergency Details</h3>
+        <p>They can fill these in later on their own profile.</p>
         <fieldset className="contents" disabled={!mayPrivate}>
         <div className={TWO_COLUMNS}>
           <DateField
@@ -441,7 +441,7 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
 
       {!isOn(2) ? null : isMe ? (
         <section>
-          <h3>Role and access</h3>
+          <h3>Role and Access</h3>
           <p>Another super admin has to change your own role and access.</p>
         </section>
       ) : (
@@ -480,7 +480,7 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
                     )
                   }
                 >
-                  {shownExtras.length ? "Change additional access" : "Give additional access"}
+                  {shownExtras.length ? "Change Additional Access" : "Give Additional Access"}
                 </Button>
               ) : null}
             </h3>
@@ -500,7 +500,7 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
 
       {account?.is_active && !isMe && mayEnd ? (
         <section>
-          <h3>Switch off this account</h3>
+          <h3>Switch Off This Account</h3>
           <p>They are signed out and cannot come back in. Their records stay.</p>
           <div>
             <Button
@@ -508,9 +508,9 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
               onClick={() =>
                 openDialog(
                   <ConfirmDialog
-                    title={`Switch off ${account.name}'s account?`}
+                    title={`Switch Off ${account.name}'s Account?`}
                     note="They are signed out and cannot come back in. Their records stay. This cannot be undone here."
-                    confirmLabel="Switch off"
+                    confirmLabel="Switch Off"
                     onConfirm={() =>
                       run(async () => {
                         await deactivateAccount(account.id);
@@ -522,7 +522,7 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
                 )
               }
             >
-              Switch off
+              Switch Off
             </Button>
           </div>
         </section>
@@ -536,7 +536,7 @@ function PersonForm({ account, employee, teams, choices, catalog, emails, newTea
           {account || !step ? <Button onClick={() => router.push("/people")}>Cancel</Button> : <Button onClick={() => go(step - 1)}>Back</Button>}
           {!account || mayEdit || mayEnd || mayRole || (mayPrivate && !hidden) ? (
             <Button type="submit" variant="primary" busy={busy}>
-              {account ? "Save" : last ? "Add person" : `Next: ${STEPS[step + 1]}`}
+              {account ? "Save" : last ? "Add Person" : `Next: ${STEPS[step + 1]}`}
             </Button>
           ) : null}
         </div>

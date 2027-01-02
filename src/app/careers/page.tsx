@@ -8,7 +8,7 @@ export default async function Page() {
   const jobs = await loadPublicJobs();
   return (
     <>
-      <h1>Work with us</h1>
+      <h1>Work with Us</h1>
       <p className="lead">{jobs.length ? "Choose a role to read more and apply." : "No roles are open right now. Please look again soon."}</p>
       <ul className="jobs">
         {jobs.map((job) => (
