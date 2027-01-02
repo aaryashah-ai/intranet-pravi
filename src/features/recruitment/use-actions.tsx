@@ -11,6 +11,7 @@ import type { Candidate } from "@/shared/lib/types";
 import { useApp } from "@/shared/store/app-store";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import type { MenuItem } from "@/shared/ui/menu-button";
+import { StartDialog } from "@/features/onboarding/start-dialog";
 import { ApprovalDialog, NotApprovedDialog } from "./dialogs/approval-dialogs";
 import { AssignDialog, SplitDialog } from "./dialogs/assign-dialog";
 import { CallDialog } from "./dialogs/call-dialog";
@@ -275,21 +276,32 @@ export function useActions({ onGiveFeedback }: Options) {
         });
       }
 
-      case "accepted":
-        if (single?.joinedAt && !single.hasEmployee && can(me, "people.manage")) {
+      case "accepted": {
+        if (!single) return {};
+        const { onboarding } = single;
+        const showOnboarding =
+          onboarding && can(me, "onboarding.manage")
+            ? { label: "Onboarding", onClick: () => router.push(`/people/joiners/${onboarding.id}`) }
+            : undefined;
+        if (single.joinedAt) {
+          if (onboarding || single.hasEmployee || !can(me, "people.manage")) return forStaff({ main: showOnboarding });
           return forStaff({ main: { label: "Create employee account", onClick: () => router.push(newEmployeeHref(single.id)) } });
         }
-        if (!single || single.joinedAt) return {};
-        return forStaff({
-          main: { label: "Mark joined", onClick: () => openDialog(<JoinedDialog candidate={single} />) },
-          no: { label: "Did not join", onClick: () => openDialog(<DidNotJoinDialog candidate={single} />) },
-          more: [
-            {
-              label: single.joiningOn ? "Change joining date" : "Set joining date",
-              onClick: () => openDialog(<JoiningDateDialog candidate={single} />),
-            },
-          ],
-        });
+        const joined = { label: "Mark joined", onClick: () => openDialog(<JoinedDialog candidate={single} />) };
+        const date = {
+          label: single.joiningOn ? "Change joining date" : "Set joining date",
+          onClick: () => openDialog(<JoiningDateDialog candidate={single} />),
+        };
+        const no = { label: "Did not join", onClick: () => openDialog(<DidNotJoinDialog candidate={single} />) };
+        // the backend leaves this access out where onboarding is switched off
+        const mayStart = !onboarding && can(me, "onboarding.manage") && can(me, "people.manage");
+        if (mayStart) {
+          const start = () => openDialog(<StartDialog applicationId={single.id} name={name} onStarted={() => refresh([single])} />);
+          return forStaff({ main: { label: "Start onboarding", onClick: start }, no, more: [date, joined] });
+        }
+        if (showOnboarding && onboarding?.status !== "done") return forStaff({ main: showOnboarding, no, more: [date, joined] });
+        return forStaff({ main: joined, other: showOnboarding, no, more: [date] });
+      }
 
       case "rejected":
         return forStaff({

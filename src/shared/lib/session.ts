@@ -7,7 +7,7 @@ export const LOGOUT_URL = "/accounts/logout/";
 const RETURN_KEY = "pravi-return-to";
 
 /** Pages that anyone can open without an account. */
-export const isPublicPath = (path: string) => path === "/careers" || path.startsWith("/careers/");
+export const isPublicPath = (path: string) => ["/careers", "/welcome"].some((page) => path === page || path.startsWith(`${page}/`));
 
 // storage throws when the browser blocks it
 function attempt<T>(action: () => T): T | null {

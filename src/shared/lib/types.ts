@@ -1,3 +1,5 @@
+import type { JoinerStatus } from "@/shared/api/onboarding";
+
 /** What the screens work with. lib/api turns the backend's answers into these. */
 
 /** Colour of someone's initials. "guest" is everyone outside the company. */
@@ -209,6 +211,8 @@ export interface Candidate {
   joinedAt: string | null;
   /** An employee account was made for them after they joined. */
   hasEmployee: boolean;
+  /** Their onboarding, once HR has started it. */
+  onboarding: { id: string; status: JoinerStatus } | null;
   /** From the last screening call. Only for those who may see pay. */
   expectedPay: number | null;
   rounds: Round[];
@@ -234,12 +238,20 @@ export type TodoKind =
   | "offer_answer"
   | "on_hold"
   | "joining"
-  | "posting";
+  | "posting"
+  | "onboarding_start"
+  | "onboarding_help"
+  | "onboarding_verify"
+  | "onboarding_late"
+  | "onboarding_document"
+  | "onboarding_missing";
 
 /** One line of work for the signed-in person. Similar work on one job is one line. */
 export interface Todo {
   kind: TodoKind;
-  jobId: string;
+  /** Empty for onboarding, which is about a person. */
+  jobId: string | null;
+  onboardingId: string | null;
   jobTitle: string;
   versionNo: number;
   /** How many versions the job has. */

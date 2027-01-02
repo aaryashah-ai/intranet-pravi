@@ -155,7 +155,8 @@ function OfferEmailForm({ candidate, templates }: { candidate: Candidate; templa
 
 /** They answered the offer email with yes. */
 export function AcceptedDialog({ candidate }: OfferDialogProps) {
-  const { reloadCandidate } = useApp();
+  const { me, reloadCandidate } = useApp();
+  const router = useRouter();
   return (
     <DateDialog
       title={`${candidate.name} accepted the offer`}
@@ -167,6 +168,8 @@ export function AcceptedDialog({ candidate }: OfferDialogProps) {
         await saveOfferAnswer(id, candidate.id, { answer: "accepted", joining_on: day || null });
         await reloadCandidate(candidate.id);
       }}
+      // they have left this list, and the next step is on their own page
+      onDone={() => can(me, "onboarding.manage") && router.push(`/recruitment/applications/${candidate.id}`)}
     />
   );
 }
@@ -226,7 +229,8 @@ export function JoinedDialog({ candidate }: OfferDialogProps) {
       }}
       // after this dialog has closed
       onDone={() => {
-        if (!can(me, "people.manage")) return;
+        // after onboarding they already have an account
+        if (!can(me, "people.manage") || candidate.hasEmployee || candidate.onboarding) return;
         openDialog(
           <Dialog
             title={`Create an employee account for ${candidate.name}?`}

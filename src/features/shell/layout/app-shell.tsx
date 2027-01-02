@@ -3,6 +3,7 @@
 import { MotionConfig } from "motion/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { JoiningPage } from "@/features/onboarding/own/joining-page";
 import { cn } from "@/shared/lib/cn";
 import { areaOf, pageKeyOf } from "@/shared/lib/navigation";
 import { isPublicPath, LOGIN_PATH } from "@/shared/lib/session";
@@ -27,6 +28,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div id="root">{children}</div>
       ) : session === "in" ? (
         <Frame>{children}</Frame>
+      ) : session === "joining" ? (
+        <JoiningPage />
       ) : session === "out" ? null : (
         <Opening />
       )}

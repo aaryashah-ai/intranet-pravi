@@ -10,7 +10,8 @@ import { TextField } from "@/shared/ui/field";
 import { LoadState } from "@/shared/ui/load-state";
 import { SelectField } from "@/shared/ui/select";
 import { chosen, NOBODY, orNobody, personOptions, TWO_COLUMNS } from "@/features/recruitment/dialogs/shared";
-import { isSuperAdmin, mayGiveMore, mayGiveRole, mayManageRole, PERMISSION_NAMES, ROLE_NAMES, ROLE_NOTES, usable, type Permission } from "@/shared/lib/access";
+import { EmployeeDocuments } from "@/features/onboarding/staff-documents";
+import { can, isSuperAdmin, mayGiveMore, mayGiveRole, mayManageRole, PERMISSION_NAMES, ROLE_NAMES, ROLE_NOTES, usable, type Permission } from "@/shared/lib/access";
 import {
   createAccount,
   createEmployee,
@@ -91,7 +92,7 @@ export async function loadRoleList() {
 
 /** Adds someone (no id), or changes one person's role, permissions and work details. */
 export function PersonPage({ id, teamId, applicationId }: { id?: string; teamId?: string; applicationId?: string }) {
-  const { data } = useApp();
+  const { data, me } = useApp();
   const joined = data.candidates.find((c) => c.id === applicationId && c.joinedAt && !c.hasEmployee);
   const { value, error, reload } = useLoaded(id ?? "new", async () => {
     const [account, employees, teams, choices, accounts] = await Promise.all([
@@ -118,6 +119,7 @@ export function PersonPage({ id, teamId, applicationId }: { id?: string; teamId?
             </p>
           ) : null}
           <PersonForm {...value} joined={joined} newTeam={value.teams.find((t) => t.id === teamId && t.selectable)} />
+          {value.employee && can(me, "onboarding.manage") ? <EmployeeDocuments employeeId={value.employee.id} /> : null}
         </>
       ) : (
         <LoadState error={error} onRetry={reload} />

@@ -1,4 +1,5 @@
 /** Jobs, candidates, interviews and feedback. */
+import type { JoinerStatus } from "./onboarding";
 import { can, isStaff, isSuperAdmin, usesRecruitment } from "../lib/access";
 import { placeOf, stepLabel } from "../lib/stages";
 import type {
@@ -85,6 +86,8 @@ interface ApplicationOut {
   joining_on: string | null;
   joined_at: string | null;
   has_employee: boolean;
+  onboarding_id: string | null;
+  onboarding_status: JoinerStatus | null;
   applied_at: string;
   full_name: string;
   email: string;
@@ -101,7 +104,8 @@ interface ApplicationOut {
 }
 interface TodoOut {
   kind: TodoKind;
-  job_id: string;
+  job_id: string | null;
+  onboarding_id: string | null;
   job_title: string;
   version_no: number;
   versions: number;
@@ -240,6 +244,7 @@ const toCandidate = (a: ApplicationOut): Candidate => ({
   joiningOn: a.joining_on,
   joinedAt: a.joined_at,
   hasEmployee: a.has_employee,
+  onboarding: a.onboarding_id && a.onboarding_status ? { id: a.onboarding_id, status: a.onboarding_status } : null,
   expectedPay: null,
   rounds: [],
 });
@@ -390,6 +395,7 @@ export const loadTodo = async (): Promise<Todo[]> =>
   (await orElse(api.get<TodoOut[]>(`${BASE}/todo/`), [])).map((t) => ({
     kind: t.kind,
     jobId: t.job_id,
+    onboardingId: t.onboarding_id,
     jobTitle: t.job_title,
     versionNo: t.version_no,
     versions: t.versions,
@@ -711,7 +717,7 @@ export const sendCandidateEmail = (kind: EmailKind, requestId: string, id: strin
 export interface AutomaticEmail extends EmailDraft {
   key: string;
   name: string;
-  reader: "candidate" | "interviewer" | "hr";
+  reader: "candidate" | "interviewer" | "hr" | "joiner";
   is_active: boolean;
   is_custom: boolean;
   updated_at: string | null;

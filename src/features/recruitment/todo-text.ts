@@ -46,6 +46,18 @@ export function todoTitle({ kind, count, candidateName, round }: Todo) {
       return `Did they join? ${who}`;
     case "posting":
       return `Post the job on ${plural(count, "more site")}`;
+    case "onboarding_start":
+      return `Start onboarding: ${who}`;
+    case "onboarding_help":
+      return `Account needs help: ${who}`;
+    case "onboarding_verify":
+      return `Verify the onboarding forms: ${who}`;
+    case "onboarding_late":
+      return `Onboarding forms are late: ${who}`;
+    case "onboarding_document":
+      return `Check a new document: ${who}`;
+    case "onboarding_missing":
+      return `Document still missing: ${who}`;
   }
 }
 
@@ -55,7 +67,8 @@ export function todoTime({ kind, since }: Todo) {
 }
 
 /** Straight to the work: the form, the one candidate, or the list of people waiting. */
-export function todoHref({ kind, jobId, step, round, count, candidateId, interviewId }: Todo) {
+export function todoHref({ kind, jobId, onboardingId, step, round, count, candidateId, interviewId }: Todo) {
+  if (!jobId) return count === 1 && onboardingId ? `/people/joiners/${onboardingId}` : "/people/joiners";
   if ((kind === "feedback" || kind === "confirm") && interviewId) return feedbackHref(interviewId);
   if (!step) return jobHref(jobId);
   const list = jobHref(jobId, placeOf({ step, round }));

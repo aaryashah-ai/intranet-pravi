@@ -15,7 +15,7 @@ export const CATEGORIES = [
   { id: "approvals", label: "Approvals", color: "#0f8f78", kinds: ["screened", "approval"] },
   { id: "interviews", label: "Interviews", color: "#9250c9", kinds: ["schedule", "interview", "confirm"] },
   { id: "feedback", label: "Feedback and decisions", color: "#c79200", kinds: ["feedback", "skip_request", "decide", "on_hold"] },
-  { id: "offers", label: "Offers and joining", color: "#cf4379", kinds: ["offer_call", "offer_email", "offer_email_failed", "offer_answer", "joining"] },
+  { id: "offers", label: "Offers and joining", color: "#cf4379", kinds: ["offer_call", "offer_email", "offer_email_failed", "offer_answer", "joining", "onboarding_start", "onboarding_help", "onboarding_verify", "onboarding_late", "onboarding_document", "onboarding_missing"] },
   { id: "posting", label: "Job posts", color: "#3a93d6", kinds: ["posting"] },
 ] as const satisfies { id: string; label: string; color: string; kinds: TodoKind[] }[];
 
@@ -53,7 +53,7 @@ export function todoCategories(data: AppData, me: Me): Category[] {
     key: [todo.kind, todo.jobId, todo.step, todo.round, todo.interviewId].join(),
     href: todoHref(todo),
     title: todoTitle(todo),
-    job: todo.versions > 1 ? `${todo.jobTitle}, version ${todo.versionNo}` : todo.jobTitle,
+    job: !todo.jobId && todo.count > 1 ? "New joiners" : todo.versions > 1 ? `${todo.jobTitle}, version ${todo.versionNo}` : todo.jobTitle,
     time: todoTime(todo),
     count: todo.count,
     waitingSince: todo.kind === "interview" ? undefined : todo.since,

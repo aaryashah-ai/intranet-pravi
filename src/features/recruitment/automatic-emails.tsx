@@ -9,7 +9,7 @@ import { loadAutomaticEmails, saveAutomaticEmail, type AutomaticEmail } from "@/
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
 
-export const READERS: Record<AutomaticEmail["reader"], string> = { candidate: "Candidate", interviewer: "Interviewer", hr: "HR" };
+export const READERS: Record<AutomaticEmail["reader"], string> = { candidate: "Candidate", interviewer: "Interviewer", hr: "HR", joiner: "New joiner" };
 
 /** The emails that go out by themselves, one row each. */
 export function AutomaticEmails() {
@@ -27,7 +27,7 @@ export function AutomaticEmails() {
   return (
     <Panel
       title="Automatic emails"
-      description="Sent by themselves: when an interview is booked, moved or cancelled, and each working morning while feedback is pending."
+      description="Sent by themselves, about interviews, pending feedback and onboarding."
     >
       {emails.map((email) => (
         <div key={email.key} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
@@ -44,7 +44,8 @@ export function AutomaticEmails() {
             <Link href={`/recruitment/templates/${email.key}`} className="pv-link" aria-label={`Edit ${email.name}, ${READERS[email.reader]}`}>
               Edit
             </Link>
-            <Button onClick={() => toggle(email)}>{email.is_active ? "Switch off" : "Switch on"}</Button>
+            {/* new joiners cannot sign in without this one */}
+            {email.key === "onboarding_form" ? null : <Button onClick={() => toggle(email)}>{email.is_active ? "Switch off" : "Switch on"}</Button>}
           </div>
         </div>
       ))}
