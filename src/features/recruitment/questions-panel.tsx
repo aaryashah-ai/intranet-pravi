@@ -42,7 +42,7 @@ export function QuestionsPanel({ title, description, action, questions, readOnly
           />
           <span className="w-44">
             <Select
-              label={`Answer type of question ${i + 1}`}
+              label={`Answer Type of Question ${i + 1}`}
               value={question.type}
               options={QUESTION_TYPES}
               onChange={(type) => edit(i, { type: type as QuestionType })}
@@ -64,7 +64,7 @@ export function QuestionsPanel({ title, description, action, questions, readOnly
           onClick={() => onChange([...questions, { id: newRequestId(), label: "", type: "agreement" }])}
         >
           <Plus className="size-4" />
-          Add question
+          Add Question
         </Button>
       </div>
     </Panel>

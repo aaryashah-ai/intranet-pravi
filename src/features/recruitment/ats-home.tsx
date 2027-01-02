@@ -26,18 +26,18 @@ export function AtsHome() {
             {mayPost ? (
               <Button variant="primary" onClick={() => openDialog(<JobDialog />)}>
                 <Plus className="size-4" />
-                Post a job
+                Post a Job
               </Button>
             ) : null}
           </header>
           {families.length ? (
             <JobRows families={families} />
           ) : (
-            <p className="none">{mayPost ? "No jobs yet." : "Nothing is assigned to you."}</p>
+            <p className="none">{mayPost ? "No jobs yet." : "Nothing is assigned to you yet."}</p>
           )}
           <footer>
             <Link href="/recruitment/jobs" className="pv-link">
-              All jobs
+              All Jobs
             </Link>
           </footer>
         </section>

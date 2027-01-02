@@ -19,51 +19,50 @@ export const STAGES: Stage[] = [
   { id: "screening", label: "Screening", steps: ["screening_pending", "screened", "approval_pending"] },
   {
     id: "interviews",
-    label: "Interviews and feedback",
+    label: "Interviews and Feedback",
     steps: ["schedule_pending", "scheduled", "conducted", "feedback_pending", "feedback_submitted"],
   },
-  { id: "offer", label: "Offer status", steps: ["call_pending", "called", "offer_sent", "on_hold"] },
-  { id: "response", label: "Candidate response", steps: ["accepted", "offer_rejected", "did_not_join"] },
+  { id: "offer", label: "Offer", steps: ["call_pending", "called", "offer_sent", "on_hold"] },
+  { id: "response", label: "Candidate Response", steps: ["accepted", "offer_rejected", "did_not_join"] },
 ];
 /** People who left the six stages. */
-export const NOT_SELECTED: Stage = { id: "not-selected", label: "Not selected", steps: ["rejected", "withdrawn"] };
+export const NOT_SELECTED: Stage = { id: "not-selected", label: "Not Selected", steps: ["rejected", "withdrawn"] };
 const GROUPS = [...STAGES, NOT_SELECTED];
 
 const LABELS: Record<Step, string> = {
   applied: "Applied",
-  shortlist_pending: "In review",
+  shortlist_pending: "Under Review",
   shortlisted: "Shortlisted",
-  screening_pending: "Pending screening",
-  screened: "Screened",
-  approval_pending: "Pending approval",
-  schedule_pending: "Pending scheduling",
-  scheduled: "Scheduled",
-  conducted: "Held",
-  feedback_pending: "Feedback pending",
-  feedback_submitted: "Feedback submitted",
-  call_pending: "Offer call to make",
-  called: "Offer call done",
-  offer_sent: "Offer rolled out",
-  on_hold: "On hold",
-  accepted: "Offer accepted",
-  offer_rejected: "Offer rejected",
-  did_not_join: "Did not join after acceptance",
+  screening_pending: "Awaiting Screening",
+  screened: "Screening Completed",
+  approval_pending: "Awaiting Approval",
+  schedule_pending: "Awaiting Scheduling",
+  scheduled: "Interview Scheduled",
+  conducted: "Awaiting Confirmation",
+  feedback_pending: "Awaiting Feedback",
+  feedback_submitted: "Feedback Submitted",
+  call_pending: "Awaiting Offer Call",
+  called: "Offer Call Completed",
+  offer_sent: "Offer Sent",
+  on_hold: "On Hold",
+  accepted: "Offer Accepted",
+  offer_rejected: "Offer Declined",
+  did_not_join: "No-Show",
   rejected: "Rejected",
   withdrawn: "Withdrawn",
 };
 /** Names from before the steps, still used in older history. */
-const OLD_LABELS: Record<string, string> = { in_review: "In review", interviewing: "Interviewing", offer: "Offer", hired: "Hired" };
+const OLD_LABELS: Record<string, string> = { in_review: "Under Review", interviewing: "Interviewing", offer: "Offer", hired: "Hired" };
 
 const isRoundStep = (step: Step) => STAGES[3].steps.includes(step);
 
-/** "Round 2 scheduled", "Pending round 2 scheduling". Without a round it is the plain name. */
+/** "Round 2: Interview Scheduled". Without a round it is the plain name. */
 export function stepLabel(step: string, round?: number | null) {
   const label = LABELS[step as Step] ?? OLD_LABELS[step] ?? step;
-  if (!round || !isRoundStep(step as Step)) return label;
-  return step === "schedule_pending" ? `Pending round ${round} scheduling` : `Round ${round} ${label.toLowerCase()}`;
+  return round && isRoundStep(step as Step) ? `Round ${round}: ${label}` : label;
 }
-/** Everyone who applied is one tab, so this one says what they wait for. */
-export const tabLabel = (place: Place) => (place.step === "applied" ? "To assign" : stepLabel(place.step, place.round));
+/** Everyone who applied is one tab, so this one says what they wait for. The round is named in the row above the tabs. */
+export const tabLabel = ({ step }: Place) => (step === "applied" ? "Unassigned" : stepLabel(step));
 
 /* ---------- places: a step, and the round when it is an interview ---------- */
 export interface Place {
@@ -167,7 +166,7 @@ export function jobFamilies(jobs: Job[]): JobFamily[] {
 }
 /** "3 Nov to 12 Dec", or "From 3 Dec" while it is not closed. The year is named when it is not this one. */
 export function jobDates({ openedAt, closedAt }: Job) {
-  if (!openedAt) return "Not opened yet";
+  if (!openedAt) return "Not Opened Yet";
   const from = dayOf(openedAt);
   const to = closedAt && dayOf(closedAt);
   const year = today().slice(0, 4);

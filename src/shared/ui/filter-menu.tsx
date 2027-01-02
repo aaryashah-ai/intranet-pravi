@@ -155,7 +155,7 @@ export function FilterMenu({ label, options, value, onChange }: FilterMenuProps)
                         onClick={() => onChange([])}
                         className="flex h-8 w-full cursor-pointer items-center justify-center rounded-[var(--r-item,9px)] text-[13px] text-foreground/60 outline-none hover:bg-foreground/[0.05] hover:text-foreground focus-visible:bg-foreground/[0.05]"
                       >
-                        Clear filter
+                        Clear Filter
                       </button>
                     </div>
                   ) : null}

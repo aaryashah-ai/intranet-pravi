@@ -75,7 +75,7 @@ export function PlanFields({ plan, onChange, teams, departmentId }: PlanFieldsPr
   const people = [...data.people].sort((a, b) => a.name.localeCompare(b.name)).map((p) => p.id);
   return (
     <div className={TWO_COLUMNS}>
-      <DateField label="Joining date" value={plan.joiningOn} onChange={(joiningOn) => set({ joiningOn })} min={today()} optional />
+      <DateField label="Joining Date" value={plan.joiningOn} onChange={(joiningOn) => set({ joiningOn })} min={today()} optional />
       <RoleField role={plan.role} onChange={(role) => set({ role })} />
       <SelectField
         label="Team"
@@ -84,14 +84,14 @@ export function PlanFields({ plan, onChange, teams, departmentId }: PlanFieldsPr
           const lead = teams.find((t) => t.id === teamId)?.manager_id;
           set({ teamId, ...(plan.managerId === NOBODY && lead ? { managerId: lead } : {}) });
         }}
-        options={[orNobody("Decide later"), ...ordered.map((t) => ({ value: t.id, label: t.name }))]}
+        options={[orNobody("Decide Later"), ...ordered.map((t) => ({ value: t.id, label: t.name }))]}
       />
       <SelectField
-        label="Reports to"
+        label="Reports To"
         value={plan.managerId}
         onChange={(managerId) => set({ managerId })}
         search="Find a person"
-        options={[orNobody(plan.teamId === NOBODY ? "Decide later" : "The team's manager"), ...personOptions(people)]}
+        options={[orNobody(plan.teamId === NOBODY ? "Decide Later" : "The team's manager"), ...personOptions(people)]}
       />
     </div>
   );

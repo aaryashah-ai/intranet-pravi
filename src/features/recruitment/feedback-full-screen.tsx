@@ -72,7 +72,7 @@ export function FeedbackFullScreen({ candidate, roundId }: FeedbackFullScreenPro
       className="pv-full"
     >
       <header>
-        <h2 id={titleId}>Interview feedback</h2>
+        <h2 id={titleId}>Interview Feedback</h2>
         <RoundBadge round={round} />
         {rounds.length > 1 ? (
           <PillGroup
@@ -87,7 +87,7 @@ export function FeedbackFullScreen({ candidate, roundId }: FeedbackFullScreenPro
         ) : null}
         <Button onClick={() => openDialog(null)} className="ml-auto">
           <Minimize2 className="size-4" />
-          Exit full screen
+          Exit Full Screen
         </Button>
       </header>
       <div className="sheet">
@@ -102,7 +102,7 @@ export function FeedbackFullScreen({ candidate, roundId }: FeedbackFullScreenPro
         {feedback.confidential ? <p className="hint">Confidential. Please do not share it.</p> : null}
         {feedback.average === null ? null : (
           <p className="hint">
-            Average rating <b>{feedback.average}</b> out of 5
+            Average Rating <b>{feedback.average}</b> out of 5
           </p>
         )}
         <ol>

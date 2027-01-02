@@ -94,13 +94,13 @@ export function JobPage({ jobId, place: placeId }: { jobId: string; place?: stri
         sameStep={!!place && !isLookBack(place)}
         // shortlisted people are looked up there and worked on in the tabs after it
         withActions={!!place && place.step !== "shortlisted"}
-        empty={place ? "Nobody is here right now." : "Nobody has applied yet."}
+        empty={place ? "No candidates at this stage." : "No applications yet."}
       />
       {place?.step === "schedule_pending" && place.round === 1 ? (
         // only hidden when empty, because the list closes the panel after its last person
         <section className="mt-7" hidden={!onTheWay.length}>
           <h2 className="pv-listhead">
-            Waiting for approval <em>{onTheWay.length}</em>
+            Awaiting Approval <em>{onTheWay.length}</em>
           </h2>
           <CandidateList candidates={onTheWay.sort(byWaiting)} at="approval_pending" sameStep empty="" />
         </section>
@@ -119,7 +119,7 @@ function JobHeader({ job, people }: { job: Job; people: Candidate[] }) {
   return (
     <div className="pv-jobtop">
       <Link href="/recruitment/jobs" className="pv-back">
-        ← All jobs
+        ← All Jobs
       </Link>
       <div>
         <div>
@@ -137,7 +137,7 @@ function JobHeader({ job, people }: { job: Job; people: Candidate[] }) {
           />
           {lost ? (
             <p className="lists">
-              <Link href={jobHref(job.id, firstPlace(data, job.id, [NOT_SELECTED]))}>Not selected ({lost})</Link>
+              <Link href={jobHref(job.id, firstPlace(data, job.id, [NOT_SELECTED]))}>Not Selected ({lost})</Link>
             </p>
           ) : null}
         </div>
@@ -157,17 +157,17 @@ function JobHeader({ job, people }: { job: Job; people: Candidate[] }) {
           {can(me, "jobs.manage") ? (
             <>
               <PostingChips job={job} />
-              <Button onClick={() => openDialog(<JobDialog job={job} />)}>Edit job</Button>
+              <Button onClick={() => openDialog(<JobDialog job={job} />)}>Edit Job</Button>
               <MenuButton
-                label="More for this job"
+                label="More for This Job"
                 items={[
                   ...(isStaff(me)
                     ? [
-                        { label: "Add referred candidates", onClick: () => openDialog(<ResumeZipDialog job={job} referred />) },
-                        { label: "Import candidates", onClick: () => openDialog(<ResumeZipDialog job={job} />) },
+                        { label: "Add Referred Candidates", onClick: () => openDialog(<ResumeZipDialog job={job} referred />) },
+                        { label: "Import Candidates", onClick: () => openDialog(<ResumeZipDialog job={job} />) },
                       ]
                     : []),
-                  { label: "Open a new version", onClick: () => openDialog(<JobDialog again={versions[0]} />) },
+                  { label: "Open New Version", onClick: () => openDialog(<JobDialog again={versions[0]} />) },
                 ]}
               >
                 <Ellipsis className="size-4" />

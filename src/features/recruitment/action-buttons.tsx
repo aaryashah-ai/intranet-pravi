@@ -27,7 +27,7 @@ export function ActionButtons({ actions: { main, other, no, away = [], more = []
         </span>
       ) : null}
       {more.length ? (
-        <MenuButton label="More choices" items={more}>
+        <MenuButton label="More Actions" items={more}>
           <Ellipsis className="size-4" />
         </MenuButton>
       ) : null}

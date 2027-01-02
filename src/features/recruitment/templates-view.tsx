@@ -21,9 +21,9 @@ import { AutomaticEmails } from "./automatic-emails";
 import { SettingsTabs } from "./settings-tabs";
 
 const KINDS: { value: TemplateKind; label: string }[] = [
-  { value: "offer", label: "Offer emails" },
-  { value: "candidate_rejection", label: "Rejection emails" },
-  { value: "candidate_on_hold", label: "On-hold emails" },
+  { value: "offer", label: "Offer Emails" },
+  { value: "candidate_rejection", label: "Rejection Emails" },
+  { value: "candidate_on_hold", label: "On-Hold Emails" },
 ];
 
 /** Wording of the emails HR sends to candidates. */
@@ -33,10 +33,10 @@ export function TemplatesView() {
   const edit = (template?: Template) => openDialog(<TemplateDialog template={template} onSaved={reload} />);
   return (
     <>
-      <PageHeader title="Email templates" note="Emails that go out by themselves, and wording HR starts from when they write to a candidate.">
+      <PageHeader title="Email Templates" note="Emails that go out by themselves, and wording HR starts from when they write to a candidate.">
         <Button variant="primary" onClick={() => edit()}>
           <Plus className="size-4" />
-          New template
+          New Template
         </Button>
       </PageHeader>
       <SettingsTabs />
@@ -58,7 +58,7 @@ export function TemplatesView() {
           ))}
         </div>
       ) : (
-        <EmptyState title="No templates yet" note="Write the first one for HR to start from." />
+        <EmptyState title="No Templates Yet" note="Write the first one for HR to start from." />
       )}
     </>
   );
@@ -89,13 +89,13 @@ function TemplateList({ title, templates, onEdit, onChanged }: TemplateListProps
           <div className="min-w-0 flex-1 basis-[280px]">
             <p className="flex items-center gap-2 text-[14px] font-medium">
               {template.name}
-              {template.is_active ? null : <Tag>Not in use</Tag>}
+              {template.is_active ? null : <Tag>Switched Off</Tag>}
             </p>
             <p className="mt-0.5 text-[13px] text-foreground/55">{template.subject}</p>
           </div>
           <div className="flex gap-2">
             <Button onClick={() => onEdit(template)}>Edit</Button>
-            <Button onClick={() => toggle(template)}>{template.is_active ? "Switch off" : "Use again"}</Button>
+            <Button onClick={() => toggle(template)}>{template.is_active ? "Switch Off" : "Switch On"}</Button>
           </div>
         </div>
       ))}
@@ -119,12 +119,12 @@ function TemplateDialog({ template, onSaved }: { template?: Template; onSaved: (
   };
   return (
     <Dialog
-      title={template ? "Edit template" : "New template"}
+      title={template ? "Edit Template" : "New Template"}
       note={'Coloured tags are filled in for each email. Type "/" to add one.'}
     >
-      <DialogForm submitLabel="Save template" error={error} busy={busy} onSubmit={save}>
+      <DialogForm submitLabel="Save Template" error={error} busy={busy} onSubmit={save}>
         {template ? null : <SelectField label="For" value={kind} onChange={(value) => setKind(value as TemplateKind)} options={KINDS} />}
-        <TextField label="Name (only your team sees it)" value={name} onChange={setName} />
+        <TextField label="Template Name (Internal)" value={name} onChange={setName} />
         <SubjectField canInsert label="Subject" value={subject} onChange={setSubject} />
         <FormattedField variables="insert" label="Message" value={body} onChange={setBody} />
       </DialogForm>

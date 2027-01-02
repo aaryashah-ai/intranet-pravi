@@ -67,9 +67,9 @@ export const ATS_HOME = "/recruitment";
 
 /** Settings that apply to every job, for the people who may change them. */
 export const recruitmentSettings = (me: Me) => [
-  ...(isSuperAdmin(me) ? [{ label: "Hiring settings", href: "/recruitment/settings" }] : []),
-  ...(can(me, "forms.edit") || isSuperAdmin(me) ? [{ label: "Standard feedback form", href: "/recruitment/feedback-forms" }] : []),
-  ...(can(me, "templates.edit") ? [{ label: "Email templates", href: "/recruitment/templates" }] : []),
+  ...(isSuperAdmin(me) ? [{ label: "Hiring Settings", href: "/recruitment/settings" }] : []),
+  ...(can(me, "forms.edit") || isSuperAdmin(me) ? [{ label: "Standard Feedback Form", href: "/recruitment/feedback-forms" }] : []),
+  ...(can(me, "templates.edit") ? [{ label: "Email Templates", href: "/recruitment/templates" }] : []),
 ];
 
 /** Only what does not belong to one job. Calls, interviews and requests are inside each job, and Candidates finds someone in any of them. */
@@ -94,7 +94,7 @@ export function settingsPages(pathname: string, me: Me): { label: string; href: 
   const [, area, list, jobId] = pathname.split("/");
   if (area === "recruitment") {
     const isJob = list === "jobs" && !!jobId && can(me, "forms.edit");
-    return [...(isJob ? [{ label: "Feedback forms of this job", href: `/recruitment/jobs/${jobId}/settings` }] : []), ...recruitmentSettings(me)];
+    return [...(isJob ? [{ label: "Feedback Forms for This Job", href: `/recruitment/jobs/${jobId}/settings` }] : []), ...recruitmentSettings(me)];
   }
   if (area === "leave" && runsLeave(me)) return [{ label: "Leave settings", href: CONFIG }];
   return [];

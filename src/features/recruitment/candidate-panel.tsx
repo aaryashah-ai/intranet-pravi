@@ -70,7 +70,7 @@ export function CandidatePanel({ candidate, at = placeOf(candidate) }: Candidate
           </button>
         ) : next ? (
           <button type="button" className="pv-link text-[13.5px]" onClick={() => showCandidate(next)}>
-            Next resume to review →
+            Next Resume to Review →
           </button>
         ) : null
       }
@@ -199,7 +199,7 @@ function Loaded({ candidate, at, onGiveFeedback }: LoadedProps) {
   );
 }
 
-const APPROVAL = { pending: "Waiting", approved: "Approved", declined: "Not approved" };
+const APPROVAL = { pending: "Pending", approved: "Approved", declined: "Declined" };
 
 /** What the candidate filled in when they applied, and who looks after the application. */
 function Details({ candidate: c }: { candidate: Candidate }) {
@@ -217,20 +217,20 @@ function Details({ candidate: c }: { candidate: Candidate }) {
       <InfoSection title="Application" icon={FileText}>
         <Facts
           rows={[
-            ["Applied on", formatDate(dayOf(c.appliedAt))],
+            ["Applied On", formatDate(dayOf(c.appliedAt))],
             ["Source", c.source],
-            ["Referred by", c.referredBy && nameOf(c.referredBy)],
+            ["Referred By", c.referredBy && nameOf(c.referredBy)],
             ["Reviewer", c.reviewerId && nameOf(c.reviewerId)],
             ["Approver", c.approverId && c.approval && nameOf(c.approverId)],
             ["Approval", c.approval && APPROVAL[c.approval]],
           ]}
         />
       </InfoSection>
-      <InfoSection title="Experience and education" icon={GraduationCap}>
+      <InfoSection title="Experience and Education" icon={GraduationCap}>
         <Facts
           rows={[
             ["Experience", orNone(c.experience === null ? null : plural(c.experience, "year"))],
-            ["Notice period", orNone(c.noticeDays === null ? null : plural(c.noticeDays, "day"))],
+            ["Notice Period", orNone(c.noticeDays === null ? null : plural(c.noticeDays, "day"))],
             ["Degree", orNone(c.degree)],
             ["Masters", orNone(c.masters)],
             ["Class 12", orNone(c.class12)],

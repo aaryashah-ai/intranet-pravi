@@ -19,10 +19,10 @@ import { chosen, NOBODY, TWO_COLUMNS } from "./shared";
 type Result = (typeof CALL_RESULTS)[number]["value"];
 
 const SUBMIT_LABEL: Record<Result, string> = {
-  connected: "Save call",
-  no_answer: "Save and try later",
-  call_back: "Save callback",
-  not_interested: "Mark not interested",
+  connected: "Save Call",
+  no_answer: "Save and Try Later",
+  call_back: "Save Callback",
+  not_interested: "Mark as Not Interested",
 };
 
 const number = (text: string) => (text.trim() ? Number(text) : null);
@@ -108,7 +108,7 @@ export function CallDialog({ candidate }: { candidate: Candidate }) {
         extra={
           connected ? (
             <label className="pv-x-field pv-check">
-              <span>Willing to relocate</span>
+              <span>Willing to Relocate</span>
               <input type="checkbox" checked={willRelocate} onChange={(e) => setWillRelocate(e.target.checked)} />
             </label>
           ) : undefined
@@ -126,24 +126,24 @@ export function CallDialog({ candidate }: { candidate: Candidate }) {
           />
           {connected ? (
             <>
-              {text("experience", "Total experience (years)", { type: "number", min: 0, step: 0.5 })}
+              {text("experience", "Total Experience (Years)", { type: "number", min: 0, step: 0.5 })}
               <PayField name="Current" placeholder="9,00,000" value={currentPay} onChange={setCurrentPay} />
               <PayField name="Expected" placeholder="12,00,000" value={expectedPay} onChange={setExpectedPay} />
-              {text("noticeDays", "Notice period (days)", { type: "number", min: 0, placeholder: "30" })}
-              {text("joinDate", "Can join from", { type: "date" })}
-              {text("city", "Current city")}
-              <SelectField label="Work preference" value={form.workMode} onChange={set("workMode")} options={toOptions(WORK_MODES)} />
+              {text("noticeDays", "Notice Period (Days)", { type: "number", min: 0, placeholder: "30" })}
+              {text("joinDate", "Available From", { type: "date" })}
+              {text("city", "Current City")}
+              <SelectField label="Work Preference" value={form.workMode} onChange={set("workMode")} options={toOptions(WORK_MODES)} />
             </>
           ) : null}
           {result === "call_back" ? (
             <>
-              {text("callDate", "Call back on", { type: "date", min: today() })}
+              {text("callDate", "Callback Date", { type: "date", min: today() })}
               {text("callTime", "Time (IST)", { type: "time" })}
             </>
           ) : null}
           {result === "not_interested" ? (
             <SelectField
-              label="Main reason"
+              label="Main Reason"
               value={form.declineReason}
               onChange={set("declineReason")}
               options={toOptions(DECLINE_REASONS)}
@@ -152,16 +152,16 @@ export function CallDialog({ candidate }: { candidate: Candidate }) {
         </div>
         {connected ? (
           <>
-            {text("whyMove", "Why are they looking to move?")}
-            {text("otherOffers", "Other offers")}
+            {text("whyMove", "Reason for Change")}
+            {text("otherOffers", "Other Offers")}
             <div className={TWO_COLUMNS}>
-              <SelectField label="Next step" value={form.next} onChange={set("next")} options={[...NEXT_STEPS]} />
+              <SelectField label="Next Step" value={form.next} onChange={set("next")} options={[...NEXT_STEPS]} />
               {form.next === "proceed" ? (
                 <PersonField
-                  label="Who approves the interview?"
+                  label="Approver"
                   value={form.approver}
                   onChange={set("approver")}
-                  nobody="Choose later"
+                  nobody="Choose Later"
                   people={data.reviewers}
                 />
               ) : null}
@@ -169,7 +169,7 @@ export function CallDialog({ candidate }: { candidate: Candidate }) {
           </>
         ) : null}
         <FormattedField
-          label={result === "call_back" ? "What did they say?" : "Notes"}
+          label={result === "call_back" ? "Candidate’s Comments" : "Notes"}
           short
           value={form.notes}
           onChange={set("notes")}

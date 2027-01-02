@@ -78,8 +78,8 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
   };
 
   return (
-    <Dialog title={moving ? `Edit interview, round ${number}` : `Schedule round ${number}`} note={candidate.name} notePerson>
-      <DialogForm submitLabel={moving ? "Save changes" : "Schedule interview"} error={error} busy={busy} onSubmit={save}>
+    <Dialog title={moving ? `Edit Round ${number} Interview` : `Schedule Round ${number}`} note={candidate.name} notePerson>
+      <DialogForm submitLabel={moving ? "Save Changes" : "Schedule Interview"} error={error} busy={busy} onSubmit={save}>
         <div className={TWO_COLUMNS}>
           <PersonField
             label="Interviewer"
@@ -88,9 +88,9 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
             onChange={setFirstId}
           />
           <PersonField
-            label="Second interviewer (optional)"
+            label="Second Interviewer (Optional)"
             value={secondId}
-            nobody="Nobody"
+            nobody="None"
             people={interviewers.filter((id) => id !== firstId)}
             onChange={setSecondId}
           />
@@ -98,14 +98,14 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
         <div className={TWO_COLUMNS}>
           <TextField label="Date" type="date" min={today()} value={date} onChange={setDate} />
           <TextField label="Time (IST)" type="time" value={time} onChange={setTime} />
-          <SelectField label="Length" value={minutes} options={DURATIONS} onChange={setMinutes} />
+          <SelectField label="Duration" value={minutes} options={DURATIONS} onChange={setMinutes} />
         </div>
         <label className="flex cursor-pointer items-start gap-3 rounded-[12px] border px-3.5 py-2.5 text-[14px]">
           <span className="mt-px">
-            <Checkbox label="No feedback needed" checked={noFeedback} onChange={setNoFeedback} />
+            <Checkbox label="No Feedback Required" checked={noFeedback} onChange={setNoFeedback} />
           </span>
           <span>
-            No feedback needed
+            No Feedback Required
             <span className="block text-[12.5px] text-foreground/55">
               {namesOf(panel) || "The interviewer"} will not be asked for feedback on round {number}. HR decides without it.
             </span>
@@ -123,7 +123,7 @@ export function ScheduleDialog({ candidate, moving }: { candidate: Candidate; mo
             candidate, the interviewers and HR get an email, and it is put in their calendars.
           </p>
         ) : null}
-        {moving ? <TextAreaField label="Why does it change?" rows={2} value={reason} onChange={setReason} /> : null}
+        {moving ? <TextAreaField label="Reason for Change" rows={2} value={reason} onChange={setReason} /> : null}
       </DialogForm>
     </Dialog>
   );

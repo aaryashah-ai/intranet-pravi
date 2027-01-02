@@ -45,8 +45,8 @@ export function RoundsOverview({ candidate, first }: RoundsOverviewProps) {
     <div className="pv-rounds">
       {options.length > 1 ? (
         <div className="pick">
-          <span>Feedback form</span>
-          <PillGroup label="Feedback form" value={selected} options={options} onChange={setChosen} />
+          <span>Feedback Form</span>
+          <PillGroup label="Feedback Form" value={selected} options={options} onChange={setChosen} />
         </div>
       ) : null}
       {shown ? (
@@ -87,20 +87,20 @@ function RoundDetails({ candidate, round }: { candidate: Candidate; round: Round
           ["Interviewers", namesOf(round.interviewerIds)],
           ["Date", formatDate(dayOf(round.startsAt))],
           ["Time", `${timeOf(round.startsAt)} to ${timeOf(round.endsAt)}`],
-          ["Held on", MEETING_NAMES[round.provider]],
+          ["Meeting Platform", MEETING_NAMES[round.provider]],
           [
             "Meeting",
             round.link && !feedback && (
               <a href={round.link} target="_blank" rel="noreferrer" className="pv-link">
-                Join the meeting
+                Join Meeting
               </a>
             ),
           ],
-          ["Invitation", round.invite === "failed" && staff && <span className="text-(--st-danger)">Did not go out</span>],
-          ["Feedback", !round.feedbackNeeded && !feedback && "Not needed for this round"],
-          ["Also open to", shared.length > 0 && namesOf(shared)],
+          ["Invitation", round.invite === "failed" && staff && <span className="text-(--st-danger)">Not Sent</span>],
+          ["Feedback", !round.feedbackNeeded && !feedback && "Not Required for This Round"],
+          ["Also Shared With", shared.length > 0 && namesOf(shared)],
           ["Emails", round.emails.length > 0 && <InterviewEmails candidate={candidate} round={round} />, "wide"],
-          ["Why feedback is not needed", skip?.status === "excused" && skip.reason, "wide"],
+          ["Reason for Waiver", skip?.status === "excused" && skip.reason, "wide"],
         ]}
       />
       {feedback ? (
@@ -127,13 +127,13 @@ function FeedbackSheet({ feedback, onFullScreen }: { feedback: Feedback; onFullS
           Feedback
           {feedback.average === null ? null : (
             <span>
-              Average rating <b>{feedback.average}</b> out of 5
+              Average Rating <b>{feedback.average}</b> out of 5
             </span>
           )}
         </h4>
         <Button onClick={onFullScreen}>
           <Maximize2 className="size-4" />
-          Full screen
+          Full Screen
         </Button>
       </div>
       {short.length ? (
@@ -172,7 +172,7 @@ function AskForAccess({ candidate, round }: { candidate: Candidate; round: Round
   const ask = async () => setAsked(await run(() => askForAccess(round), "Request sent to HR", "Sending your request…"));
   return (
     <div className="note">
-      <Button onClick={ask}>Ask HR to read it</Button>
+      <Button onClick={ask}>Request Access</Button>
     </div>
   );
 }

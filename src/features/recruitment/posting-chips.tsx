@@ -5,13 +5,13 @@ import type { Job } from "@/shared/lib/types";
 import { useApp } from "@/shared/store/app-store";
 import { PostingDialog } from "./dialogs/posting-dialog";
 
-const STATUS = { live: "Live", to_post: "To post" };
+const STATUS = { live: "Live", to_post: "Not Posted" };
 
 /** Where a job is posted. Opens the posting pop-up. */
 export function PostingChips({ job }: { job: Job }) {
   const { openDialog } = useApp();
   return (
-    <button type="button" className="pv-posting" title="Links and posting" onClick={() => openDialog(<PostingDialog job={job} />)}>
+    <button type="button" className="pv-posting" title="Links and Posting" onClick={() => openDialog(<PostingDialog job={job} />)}>
       {job.channels.map(({ platform, status }) =>
         status === "closed" ? null : (
           <span key={platform} data-live={status === "live" && job.status === "open" ? "" : undefined}>
@@ -19,7 +19,7 @@ export function PostingChips({ job }: { job: Job }) {
           </span>
         ),
       )}
-      {job.channels.every((c) => c.status === "closed") ? <span>Not posted</span> : null}
+      {job.channels.every((c) => c.status === "closed") ? <span>Not Posted</span> : null}
     </button>
   );
 }
