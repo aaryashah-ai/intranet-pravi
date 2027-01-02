@@ -9,8 +9,10 @@ import { areaOf, pageKeyOf } from "@/shared/lib/navigation";
 import { isPublicPath, LOGIN_PATH } from "@/shared/lib/session";
 import { useApp } from "@/shared/store/app-store";
 import { Logo } from "@/shared/ui/logo";
-import { Island } from "../notifications/island";
+import { AssistantProvider } from "@/features/assistant/assistant-provider";
+import { AssistantPanel } from "@/features/assistant/assistant-panel";
 import { NotificationPanel } from "../notifications/notification-panel";
+import { Toaster } from "../notifications/toaster";
 import { Button } from "@/shared/ui/button";
 import { MobileTabs } from "./mobile-tabs";
 import { TopBar } from "./top-bar";
@@ -65,7 +67,7 @@ function Frame({ children }: { children: ReactNode }) {
   const isHome = area === "home";
 
   return (
-    <>
+    <AssistantProvider>
       <div id="root">
         <div className={cn("pv-shell", isHome && "is-home")}>
           <TopBar isHome={isHome} />
@@ -84,8 +86,9 @@ function Frame({ children }: { children: ReactNode }) {
       </div>
       {isHome ? null : <MobileTabs />}
       <NotificationPanel />
-      <Island />
-    </>
+      <AssistantPanel />
+      <Toaster />
+    </AssistantProvider>
   );
 }
 

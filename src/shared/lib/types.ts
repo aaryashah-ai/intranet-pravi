@@ -188,6 +188,7 @@ export interface Candidate {
   noticeDays: number | null;
   degree: string | null;
   masters: string | null;
+  skills: string[];
   class10: string | null;
   class12: string | null;
   /** Who has to act next: employees, or the account of the HR person in charge. Empty means all of HR. */
@@ -308,6 +309,8 @@ export interface AppData {
 /* ---------- notifications ---------- */
 export interface NotificationItem {
   id: string;
+  /** "recruitment", or what happened to leave, such as "leave.approved". */
+  kind: string;
   title: string;
   /** Page it is about. */
   href: string;

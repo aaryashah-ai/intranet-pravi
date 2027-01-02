@@ -17,6 +17,7 @@ export async function loadNotifications(): Promise<NotificationItem[]> {
   const { items } = await api.get<{ items: NotificationOut[] }>(`${BASE}?limit=50`);
   return items.map((n) => ({
     id: n.id,
+    kind: n.kind,
     title: n.title,
     href: n.link,
     tab: n.kind === "recruitment" ? "ATS" : "HRMS",
@@ -25,3 +26,5 @@ export async function loadNotifications(): Promise<NotificationItem[]> {
   }));
 }
 export const markNotificationRead = (id: string) => api.post(`${BASE}${id}/read/`);
+/** This one and all that came before it. Later ones have not been seen yet. */
+export const markNotificationsRead = (newestId: string) => api.post(`${BASE}read-all/`, { newest_id: newestId });

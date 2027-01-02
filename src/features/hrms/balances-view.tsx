@@ -147,10 +147,10 @@ export function PersonBalance({ id }: { id: string }) {
     (row): row is [SpecialDay, SpecialLeave] => !!row[1],
   );
   const credit = (kind: SpecialDay) =>
-    void run(async () => {
+    run(async () => {
       await creditSpecialDay(id, kind);
       await reload();
-    }, "Day credited");
+    }, "Day credited", "Crediting the day…");
   return (
     <div className="max-w-[640px]">
       <Link href="/leave/config/balances" className="pv-back">

@@ -11,6 +11,7 @@ import { useApp } from "@/shared/store/app-store";
 import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
+import { OneAtATime } from "@/shared/ui/one-at-a-time";
 import { TextField } from "@/shared/ui/field";
 import { SelectField } from "@/shared/ui/select";
 import { asksToWithdraw, leaveDates, leaveDays } from "./leave-row";
@@ -24,13 +25,14 @@ export function useDecide(leave: Leave, onChanged: () => Promise<void>) {
   const what = withdrawal ? `the cancellation of ${name}'s leave` : `the leave of ${name}`;
 
   const approve = () =>
-    void run(
+    run(
       async () => {
         await (withdrawal ? approveWithdrawal(withdrawal.id) : approveLeave(leave.id));
         await onChanged();
         void checkNotifications();
       },
       withdrawal ? "Leave cancelled" : "Leave approved",
+      withdrawal ? "Cancelling the leave…" : "Approving the leave…",
     );
   // the days all come back, so the approver has to know whether they were worked
   const askFirst = () =>
@@ -130,7 +132,7 @@ function PartDialog({ leave, onChanged }: { leave: Leave; onChanged: () => Promi
 export function DecideButtons({ leave, onChanged, className }: { leave: Leave; onChanged: () => Promise<void>; className?: string }) {
   const { what, dates, approve, partly, reject } = useDecide(leave, onChanged);
   return (
-    <>
+    <OneAtATime>
       <Button
         variant="primary"
         className={className}
@@ -147,6 +149,6 @@ export function DecideButtons({ leave, onChanged, className }: { leave: Leave; o
       <Button variant="danger" className={className} aria-label={`Reject ${what}, ${dates}`} onClick={reject}>
         Reject
       </Button>
-    </>
+    </OneAtATime>
   );
 }

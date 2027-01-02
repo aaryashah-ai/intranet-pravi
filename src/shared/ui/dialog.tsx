@@ -7,6 +7,7 @@ import { cn } from "@/shared/lib/cn";
 import { withInitials } from "@/shared/lib/format";
 import { useApp } from "@/shared/store/app-store";
 import { Button } from "./button";
+import { OneAtATime, useGroup } from "./one-at-a-time";
 import { EASE, POPOVER_SHADOW } from "./styles";
 
 /** Moves focus into a pop-up, keeps Tab inside it, and gives focus back when it closes. */
@@ -53,8 +54,17 @@ interface DialogProps {
   children: ReactNode;
 }
 
-/** Pop-up. Closes with Escape, the cross, or a press outside unless something was typed in it. */
-export function Dialog({ title, note, notePerson = false, wide = false, children }: DialogProps) {
+/** Pop-up. Closes with Escape, the cross, or a press outside unless something was typed in it. Stays while it is saving. */
+export function Dialog(props: DialogProps) {
+  return (
+    <OneAtATime>
+      <Frame {...props} />
+    </OneAtATime>
+  );
+}
+
+function Frame({ title, note, notePerson = false, wide = false, children }: DialogProps) {
+  const saving = !!useGroup()?.busy;
   const { openDialog } = useApp();
   const panel = useRef<HTMLDivElement>(null);
   const trapFocus = useFocusTrap(panel);
@@ -65,11 +75,11 @@ export function Dialog({ title, note, notePerson = false, wide = false, children
   // on the window, so Escape still works when the focused button disappears
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented) openDialog(null);
+      if (event.key === "Escape" && !event.defaultPrevented && !saving) openDialog(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [openDialog]);
+  }, [openDialog, saving]);
 
   return (
     <motion.div
@@ -78,7 +88,7 @@ export function Dialog({ title, note, notePerson = false, wide = false, children
       transition={{ duration: 0.18 }}
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
       onPointerDown={(event) => {
-        if (event.target === event.currentTarget && !typed.current) close();
+        if (event.target === event.currentTarget && !typed.current && !saving) close();
       }}
     >
       <motion.div

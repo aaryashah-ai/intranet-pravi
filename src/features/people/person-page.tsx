@@ -492,11 +492,11 @@ function PersonForm({ account, employee, teams, choices, emails, newTeam, joined
                     note="They are signed out and cannot come back in. Their records stay. This cannot be undone here."
                     confirmLabel="Switch off"
                     onConfirm={() =>
-                      void run(async () => {
+                      run(async () => {
                         await deactivateAccount(account.id);
                         await reload();
                         router.push("/people");
-                      }, `${account.name} can no longer sign in`)
+                      }, `${account.name} can no longer sign in`, "Switching off the account…")
                     }
                   />,
                 )

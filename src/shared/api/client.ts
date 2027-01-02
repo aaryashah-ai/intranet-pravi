@@ -92,7 +92,7 @@ async function detailOf(response: Response) {
 /* ---------- requests ---------- */
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
-async function send(method: Method, path: string, body: unknown, freshToken: boolean) {
+async function send(method: Method, path: string, body: unknown, freshToken: boolean, signal?: AbortSignal) {
   const headers: Record<string, string> = { Accept: "application/json" };
   const isForm = body instanceof FormData;
   try {
@@ -102,6 +102,7 @@ async function send(method: Method, path: string, body: unknown, freshToken: boo
       method,
       headers,
       credentials: "same-origin",
+      signal,
       body: isForm ? body : body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -109,21 +110,44 @@ async function send(method: Method, path: string, body: unknown, freshToken: boo
   }
 }
 
-async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+/** The backend's answer, or an ApiError with a sentence for the screen. */
+async function answered(method: Method, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
   if (method !== "GET") await checkUser();
-  let response = await send(method, path, body, false);
+  let response = await send(method, path, body, false, signal);
   let detail = response.ok ? undefined : await detailOf(response);
   // signing in or out in another tab replaces the token
   if (response.status === 403 && /csrf/i.test(String(detail))) {
-    response = await send(method, path, body, true);
+    response = await send(method, path, body, true, signal);
     detail = response.ok ? undefined : await detailOf(response);
   }
-  if (response.ok) return (response.status === 204 ? undefined : await response.json()) as T;
+  if (response.ok) return response;
   if (response.status === 401) {
     signedOut();
     throw new ApiError("Your session has ended. Sign in again.", 401);
   }
   throw new ApiError(messageOf(response.status, detail), response.status);
+}
+
+async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  const response = await answered(method, path, body);
+  return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+/** Sends something and reads the answer while it is still being written, as server-sent events. */
+export async function streamPost(path: string, body: unknown, onEvent: (kind: string, data: unknown) => void, signal: AbortSignal) {
+  const response = await answered("POST", path, body, signal);
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let waiting = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    const blocks = (waiting + value).split("\n\n");
+    waiting = blocks.pop()!;
+    for (const block of blocks) {
+      const [, kind, data] = /^event: (\w+)\ndata: (.*)$/.exec(block) ?? [];
+      if (kind) onEvent(kind, JSON.parse(data));
+    }
+  }
 }
 
 export const api = {

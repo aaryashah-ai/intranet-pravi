@@ -99,6 +99,7 @@ interface ApplicationOut {
   class_12: string | null;
   degree: string | null;
   masters: string | null;
+  skills: string[];
   resumes?: ResumeFile[];
 }
 interface TodoOut {
@@ -227,6 +228,7 @@ const toCandidate = (a: ApplicationOut): Candidate => ({
   noticeDays: a.notice_period_days,
   degree: a.degree,
   masters: a.masters,
+  skills: a.skills,
   class10: a.class_10,
   class12: a.class_12,
   holderIds: a.holder_ids,
@@ -765,6 +767,7 @@ export interface ZipResume {
   class_12: string;
   degree: string;
   masters: string;
+  skills: string[];
   /** Why this file cannot be added. */
   problem: string | null;
   was_read: boolean;
@@ -782,6 +785,7 @@ export interface ZipPerson {
   class_12: string | null;
   degree: string | null;
   masters: string | null;
+  skills: string[];
   referred_by: PersonId | null;
 }
 /** Who the resumes in a ZIP seem to be from. Saves nothing. */

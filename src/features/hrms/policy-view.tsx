@@ -118,7 +118,7 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
       }
       await onSaved();
     } catch (problem) {
-      toast(errorText(problem), { durationMs: 7000 });
+      toast(errorText(problem), { kind: "error" });
       await onSaved();
       throw problem;
     }
@@ -177,13 +177,13 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
         }
         confirmLabel="Remove leave type"
         onConfirm={() =>
-          void run(async () => {
+          run(async () => {
             await removeType(id);
             setDraft((d) =>
               id === ORDINARY ? { ...d, policy: { ...d.policy, leave_is_active: false } } : { ...d, types: d.types.filter((t) => t.id !== id) },
             );
             await onSaved();
-          }, "Leave type removed")
+          }, "Leave type removed", "Removing the leave type…")
         }
       />,
     );

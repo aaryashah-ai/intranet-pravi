@@ -113,12 +113,12 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
   // unpaid days never came from the balance
   const goesBack = Number(leave.unpaid_days ?? 0) ? "The paid days go" : "The days go";
 
-  const change = (work: () => Promise<unknown>, done: string) =>
+  const change = (work: () => Promise<unknown>, done: string, doing: string) =>
     run(async () => {
       await work();
       await onChanged();
       void checkNotifications();
-    }, done);
+    }, done, doing);
   const { withdrawal } = leave;
   const waiting = asksToWithdraw(leave);
   // someone else has to agree, and once it has started only HR takes it back
@@ -176,7 +176,11 @@ export function LeaveRow({ leave, actions, onChanged }: LeaveRowProps) {
                     note={`${what}. ${goesBack} back to your balance.`}
                     confirmLabel={leave.status === "pending" ? "Withdraw request" : "Cancel leave"}
                     cancelLabel="Keep it"
-                    onConfirm={() => void change(() => cancelLeave(leave.id), leave.status === "pending" ? "Request withdrawn" : "Leave cancelled")}
+                    onConfirm={() =>
+                      leave.status === "pending"
+                        ? change(() => cancelLeave(leave.id), "Request withdrawn", "Withdrawing the request…")
+                        : change(() => cancelLeave(leave.id), "Leave cancelled", "Cancelling the leave…")
+                    }
                   />,
                 )
               }

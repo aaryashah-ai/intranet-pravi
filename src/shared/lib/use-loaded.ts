@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorText } from "@/shared/store/app-store";
 
+/** Sent on the window when everything on the screen should be read again. */
+export const DATA_CHANGED = "pravi-data-changed";
+
 /** Reads something from the backend for one page or panel. key says what it is about. */
 export function useLoaded<T>(key: string, load: () => Promise<T>) {
   const [state, setState] = useState<{ key: string; value?: T; error?: string }>({ key });
@@ -24,6 +27,11 @@ export function useLoaded<T>(key: string, load: () => Promise<T>) {
   }, [key]);
   useEffect(() => {
     void reload();
+  }, [reload]);
+  // something was changed from outside this page, by a task in Ask Sarthi
+  useEffect(() => {
+    window.addEventListener(DATA_CHANGED, reload);
+    return () => window.removeEventListener(DATA_CHANGED, reload);
   }, [reload]);
   // what was loaded for another record is never shown for this one
   return { value: state.key === key ? state.value : undefined, error: state.key === key ? state.error : undefined, reload };

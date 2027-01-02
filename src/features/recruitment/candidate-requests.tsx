@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
+import { OneAtATime } from "@/shared/ui/one-at-a-time";
 import { can, isSuperAdmin } from "@/shared/lib/access";
 import { setAccess } from "@/shared/api/recruitment";
 import { nameOf, namesOf } from "@/shared/lib/people";
@@ -56,10 +57,10 @@ export function CandidateRequests({ candidate: { id, jobId } }: { candidate: Can
             title={`${nameOf(who)} asks to read the feedback on round ${round.number}`}
             detail={`Interviewed by ${namesOf(round.interviewerIds)}`}
           >
-            <Button variant="primary" onClick={() => void decideAccess(item, who, true)}>
+            <Button variant="primary" onClick={() => decideAccess(item, who, true)}>
               Give access
             </Button>
-            <Button onClick={() => void decideAccess(item, who, false)}>Decline</Button>
+            <Button onClick={() => decideAccess(item, who, false)}>Decline</Button>
           </RequestRow>
         );
       })}
@@ -74,7 +75,9 @@ function RequestRow({ title, detail, children }: { title: string; detail?: strin
         <b>{title}</b>
         {detail}
       </p>
-      <span>{children}</span>
+      <span>
+        <OneAtATime>{children}</OneAtATime>
+      </span>
     </div>
   );
 }

@@ -9,6 +9,8 @@ export function useSubmit() {
   const { openDialog, toast } = useApp();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /** Set at once, so a second press before the button is drawn again does nothing. */
+  const sending = useRef(false);
   const last = useRef({ key: "", id: "" });
 
   /** The same id while the form stays the same, so sending it again after a lost answer is safe. */
@@ -20,7 +22,8 @@ export function useSubmit() {
 
   /** true when it worked. */
   const submit = async (work: () => Promise<unknown>, done?: string) => {
-    if (busy) return false;
+    if (sending.current) return false;
+    sending.current = true;
     setBusy(true);
     setError("");
     try {
@@ -32,6 +35,8 @@ export function useSubmit() {
       setError(errorText(problem));
       setBusy(false);
       return false;
+    } finally {
+      sending.current = false;
     }
   };
   return { busy, error, setError, submit, requestId };

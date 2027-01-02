@@ -160,7 +160,7 @@ function ProfileForm({ employee }: { employee: Employee }) {
         setEditing(NOTHING);
         await reload();
       } catch (problem) {
-        toast(errorText(problem), { durationMs: 7000 });
+        toast(errorText(problem), { kind: "error" });
         throw problem;
       }
     },

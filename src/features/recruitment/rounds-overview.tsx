@@ -1,5 +1,6 @@
 "use client";
 
+import { Maximize2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Markdown } from "@/shared/ui/markdown";
@@ -15,6 +16,7 @@ import type { Candidate, Feedback, Round } from "@/shared/lib/types";
 import { useApp } from "@/shared/store/app-store";
 import { RoundBadge } from "./badges";
 import { Facts } from "./facts";
+import { AGAINST, FeedbackFullScreen } from "./feedback-full-screen";
 import { InterviewEmails } from "./interview-emails";
 import { RoundActions } from "./round-actions";
 
@@ -62,7 +64,7 @@ export function RoundsOverview({ candidate, first }: RoundsOverviewProps) {
 }
 
 function RoundDetails({ candidate, round }: { candidate: Candidate; round: Round }) {
-  const { me } = useApp();
+  const { me, openDialog } = useApp();
   const { feedback, skip } = round;
   const staff = isStaff(me);
   const shared = sharedWith(round);
@@ -101,15 +103,18 @@ function RoundDetails({ candidate, round }: { candidate: Candidate; round: Round
           ["Why feedback is not needed", skip?.status === "excused" && skip.reason, "wide"],
         ]}
       />
-      {feedback ? <FeedbackSheet feedback={feedback} /> : isPrivate(round) ? <AskForAccess candidate={candidate} round={round} /> : null}
+      {feedback ? (
+        <FeedbackSheet
+          feedback={feedback}
+          onFullScreen={() => openDialog(<FeedbackFullScreen candidate={candidate} roundId={round.id} />)}
+        />
+      ) : isPrivate(round) ? <AskForAccess candidate={candidate} round={round} /> : null}
     </article>
   );
 }
 
-const AGAINST = ["Disagree", "Strongly Disagree", "No"];
-
 /** The submitted form: short answers in a list, then the written ones, each under its own heading. */
-function FeedbackSheet({ feedback }: { feedback: Feedback }) {
+function FeedbackSheet({ feedback, onFullScreen }: { feedback: Feedback; onFullScreen: () => void }) {
   const short = feedback.answers.filter((a) => !a.written);
   const written = [
     ...feedback.answers.filter((a) => a.written),
@@ -117,14 +122,20 @@ function FeedbackSheet({ feedback }: { feedback: Feedback }) {
   ];
   return (
     <div className="fb">
-      <h4>
-        Feedback
-        {feedback.average === null ? null : (
-          <span>
-            Average rating <b>{feedback.average}</b> out of 5
-          </span>
-        )}
-      </h4>
+      <div className="top">
+        <h4>
+          Feedback
+          {feedback.average === null ? null : (
+            <span>
+              Average rating <b>{feedback.average}</b> out of 5
+            </span>
+          )}
+        </h4>
+        <Button onClick={onFullScreen}>
+          <Maximize2 className="size-4" />
+          Full screen
+        </Button>
+      </div>
       {short.length ? (
         <dl className="short">
           {short.map((answer, i) => (
@@ -152,13 +163,16 @@ function FeedbackSheet({ feedback }: { feedback: Feedback }) {
 /** The hiring manager and the interviewer's manager may ask to read confidential feedback. */
 function AskForAccess({ candidate, round }: { candidate: Candidate; round: Round }) {
   const { data, me, run } = useApp();
+  const [asked, setAsked] = useState(false);
   const isManager =
     data.jobs.find((j) => j.id === candidate.jobId)?.managerId === me.id ||
     round.interviewerIds.some((id) => personOf(id)?.managerId === me.id);
   if (!isManager) return <p className="note">Only HR and the interviewers can read this feedback.</p>;
+  if (asked) return <p className="note">You asked HR to read this feedback. They will let you know.</p>;
+  const ask = async () => setAsked(await run(() => askForAccess(round), "Request sent to HR", "Sending your request…"));
   return (
     <div className="note">
-      <Button onClick={() => void run(() => askForAccess(round), "Request sent to HR")}>Ask HR to read it</Button>
+      <Button onClick={ask}>Ask HR to read it</Button>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/shared/ui/button";
 import { can } from "@/shared/lib/access";
 import { sendInterviewEmailAgain } from "@/shared/api/recruitment";
 import { formatMoment } from "@/shared/lib/format";
@@ -21,10 +22,10 @@ export function InterviewEmails({ candidate, round }: { candidate: Candidate; ro
   const failed = round.emails.filter((e) => e.status === "failed").length;
   const waiting = round.emails.filter((e) => e.status === "queued").length;
   const again = (email: InterviewEmail) =>
-    void run(async () => {
+    run(async () => {
       await sendInterviewEmailAgain(round, email.id);
       await reloadCandidate(candidate.id);
-    }, "The email goes out in a minute");
+    }, "The email goes out in a minute", "Sending it again…");
   return (
     <details open={failed > 0}>
       <summary className="cursor-pointer">
@@ -35,9 +36,9 @@ export function InterviewEmails({ candidate, round }: { candidate: Candidate; ro
           <li key={email.id}>
             {email.recipient}, {KINDS[email.kind]}: {stateOf(email)}
             {email.can_resend && can(me, "interviews.schedule") ? (
-              <button type="button" className="pv-link ml-2 cursor-pointer" onClick={() => again(email)}>
+              <Button variant="ghost" className="ml-1 h-7 px-2 text-[13px]" onClick={() => again(email)}>
                 Send again
-              </button>
+              </Button>
             ) : null}
           </li>
         ))}

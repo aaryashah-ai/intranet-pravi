@@ -17,7 +17,7 @@ export function AutomaticEmails() {
   const { value: emails, error, reload } = useLoaded("automatic-emails", loadAutomaticEmails);
   if (!emails) return <LoadState error={error} onRetry={reload} />;
   const toggle = ({ key, subject, html, is_active }: AutomaticEmail) =>
-    void run(
+    run(
       async () => {
         await saveAutomaticEmail(key, { subject, html, is_active: !is_active });
         await reload();

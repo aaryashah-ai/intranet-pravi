@@ -3,6 +3,7 @@
 import { Contact, FileText, GraduationCap } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
+import { SummariseButton } from "@/features/assistant/summarise-button";
 import { LoadState } from "@/shared/ui/load-state";
 import { EASE } from "@/shared/ui/styles";
 import { isStaff } from "@/shared/lib/access";
@@ -156,7 +157,7 @@ function Loaded({ candidate, at, onGiveFeedback }: LoadedProps) {
         </div>
         {hasActions(actions) ? (
           <div className="acts">
-            <ActionButtons actions={actions} />
+            <ActionButtons key={candidate.id} actions={actions} />
           </div>
         ) : null}
       </header>
@@ -168,6 +169,12 @@ function Loaded({ candidate, at, onGiveFeedback }: LoadedProps) {
             {label}
           </button>
         ))}
+        {tab === "details" ? null : (
+          <SummariseButton
+            applicationId={candidate.id}
+            kind={tab === "resume" ? "candidate" : rounds.some((r) => isMyRound(r, me) && !r.feedback) ? "prepare" : "rounds"}
+          />
+        )}
       </div>
       <div role="tabpanel" className="body">
         {!file ? (
@@ -228,6 +235,7 @@ function Details({ candidate: c }: { candidate: Candidate }) {
             ["Masters", orNone(c.masters)],
             ["Class 12", orNone(c.class12)],
             ["Class 10", orNone(c.class10)],
+            ["Skills", c.skills.length > 0 && c.skills.join(", "), "wide"],
           ]}
         />
       </InfoSection>

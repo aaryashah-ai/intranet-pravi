@@ -826,6 +826,16 @@
   font: 600 15px/1.4 var(--sans);
   color: var(--blue-deep);
 }
+.pv-rounds .fb > .top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 6px;
+}
+.pv-rounds .fb > .top h4 {
+  flex: 1;
+  margin-bottom: 0;
+}
 .pv-rounds h4 span {
   font-size: 13.5px;
   font-weight: 400;
@@ -960,4 +970,122 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+/* a submitted feedback form on the whole screen */
+.pv-full {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  outline: none;
+}
+.pv-full > header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 12px 28px;
+  background: #fff;
+  border-bottom: 1px solid var(--rule);
+}
+.pv-full h2 {
+  font: 600 18px/1.4 var(--sans);
+  color: var(--ink);
+}
+.pv-full > .sheet {
+  width: min(100% - 40px, 1040px);
+  margin: 28px auto 64px;
+}
+.pv-full .about {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px 28px;
+  padding: 22px 30px;
+  color: #fff;
+  background: var(--blue-deep);
+  border-radius: 12px;
+}
+.pv-full .about dt {
+  font-size: 13px;
+  opacity: 0.72;
+}
+.pv-full .about dd {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pv-full .hint {
+  margin-top: 14px;
+  font-size: 15px;
+  color: var(--soft);
+}
+.pv-full .hint b {
+  color: var(--ink);
+}
+.pv-full ol {
+  margin-top: 20px;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: var(--lift);
+}
+.pv-full .sheet > ol > li {
+  padding: 22px 30px;
+}
+.pv-full .sheet > ol > li + li {
+  border-top: 1px solid var(--rule);
+}
+.pv-full h3 {
+  display: flex;
+  gap: 8px;
+  font: 600 17px/1.45 var(--sans);
+  color: var(--ink);
+}
+.pv-full h3 span {
+  min-width: 28px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.pv-full .sheet > ol > li > div {
+  margin: 8px 0 0 36px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+.pv-full li b {
+  color: var(--blue-deep);
+}
+.pv-full li b[data-against] {
+  color: var(--st-danger);
+}
+.pv-full .pv-md ol {
+  margin-top: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+@media (max-width: 767px) {
+  .pv-full > header {
+    padding: 10px 16px;
+  }
+  .pv-full > .sheet {
+    width: calc(100% - 24px);
+    margin-top: 16px;
+  }
+  .pv-full .about {
+    grid-template-columns: 1fr 1fr;
+    padding: 18px;
+  }
+  .pv-full .sheet > ol > li {
+    padding: 18px;
+  }
+  .pv-full .sheet > ol > li > div {
+    margin-left: 0;
+  }
 }

@@ -12,7 +12,7 @@ import { ShareDialog } from "./dialogs/share-dialog";
 export function RoundActions({ candidate, round }: { candidate: Candidate; round: Round }) {
   const { me, openDialog, run, reloadCandidate } = useApp();
   const change = (work: () => Promise<unknown>, done: string) =>
-    void run(async () => {
+    run(async () => {
       await work();
       await reloadCandidate(candidate.id);
     }, done);

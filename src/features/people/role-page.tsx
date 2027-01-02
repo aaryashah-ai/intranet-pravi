@@ -78,7 +78,7 @@ function RoleForm({ role, choices }: { role?: RoleChoice; choices: RoleChoice[] 
   const removed = role?.powers.filter((p) => !powers.includes(p)) ?? [];
 
   const save = () =>
-    void submit(async () => {
+    submit(async () => {
       if (builtIn) await saveBuiltInRole(role.role, powers);
       else await saveRole(role?.customId ?? null, { name: name.trim(), description: note.trim(), permissions: powers });
       await reload();
@@ -167,7 +167,7 @@ function RoleForm({ role, choices }: { role?: RoleChoice; choices: RoleChoice[] 
                       note="Nobody has it. This cannot be undone."
                       confirmLabel="Delete role"
                       onConfirm={() =>
-                        void submit(async () => {
+                        submit(async () => {
                           await deleteRole(role.value);
                           router.push("/people/roles");
                         }, "Role deleted")

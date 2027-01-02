@@ -75,21 +75,6 @@ main.pv-enter > div > :nth-child(n + 4) {
     transform: translateY(-8px) scale(0.96);
   }
 }
-@keyframes pv-island {
-  0% {
-    opacity: 0;
-    transform: translateY(-70px) scaleX(0.3);
-  }
-  60% {
-    opacity: 1;
-  }
-}
-@keyframes pv-island-out {
-  to {
-    opacity: 0;
-    transform: translateY(-70px) scaleX(0.4);
-  }
-}
 @keyframes pv-letter {
   from {
     opacity: 0;

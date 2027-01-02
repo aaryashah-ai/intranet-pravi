@@ -14,29 +14,20 @@ import {
 } from "react";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { api, ApiError, onSignedOut, onUserChanged, showingUser } from "@/shared/api/client";
-import { loadNotifications, markNotificationRead } from "@/shared/api/notifications";
+import { loadNotifications, markNotificationRead, markNotificationsRead } from "@/shared/api/notifications";
 import { loadChoices, loadPeople, loadSignedIn, loadUserId, toneOfMe } from "@/shared/api/people";
 import { DEFAULT_CONFIG, loadCandidate, loadConfig, loadHiring, loadTodo } from "@/shared/api/recruitment";
 import { rememberPeople } from "@/shared/lib/people";
 import { isPublicPath, LOGIN_PATH, LOGOUT_URL, rememberPage, takeRememberedPage } from "@/shared/lib/session";
+import { clearToasts, dismissToast, settleToast, showToast, type ToastOptions } from "@/shared/lib/toasts";
 import type { AppData, Me, NotificationItem } from "@/shared/lib/types";
-
-/** Message in the pill at the top of the screen. */
-export interface IslandMessage {
-  key: number;
-  title: string;
-  detail?: string;
-  /** Person whose initials replace the tick. */
-  who?: string;
-  onOpen?: () => void;
-  durationMs: number;
-}
 
 /**
  * "checking" until the backend says who is signed in, "out" when nobody is,
  * "failed" when the backend cannot be reached. "joining" is a new joiner, who only gets the onboarding forms.
  */
 type Session = "checking" | "in" | "joining" | "out" | "failed";
+type Inbox = "loading" | "ready" | "failed";
 
 interface AppStore {
   session: Session;
@@ -51,22 +42,28 @@ interface AppStore {
   reloadCandidate: (id: string) => Promise<void>;
   /** The candidates this person changed last. A new list after every change. */
   changed: string[];
-  /** Runs a change from a button: shows the message when it worked, or what went wrong. */
-  run: (work: () => Promise<unknown>, done?: string) => Promise<boolean>;
+  /**
+   * Runs a change from a button. One message says at once that it is being done (doing), and turns into done or into
+   * what went wrong. Return its promise from onClick, so the button cannot be pressed again meanwhile.
+   */
+  run: (work: () => Promise<unknown>, done?: string, doing?: string) => Promise<boolean>;
   logOut: () => void;
 
   dialog: ReactElement | null;
   /** Shows a pop-up, e.g. openDialog(<LeaveDialog />). null closes it. */
   openDialog: (dialog: ReactElement | null) => void;
 
-  island: IslandMessage | null;
   /** Short message at the top of the screen. */
-  toast: (title: string, more?: Partial<Omit<IslandMessage, "key" | "title">>) => void;
-  dismissIsland: () => void;
+  toast: (title: string, more?: ToastOptions) => void;
 
   notifications: NotificationItem[];
+  /** "loading" until the first answer. After that, a check that fails keeps what is there. */
+  inbox: Inbox;
   unreadCount: number;
-  markRead: (ids: string[]) => void;
+  markRead: (id: string) => void;
+  markAllRead: () => Promise<void>;
+  /** Marks it as read and goes to its page. */
+  openNotification: (item: NotificationItem) => void;
   /** Looks for new notifications now, after something that sends one. */
   checkNotifications: () => Promise<void>;
   panelOpen: boolean;
@@ -89,7 +86,7 @@ const NO_DATA: AppData = {
   candidates: [],
   todo: [],
 };
-const NOTIFICATIONS_EVERY_MS = 60_000;
+const NOTIFICATIONS_EVERY_MS = 20_000;
 /** Coming back to the tab after this long reads everything again. */
 const STALE_AFTER_MS = 2 * 60_000;
 
@@ -114,19 +111,63 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState(NO_DATA);
   const [changed, setChanged] = useState<string[]>([]);
   const [dialog, setDialog] = useState<ReactElement | null>(null);
-  const [island, setIsland] = useState<IslandMessage | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [inbox, setInbox] = useState<Inbox>("loading");
   const [panelOpen, setPanelOpen] = useState(false);
   /** Why nobody is signed in, for the login page. */
   const leftWith = useRef("");
-  const islandKey = useRef(0);
   const unsaved = useRef(false);
   const loadedAt = useRef(0);
 
-  const toast = useCallback<AppStore["toast"]>((title, more) => {
-    setIsland({ key: ++islandKey.current, title, durationMs: 4000, ...more });
+  const toast = useCallback<AppStore["toast"]>((title, more) => void showToast(title, more), []);
+
+  /* ---------- notifications ---------- */
+  /** Counts the checks, so a slow answer never replaces a newer one. */
+  const checks = useRef(0);
+  /** Read here, while the backend may not know it yet. */
+  const readHere = useRef(new Set<string>());
+  const checkNotifications = useCallback(async () => {
+    const check = ++checks.current;
+    try {
+      const items = await loadNotifications();
+      if (check !== checks.current) return;
+      setNotifications(items.map((n) => (readHere.current.has(n.id) ? { ...n, read: true } : n)));
+      setInbox("ready");
+    } catch {
+      // the regular check tries again
+      if (check === checks.current) setInbox((now) => (now === "ready" ? now : "failed"));
+    }
   }, []);
-  const dismissIsland = useCallback(() => setIsland(null), []);
+  const forgetNotifications = useCallback(() => {
+    checks.current++;
+    readHere.current.clear();
+    setNotifications([]);
+    setInbox("loading");
+  }, []);
+  /** Shows them as read at once, and takes that back when it could not be saved. */
+  const readNow = useCallback(async (ids: string[], save: () => Promise<unknown>) => {
+    const these = new Set(ids);
+    const show = (read: boolean) => setNotifications((all) => all.map((n) => (these.has(n.id) ? { ...n, read } : n)));
+    ids.forEach((id) => readHere.current.add(id));
+    show(true);
+    try {
+      await save();
+    } catch (problem) {
+      ids.forEach((id) => readHere.current.delete(id));
+      show(false);
+      throw problem;
+    }
+  }, []);
+  const markRead = useCallback((id: string) => void readNow([id], () => markNotificationRead(id)).catch(() => {}), [readNow]);
+  const markAllRead = useCallback(async () => {
+    const unread = notifications.filter((n) => !n.read).map((n) => n.id);
+    if (!unread.length) return;
+    try {
+      await readNow(unread, () => markNotificationsRead(notifications[0].id));
+    } catch (problem) {
+      showToast(errorText(problem), { kind: "error" });
+    }
+  }, [notifications, readNow]);
 
   /* ---------- loading ---------- */
   /** false for a new joiner, for whom nothing else can be read. */
@@ -164,29 +205,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const run = useCallback<AppStore["run"]>(
-    async (work, done) => {
+    async (work, done, doing = "Saving…") => {
+      const id = showToast(doing, { kind: "working" });
       try {
         await work();
-        if (done) toast(done);
+        if (done) settleToast(id, "done", done);
+        else dismissToast(id);
         return true;
       } catch (error) {
-        toast(errorText(error), { durationMs: 7000 });
+        settleToast(id, "error", errorText(error));
         return false;
       }
     },
-    [toast],
+    [],
   );
 
   /* ---------- session ---------- */
   const open = useCallback(async () => {
+    void checkNotifications();
     try {
       if (!(await load())) return;
       setSession("in");
-      setNotifications(await loadNotifications());
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 401)) setSession((s) => (s === "in" ? s : "failed"));
     }
-  }, [load]);
+  }, [load, checkNotifications]);
   const start = useCallback(async () => {
     setSession("checking");
     await open();
@@ -225,17 +268,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [session, pathname, router, isPublic]);
 
   /* ---------- keeping up to date ---------- */
-  const seen = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (session !== "in" || isPublic) return;
     const check = async () => {
       if (document.visibilityState !== "visible") return;
+      void checkNotifications();
       try {
         // a form that is being filled in keeps the data it was opened with
         if (Date.now() - loadedAt.current > STALE_AFTER_MS && !unsaved.current && !document.querySelector("[role=dialog]")) {
           await reload();
         }
-        setNotifications(await loadNotifications());
       } catch {
         // the next check tries again
       }
@@ -246,7 +288,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [session, isPublic, reload]);
+  }, [session, isPublic, reload, checkNotifications]);
 
   // The API client refuses to save when another tab has signed in as someone else. Leave time to read why.
   useEffect(() => {
@@ -277,34 +319,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       document.removeEventListener("visibilitychange", check);
     };
   }, [session, isPublic, me.userId]);
-
-  // drops in what arrived since the last check
-  useEffect(() => {
-    const before = seen.current;
-    if (session !== "in") {
-      seen.current = null;
-      return;
-    }
-    seen.current = new Set(notifications.map((n) => n.id));
-    const news = before?.size ? notifications.filter((n) => !n.read && !before.has(n.id)) : [];
-    if (news.length) {
-      toast(news[0].title, {
-        detail: news.length > 1 ? `And ${news.length - 1} more` : undefined,
-        durationMs: 5000,
-        onOpen: () => setPanelOpen(true),
-      });
-    }
-  }, [notifications, session, toast]);
-
-  const checkNotifications = useCallback(async () => {
-    // the regular check tries again when this one fails
-    await loadNotifications().then(setNotifications, () => {});
-  }, []);
-  const markRead = useCallback((ids: string[]) => {
-    const at = new Set(ids);
-    setNotifications((all) => all.map((n) => (at.has(n.id) ? { ...n, read: true } : n)));
-    for (const id of ids) void markNotificationRead(id).catch(() => {});
-  }, []);
 
   /* ---------- unsaved changes ---------- */
   const setUnsaved = useCallback((value: boolean) => {
@@ -346,6 +360,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, [leavePage, router]);
 
+  /* ---------- news ---------- */
+  const openNotification = useCallback(
+    (item: NotificationItem) => {
+      if (!item.read) markRead(item.id);
+      leavePage(() => router.push(item.href));
+    },
+    [markRead, leavePage, router],
+  );
+  // announces what arrived since the last check
+  const seen = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (session !== "in" || inbox !== "ready") {
+      seen.current = null;
+      return;
+    }
+    const before = seen.current;
+    seen.current = new Set(notifications.map((n) => n.id));
+    // what was already there when the app opened is behind the bell
+    const news = before ? notifications.filter((n) => !n.read && !before.has(n.id)) : [];
+    if (!news.length) return;
+    const [first] = news;
+    if (news.length === 1) showToast(first.title, { kind: "news", action: { label: "Open", onClick: () => openNotification(first) } });
+    else {
+      showToast(`${news.length} new notifications`, {
+        kind: "news",
+        detail: first.title,
+        action: { label: "See all", onClick: () => setPanelOpen(true) },
+      });
+    }
+  }, [notifications, inbox, session, openNotification]);
+
   const logOut = useCallback(
     () =>
       leavePage(() => {
@@ -353,14 +398,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
           await api.post(LOGOUT_URL);
           leftWith.current = "?notice=logged_out";
           setPanelOpen(false);
-          setIsland(null);
           setSession("out");
           setMe(NOBODY);
           setData(NO_DATA);
-          setNotifications([]);
-        });
+          forgetNotifications();
+          clearToasts();
+        }, undefined, "Logging out…");
       }),
-    [leavePage, run],
+    [leavePage, run, forgetNotifications],
   );
 
   // a new page starts with nothing open on top of it
@@ -384,12 +429,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       logOut,
       dialog,
       openDialog: setDialog,
-      island,
       toast,
-      dismissIsland,
       notifications,
+      inbox,
       unreadCount: notifications.filter((n) => !n.read).length,
       markRead,
+      markAllRead,
+      openNotification,
       checkNotifications,
       panelOpen,
       setPanelOpen,
@@ -397,8 +443,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       leavePage,
     }),
     [
-      session, start, me, data, reload, reloadCandidate, changed, run, logOut, dialog, island, toast, dismissIsland,
-      notifications, markRead, checkNotifications, panelOpen, setUnsaved, leavePage,
+      session, start, me, data, reload, reloadCandidate, changed, run, logOut, dialog, toast, notifications, inbox,
+      markRead, markAllRead, openNotification, checkNotifications, panelOpen, setUnsaved, leavePage,
     ],
   );
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
