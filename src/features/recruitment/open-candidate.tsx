@@ -29,12 +29,12 @@ export function OpenCandidate({ applicationId, interviewId }: { applicationId?: 
   return (
     <>
       <EmptyState
-        title="This candidate is not in your list"
+        title="Candidate Not in Your List"
         note={error || "The task may be done, or it was given to someone else."}
       />
       <p className="mt-4 text-center">
         <Link href="/recruitment/jobs" className="pv-link">
-          See all jobs
+          View All Jobs
         </Link>
       </p>
     </>

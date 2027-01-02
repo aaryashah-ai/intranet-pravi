@@ -28,13 +28,13 @@ export function OtherRoleDialog({ candidate }: { candidate: Candidate }) {
   };
 
   return (
-    <Dialog title="Shortlist for another role">
+    <Dialog title="Shortlist for Another Role">
       {!others ? (
         <LoadState error={loadError} onRetry={retry} />
       ) : others.length ? (
-        <DialogForm submitLabel="Shortlist for this role" error={error} busy={busy} onSubmit={save}>
+        <DialogForm submitLabel="Shortlist for This Role" error={error} busy={busy} onSubmit={save}>
           <SelectField
-            label={`Which role suits ${candidate.name}?`}
+            label={`Role for ${candidate.name}`}
             value={jobId}
             onChange={setJobId}
             options={others.map((job) => ({ value: job.id, label: `${job.title}, ${job.location}` }))}

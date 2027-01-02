@@ -56,7 +56,7 @@ export function StartDialog({ applicationId, name, onStarted }: StartDialogProps
   const start = name ? `Start onboarding: ${name}` : "Add a new joiner";
   return (
     <Dialog
-      title={editing ? `${editing === "new" ? "New form" : "Edit form"} for ${name ?? "this person"}` : start}
+      title={editing ? `${editing === "new" ? "New Form" : "Edit Form"} for ${name ?? "this person"}` : start}
       note={editing && editing !== "new" ? "The template stays as it is." : setup?.candidate?.job_title}
       wide
     >
@@ -151,7 +151,7 @@ function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, o
     return (
       <FormEditor
         form={isNew ? undefined : editing}
-        tick={isNew ? { label: "Save as a template too", checked: false } : undefined}
+        tick={isNew ? { label: "Save as a Template Too", checked: false } : undefined}
         saveLabel={isNew ? "Add form" : "Save changes"}
         onCancel={() => onEdit(null)}
         onSave={async ({ ticked, ...values }) => {
@@ -172,17 +172,17 @@ function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, o
 
   const firstName = (known?.full_name ?? name).trim().split(" ")[0] || "this person";
   return (
-    <DialogForm submitLabel="Start onboarding" error={error} busy={busy} onSubmit={save}>
+    <DialogForm submitLabel="Start Onboarding" error={error} busy={busy} onSubmit={save}>
       {setup.practice ? <FillButton onClick={fill} /> : null}
       <div className="jn-begin">
         <div>
           {known ? null : (
             <div className={TWO_COLUMNS} onBlur={() => void suggest(name)}>
-              <TextField label="Full name" value={name} onChange={setName} maxLength={200} />
-              <TextField label="Job title" value={title} onChange={setTitle} maxLength={200} />
+              <TextField label="Full Name" value={name} onChange={setName} maxLength={200} />
+              <TextField label="Job Title" value={title} onChange={setTitle} maxLength={200} />
             </div>
           )}
-          <TextField label="Private email, for the sign-in details" type="email" value={email} onChange={setEmail} maxLength={254} />
+          <TextField label="Private Email (for Sign-In Details)" type="email" value={email} onChange={setEmail} maxLength={254} />
           <AddressField value={address} onChange={setAddress} domain={setup.company_domain} error={taken} />
           <label className="jn-hand">
             <input type="checkbox" checked={google} onChange={(event) => setGoogle(event.target.checked)} />
@@ -217,19 +217,19 @@ function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, o
             </ul>
           ) : null}
           <MenuButton
-            label="Add a form"
+            label="Add a Form"
             className="jn-form-add"
             items={[
               ...templates
                 .filter(({ id }) => !chosen.some((form) => form.id === id))
                 .map((form) => ({ label: form.name, onClick: () => setChosen((now) => [...now, asChosen(form)]) })),
-              { label: "New form…", onClick: () => onEdit("new") },
+              { label: "New Form…", onClick: () => onEdit("new") },
             ]}
           >
             <Plus className="size-4" />
             Add a form
           </MenuButton>
-          <DateField label="Needed by" value={dueDay(plan)} onChange={(dueOn) => setPlan({ ...plan, dueOn })} min={today()} />
+          <DateField label="Needed By" value={dueDay(plan)} onChange={(dueOn) => setPlan({ ...plan, dueOn })} min={today()} />
         </section>
       </div>
     </DialogForm>
@@ -261,7 +261,7 @@ export function useAddressCheck(value: string, applicationId?: string | null, ow
 
 export function AddressField({ value, onChange, domain, error }: { value: string; onChange: (value: string) => void; domain: string; error: string }) {
   return (
-    <Field label="Company email" error={error || undefined}>
+    <Field label="Company Email" error={error || undefined}>
       {(id) => (
         <div className="jn-mail">
           <input id={id} className={inputClass(!!error)} value={value} maxLength={64} spellCheck={false} autoComplete="off" onChange={(event) => onChange(event.target.value)} />

@@ -171,7 +171,7 @@ export interface CallOut {
 
 /* ---------- names on the screen ---------- */
 export const PLATFORM_NAMES: Record<Platform, string> = {
-  career_page: "Career page",
+  career_page: "Career Page",
   linkedin: "LinkedIn",
   indeed: "Indeed",
 };
@@ -185,7 +185,7 @@ const SOURCE_NAMES: Record<string, string> = {
 export const MEETING_NAMES: Record<MeetingProvider, string> = {
   google_meet: "Google Meet",
   zoom: "Zoom",
-  in_person: "In person",
+  in_person: "In Person",
 };
 
 /* ---------- from backend to screen ---------- */
@@ -249,7 +249,7 @@ const toCandidate = (a: ApplicationOut): Candidate => ({
   rounds: [],
 });
 
-const VERDICT_NAMES = { cleared: "Cleared", rejected: "Rejected", clarified: "Clarified, yes" } as const;
+const VERDICT_NAMES = { cleared: "Cleared", rejected: "Rejected", clarified: "Clarified, Yes" } as const;
 function toFeedback(f: FeedbackOut): Feedback {
   const shown = (value: boolean | number | string | null) =>
     value === true ? "Yes" : value === false ? "No" : value === null ? "" : String(value);
@@ -658,9 +658,9 @@ interface OfferCallOut {
   outcome: OfferCallResult;
 }
 const OFFER_CALLS: Record<OfferCallResult, string> = {
-  communicated: "Offer call: told them",
-  no_answer: "Offer call: no answer",
-  declined: "Offer call: they said no",
+  communicated: "Offer Call: Offer Communicated",
+  no_answer: "Offer Call: No Answer",
+  declined: "Offer Call: Offer Declined",
 };
 /** Steps at which emails or offer calls may exist. */
 const STEPS_WITH_OFFER: Step[] = ["call_pending", "called", "offer_sent", "on_hold", "accepted", "offer_rejected", "did_not_join"];
@@ -684,7 +684,7 @@ export async function loadFile(me: Me, candidate: Candidate): Promise<CandidateF
     history: [
       ...history.stages.map((s) => ({ title: stepLabel(s.to_stage, s.round), note: s.reason, by: s.changed_by, at: s.changed_at })),
       ...offerCalls.map((c) => ({ title: OFFER_CALLS[c.outcome], note: null, by: c.called_by, at: c.called_at })),
-      ...history.job_moves.map((m) => ({ title: "Moved to another job", note: null, by: m.moved_by, at: m.moved_at })),
+      ...history.job_moves.map((m) => ({ title: "Moved to Another Job", note: null, by: m.moved_by, at: m.moved_at })),
     ].sort((a, b) => a.at.localeCompare(b.at)),
   };
 }

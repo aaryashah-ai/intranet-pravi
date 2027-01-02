@@ -23,7 +23,7 @@ export function PeopleChecklist({ people, selected, onChange, max = Infinity, ma
   const shown = people.filter((id) => nameOf(id).toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <div className="flex flex-col gap-2">
-      <SearchField label="Search people" placeholder="Search by name" value={query} onChange={setQuery} />
+      <SearchField label="Search People" placeholder="Search by name" value={query} onChange={setQuery} />
       <ul className="max-h-[340px] divide-y divide-foreground/[0.07] overflow-y-auto rounded-[12px] border">
         {shown.length ? null : <li className="px-3.5 py-3 text-[14px] text-foreground/55">Nobody found.</li>}
         {shown.map((id) => {

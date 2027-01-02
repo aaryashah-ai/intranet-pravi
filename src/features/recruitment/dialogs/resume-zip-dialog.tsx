@@ -20,13 +20,13 @@ const MAX_MB = 25;
 /** What a resume may also say, in the order it is shown. */
 const DETAILS = [
   { key: "city", label: "City", said: (v: string) => v },
-  { key: "experience_years", label: "Experience (years)", said: (v: string) => plural(Number(v), "year") },
-  { key: "notice_period_days", label: "Notice (days)", said: (v: string) => `Notice ${v} days` },
+  { key: "experience_years", label: "Experience (Years)", said: (v: string) => plural(Number(v), "year") },
+  { key: "notice_period_days", label: "Notice (Days)", said: (v: string) => `Notice ${v} days` },
   { key: "class_10", label: "Class 10", said: (v: string) => `Class 10: ${v}` },
   { key: "class_12", label: "Class 12", said: (v: string) => `Class 12: ${v}` },
   { key: "degree", label: "Degree", said: (v: string) => v },
   { key: "masters", label: "Masters", said: (v: string) => v },
-  { key: "skills", label: "Skills, separated by commas", said: (v: string) => plural(skillsIn(v).length, "skill") },
+  { key: "skills", label: "Skills (Separated by Commas)", said: (v: string) => plural(skillsIn(v).length, "skill") },
 ] as const;
 type Detail = (typeof DETAILS)[number]["key"];
 type Details = Record<Detail, string>;
@@ -135,16 +135,16 @@ export function ResumeZipDialog({ job, referred = false }: { job: Job; /** They 
   };
 
   return (
-    <Dialog wide title={referred ? "Add referred candidates" : "Import candidates"} note={`${job.title}. They start in Application, with their resume.`}>
+    <Dialog wide title={referred ? "Add Referred Candidates" : "Import Candidates"} note={`${job.title}. They start in Application, with their resume.`}>
       <DialogForm
-        submitLabel={adding.length ? `Add ${plural(adding.length, "candidate")}` : "Add candidates"}
+        submitLabel={adding.length ? `Add ${plural(adding.length, "Candidate")}` : "Add Candidates"}
         error={error}
         busy={busy}
         disabled={!adding.length}
         onSubmit={save}
       >
         <FileDrop
-          label="ZIP file with the resumes"
+          label="Resume ZIP File"
           hint={`PDF or Word. Up to 50 resumes and ${MAX_MB} MB.`}
           accept=".zip"
           file={file}
@@ -160,10 +160,10 @@ export function ResumeZipDialog({ job, referred = false }: { job: Job; /** They 
           <>
             {referred ? (
               <PersonField
-                label="Referred by"
+                label="Referred By"
                 value={everyone}
                 onChange={setEveryone}
-                nobody="Not set"
+                nobody="Not Set"
                 people={people}
                 hint="For everyone below. You can change it for one person."
               />
@@ -216,7 +216,7 @@ export function ResumeZipDialog({ job, referred = false }: { job: Job; /** They 
                           <Select
                             label={`Referred by, for ${name}`}
                             value={row.referrer ?? everyone}
-                            options={[orNobody("Referred by: not set"), ...people]}
+                            options={[orNobody("Referred By: Not Set"), ...people]}
                             onChange={(value) => change(row.file, { referrer: value })}
                             search="Search by name"
                           />

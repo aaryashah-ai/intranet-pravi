@@ -125,7 +125,7 @@ export function CandidatesPage() {
                 setQuery(value);
                 setPage(1);
               }}
-              label="Search candidates"
+              label="Search Candidates"
               placeholder="Name, email, phone, city or job"
               className="min-w-[200px] flex-1 sm:max-w-[300px]"
             />
@@ -142,7 +142,7 @@ export function CandidatesPage() {
                   setPage(1);
                 }}
               >
-                Clear all
+                Clear All
               </button>
             ) : null}
           </div>
@@ -165,7 +165,7 @@ export function CandidatesPage() {
           />
         </>
       ) : (
-        <EmptyState title="No candidates yet" note="People appear here once they apply, or when you are asked to review or interview them." />
+        <EmptyState title="No Candidates Yet" note="People appear here once they apply, or when you are asked to review or interview them." />
       )}
       <AnimatePresence>{open ? <CandidatePanel candidate={open} /> : null}</AnimatePresence>
     </>

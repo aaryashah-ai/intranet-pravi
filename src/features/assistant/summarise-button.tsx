@@ -6,9 +6,9 @@ import { useAssistant } from "./assistant-provider";
 
 const LABELS: Record<SummaryKind, string> = {
   candidate: "Summarise",
-  round: "Summarise feedback",
-  rounds: "Summarise feedback",
-  prepare: "Prepare me",
+  round: "Summarise Feedback",
+  rounds: "Summarise Feedback",
+  prepare: "Prepare Me",
 };
 
 /** Asks for a summary of one candidate. Not there for people without the assistant. */

@@ -54,8 +54,8 @@ function SettingsForm() {
     <>
       <div className="pv-columns">
         <div>
-          <Panel title="Resume reviews">
-            <PanelRow label="Review time limit" description="For each resume." htmlFor="reviewHours">
+          <Panel title="Resume Reviews">
+            <PanelRow label="Review Time Limit" description="For each resume." htmlFor="reviewHours">
               <span className="flex items-center gap-2 text-[13px] text-foreground/55">
                 <input
                   id="reviewHours"
@@ -69,15 +69,15 @@ function SettingsForm() {
               </span>
             </PanelRow>
           </Panel>
-          <Panel title="Who can review and interview" footer="Open a person under IAM Permissions to change what they can do.">
-            <PanelRow label="Review resumes" description={data.reviewers.length ? personOptions(data.reviewers).map((p) => p.label).join(", ") : "Nobody yet"}>
+          <Panel title="Who Can Review and Interview" footer="Open a person under IAM Permissions to change what they can do.">
+            <PanelRow label="Review Resumes" description={data.reviewers.length ? personOptions(data.reviewers).map((p) => p.label).join(", ") : "None yet"}>
               <Link href="/people" className="pv-link">
                 Change
               </Link>
             </PanelRow>
             <PanelRow
-              label="Interview candidates"
-              description={data.interviewers.length ? personOptions(data.interviewers.map((p) => p.id)).map((p) => p.label).join(", ") : "Nobody yet"}
+              label="Interview Candidates"
+              description={data.interviewers.length ? personOptions(data.interviewers.map((p) => p.id)).map((p) => p.label).join(", ") : "None yet"}
             >
               <Link href="/people" className="pv-link">
                 Change
@@ -88,7 +88,7 @@ function SettingsForm() {
         <div>
           <Panel title="Hiring">
             <PanelRow
-              label="Feedback reminder"
+              label="Feedback Reminder"
               description={config.rounds.length ? "Sent on working days, IST." : "Set up the interview rounds first."}
               htmlFor="remind"
             >

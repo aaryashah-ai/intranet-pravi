@@ -8,35 +8,35 @@ import type { Candidate, Me, Step } from "@/shared/lib/types";
 
 /* ---------- who has the candidate now ---------- */
 const HELD: Record<Step, string> = {
-  applied: "Resume with",
-  shortlist_pending: "Resume with",
-  shortlisted: "Resume with",
-  screening_pending: "Screening call with",
-  screened: "Resume with",
-  approval_pending: "Waiting for approval with",
-  schedule_pending: "Scheduling with",
-  scheduled: "Interview with",
-  conducted: "To be confirmed by",
-  feedback_pending: "Waiting for feedback from",
-  feedback_submitted: "Waiting for decision from",
-  call_pending: "Offer call with",
-  called: "Offer email with",
-  offer_sent: "Offer with",
-  on_hold: "On hold with",
-  accepted: "Joining with",
-  offer_rejected: "Resume with",
-  did_not_join: "Resume with",
-  rejected: "Resume with",
-  withdrawn: "Resume with",
+  applied: "Managed By",
+  shortlist_pending: "Under Review By",
+  shortlisted: "Managed By",
+  screening_pending: "Screening Call By",
+  screened: "Managed By",
+  approval_pending: "Awaiting Approval From",
+  schedule_pending: "Scheduling By",
+  scheduled: "Interview With",
+  conducted: "Awaiting Confirmation From",
+  feedback_pending: "Awaiting Feedback From",
+  feedback_submitted: "Awaiting Decision From",
+  call_pending: "Offer Call By",
+  called: "Offer Email By",
+  offer_sent: "Offer Managed By",
+  on_hold: "On Hold With",
+  accepted: "Joining Managed By",
+  offer_rejected: "Managed By",
+  did_not_join: "Managed By",
+  rejected: "Managed By",
+  withdrawn: "Managed By",
 };
 
 /** Every candidate has somebody, at every step. */
 export const ownerOf = ({ holderIds }: Candidate) => (holderIds.length ? namesOf(holderIds) : "HR");
 
-/** What the owner has them for, like "Resume with" or "Interview with". */
-export const heldAs = ({ joinedAt, step }: Candidate) => (joinedAt ? "Resume with" : HELD[step]);
+/** What the owner has them for, like "Managed By" or "Interview With". */
+export const heldAs = ({ joinedAt, step }: Candidate) => (joinedAt ? "Managed By" : HELD[step]);
 
-/** "Resume with Prahar Vedya" */
+/** "Managed By Prahar Vedya" */
 export function Holder({ candidate }: { candidate: Candidate }) {
   return (
     <span>
@@ -55,11 +55,11 @@ export interface Fact {
 
 /** From the screening call. Only for those who may see pay. */
 const EXPECTS: Fact = {
-  label: "Expected pay",
+  label: "Expected Pay",
   width: 124,
   value: ({ expectedPay }) => (expectedPay === null ? null : `₹${formatRupees(expectedPay)}`),
 };
-const NOTICE: Fact = { label: "Notice", width: 92, value: ({ noticeDays }) => (noticeDays === null ? null : plural(noticeDays, "day")) };
+const NOTICE: Fact = { label: "Notice Period", width: 92, value: ({ noticeDays }) => (noticeDays === null ? null : plural(noticeDays, "day")) };
 const INTERVIEW: Fact = {
   label: "Interview",
   width: 150,
@@ -69,19 +69,19 @@ const INTERVIEW: Fact = {
   },
 };
 const LEFT_AT: Fact = {
-  label: "Left at",
+  label: "Last Stage",
   width: 170,
   value: ({ leftStep, round }) => leftStep && stepLabel(leftStep, round),
 };
-const EMAIL = { queued: "On its way", sent: "Sent", failed: "Not delivered" };
+const EMAIL = { queued: "Sending", sent: "Sent", failed: "Not Delivered" };
 
 const FACTS: Partial<Record<Step, Fact[]>> = {
-  screening_pending: [{ label: "Call back", width: 150, value: ({ callbackAt }) => callbackAt && formatMoment(callbackAt) }, NOTICE],
+  screening_pending: [{ label: "Callback", width: 150, value: ({ callbackAt }) => callbackAt && formatMoment(callbackAt) }, NOTICE],
   screened: [
     EXPECTS,
     NOTICE,
     {
-      label: "Not approved",
+      label: "Approval Declined",
       width: 170,
       value: ({ approval, approvalReason, approverId }) => (approval === "declined" ? (approvalReason ?? nameOf(approverId)) : null),
     },
@@ -89,7 +89,7 @@ const FACTS: Partial<Record<Step, Fact[]>> = {
   approval_pending: [EXPECTS, NOTICE],
   schedule_pending: [
     {
-      label: "Last round",
+      label: "Last Round",
       width: 150,
       value: ({ rounds }) => {
         const last = rounds.at(-1);
@@ -97,7 +97,7 @@ const FACTS: Partial<Record<Step, Fact[]>> = {
       },
     },
     {
-      label: "Approved by",
+      label: "Approved By",
       width: 150,
       value: ({ round, approval, approverId }) => (round === 1 && approval === "approved" ? nameOf(approverId) : null),
     },
@@ -111,7 +111,7 @@ const FACTS: Partial<Record<Step, Fact[]>> = {
       width: 130,
       value: (candidate) => {
         const round = currentRound(candidate);
-        return round && isSkipPending(round) ? "Skip feedback" : null;
+        return round && isSkipPending(round) ? "Skip Feedback" : null;
       },
     },
   ],
@@ -134,7 +134,7 @@ const FACTS: Partial<Record<Step, Fact[]>> = {
       },
     },
     {
-      label: "Wants to read it",
+      label: "Access Requested By",
       width: 150,
       value: ({ rounds }, me) =>
         can(me, "feedback.confidential")
@@ -146,21 +146,21 @@ const FACTS: Partial<Record<Step, Fact[]>> = {
     EXPECTS,
     NOTICE,
     {
-      label: "Did not pick up",
+      label: "Unanswered Calls",
       width: 150,
       value: ({ offerCall, offerCalledAt }) => (offerCall === "no_answer" && offerCalledAt ? formatMoment(offerCalledAt) : null),
     },
   ],
   called: [EXPECTS, NOTICE],
-  offer_sent: [EXPECTS, { label: "Offer email", width: 124, value: ({ offerEmail }) => offerEmail && EMAIL[offerEmail] }],
-  on_hold: [{ label: "Held after", width: 120, value: ({ round }) => (round ? `Round ${round}` : null) }],
+  offer_sent: [EXPECTS, { label: "Offer Email", width: 124, value: ({ offerEmail }) => offerEmail && EMAIL[offerEmail] }],
+  on_hold: [{ label: "On Hold After", width: 120, value: ({ round }) => (round ? `Round ${round}` : null) }],
   accepted: [
     {
       label: "Joining",
       width: 130,
       value: ({ joiningOn, joinedAt }) => {
         if (joinedAt) return `Joined ${formatDay(joiningOn ?? dayOf(joinedAt))}`;
-        return joiningOn ? formatDay(joiningOn) : "No date yet";
+        return joiningOn ? formatDay(joiningOn) : "Not Set";
       },
     },
     { label: "Onboarding", width: 130, value: ({ onboarding }) => onboarding && joinerStep(onboarding.status) },

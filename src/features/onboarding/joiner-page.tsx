@@ -110,13 +110,13 @@ export function JoinerPage({ id }: { id: string }) {
       ? []
       : [
           {
-            label: "Did not join",
+            label: "Mark as No-Show",
             onClick: () =>
               openDialog(
                 <ConfirmDialog
                   title={`${joiner.full_name} does not join?`}
                   note="Their account closes and the documents are deleted after 30 days."
-                  confirmLabel="Did not join"
+                  confirmLabel="Mark as No-Show"
                   onConfirm={() => void act("stop", () => stopJoiner(id), "", "Closed")}
                 />,
               ),
@@ -227,7 +227,7 @@ export function JoinerPage({ id }: { id: string }) {
                 </>
               ) : (
                 <>
-                  <h2>{status === "creating" ? "Creating the account…" : status === "done" ? "Verified" : "Did not join"}</h2>
+                  <h2>{status === "creating" ? "Creating the account…" : status === "done" ? "Verified" : "No-Show"}</h2>
                   {status === "creating" && joiner.problem ? <p>{problemText(joiner.problem)}</p> : null}
                   {status === "stopped" && joiner.google_by_hand ? <p>If you made a Google account, close it in the Google Admin console.</p> : null}
                   <Facts

@@ -27,10 +27,10 @@ const IN_PANEL: Partial<Record<Step, string>> = {
   shortlist_pending: "Review",
   approval_pending: "Review",
   conducted: "Confirm",
-  feedback_pending: "Give feedback",
+  feedback_pending: "Give Feedback",
   feedback_submitted: "Decide",
   on_hold: "Decide",
-  offer_sent: "Answer",
+  offer_sent: "Record Response",
 };
 
 interface CandidateListProps {
@@ -200,7 +200,7 @@ export function CandidateList({ candidates, at, sameStep, withActions = sameStep
           <SearchField
             value={query}
             onChange={setQuery}
-            label="Search candidates"
+            label="Search Candidates"
             placeholder="Search name, email or city"
             className="min-w-[200px] flex-1 sm:max-w-[300px]"
           />

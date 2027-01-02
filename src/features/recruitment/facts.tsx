@@ -28,7 +28,7 @@ export function Facts({ rows, look = "fields" }: FactsProps) {
 }
 
 /** Keeps a field in its place when nothing is known, so every record reads the same way. */
-export const orNone = (value: ReactNode) => value ?? <span className="none">Not available</span>;
+export const orNone = (value: ReactNode) => value ?? <span className="none">Not Available</span>;
 
 /** One titled part of a record. */
 export function InfoSection({ title, icon: Icon, children }: { title: string; icon: LucideIcon; children: ReactNode }) {

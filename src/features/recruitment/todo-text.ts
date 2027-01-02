@@ -9,55 +9,55 @@ export function todoTitle({ kind, count, candidateName, round }: Todo) {
   const who = one && candidateName ? candidateName : plural(count, "person", "people");
   switch (kind) {
     case "applied":
-      return `Assign a reviewer: ${who}`;
+      return `Assign Reviewer: ${who}`;
     case "shortlist":
-      return one ? `Review ${who}’s resume` : `Review ${count} resumes`;
+      return one ? `Review ${who}’s Resume` : `Review ${count} Resumes`;
     case "screening":
-      return `Screening call: ${who}`;
+      return `Screening Call: ${who}`;
     case "callback":
-      return `Call back: ${who}`;
+      return `Callback: ${who}`;
     case "screened":
-      return `Send for approval: ${who}`;
+      return `Send for Approval: ${who}`;
     case "approval":
-      return `Approve for interview: ${who}`;
+      return `Approve for Interview: ${who}`;
     case "schedule":
-      return `Schedule round ${round}: ${who}`;
+      return `Schedule Round ${round}: ${who}`;
     case "interview":
-      return `Interview ${who}, round ${round}`;
+      return `Interview ${who}, Round ${round}`;
     case "confirm":
-      return `Did round ${round} take place? ${who}`;
+      return `Confirm Round ${round} Interview: ${who}`;
     case "feedback":
-      return `Give round ${round} feedback: ${who}`;
+      return `Give Round ${round} Feedback: ${who}`;
     case "skip_request":
-      return `Answer the request to skip feedback: ${who}`;
+      return `Respond to Skip Request: ${who}`;
     case "decide":
-      return `Decide after round ${round}: ${who}`;
+      return `Decide After Round ${round}: ${who}`;
     case "offer_call":
-      return `Call about the offer: ${who}`;
+      return `Offer Call: ${who}`;
     case "offer_email":
-      return `Send the offer email: ${who}`;
+      return `Send Offer Email: ${who}`;
     case "offer_email_failed":
-      return `Offer email failed, send it again: ${who}`;
+      return `Resend Failed Offer Email: ${who}`;
     case "offer_answer":
-      return `Get the answer to the offer: ${who}`;
+      return `Record Offer Response: ${who}`;
     case "on_hold":
-      return `On hold, decide: ${who}`;
+      return `Decide on Hold: ${who}`;
     case "joining":
-      return `Did they join? ${who}`;
+      return `Confirm Joining: ${who}`;
     case "posting":
-      return `Post the job on ${plural(count, "more site")}`;
+      return `Post Job on ${plural(count, "More Site")}`;
     case "onboarding_start":
-      return `Start onboarding: ${who}`;
+      return `Start Onboarding: ${who}`;
     case "onboarding_help":
-      return `Account needs help: ${who}`;
+      return `Account Needs Attention: ${who}`;
     case "onboarding_verify":
-      return `Verify the onboarding forms: ${who}`;
+      return `Verify Onboarding Forms: ${who}`;
     case "onboarding_late":
-      return `Onboarding forms are late: ${who}`;
+      return `Overdue Onboarding Forms: ${who}`;
     case "onboarding_document":
-      return `Check a new document: ${who}`;
+      return `Check New Document: ${who}`;
     case "onboarding_missing":
-      return `Document still missing: ${who}`;
+      return `Missing Document: ${who}`;
   }
 }
 

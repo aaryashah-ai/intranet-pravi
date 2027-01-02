@@ -12,7 +12,7 @@ export function LoadState({ error, onRetry }: { error?: string; onRetry?: () => 
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3 px-1 py-8 text-[14px]">
       {error}
-      {onRetry ? <Button onClick={onRetry}>Try again</Button> : null}
+      {onRetry ? <Button onClick={onRetry}>Try Again</Button> : null}
     </div>
   );
 }

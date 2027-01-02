@@ -38,10 +38,10 @@ export function CandidateRequests({ candidate: { id, jobId } }: { candidate: Can
           {isSuperAdmin(me) && !isMyRound(round, me) ? (
             <>
               <Button variant="primary" onClick={() => openDialog(<DecideSkipDialog candidate={candidate} round={round} approve />)}>
-                Approve skip
+                Approve Skip Request
               </Button>
               <Button onClick={() => openDialog(<DecideSkipDialog candidate={candidate} round={round} approve={false} />)}>
-                Ask for feedback
+                Request Feedback
               </Button>
             </>
           ) : (
@@ -58,7 +58,7 @@ export function CandidateRequests({ candidate: { id, jobId } }: { candidate: Can
             detail={`Interviewed by ${namesOf(round.interviewerIds)}`}
           >
             <Button variant="primary" onClick={() => decideAccess(item, who, true)}>
-              Give access
+              Grant Access
             </Button>
             <Button onClick={() => decideAccess(item, who, false)}>Decline</Button>
           </RequestRow>

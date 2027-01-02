@@ -9,7 +9,7 @@ import { loadAutomaticEmails, saveAutomaticEmail, type AutomaticEmail } from "@/
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useApp } from "@/shared/store/app-store";
 
-export const READERS: Record<AutomaticEmail["reader"], string> = { candidate: "Candidate", interviewer: "Interviewer", hr: "HR", joiner: "New joiner" };
+export const READERS: Record<AutomaticEmail["reader"], string> = { candidate: "Candidate", interviewer: "Interviewer", hr: "HR", joiner: "New Joiner" };
 
 /** The emails that go out by themselves, one row each. */
 export function AutomaticEmails() {
@@ -26,7 +26,7 @@ export function AutomaticEmails() {
     );
   return (
     <Panel
-      title="Automatic emails"
+      title="Automatic Emails"
       description="Sent by themselves, about interviews, pending feedback and onboarding."
     >
       {emails.map((email) => (
@@ -35,8 +35,8 @@ export function AutomaticEmails() {
             <p className="flex flex-wrap items-center gap-2 text-[14px] font-medium">
               {email.name}
               <Tag>{READERS[email.reader]}</Tag>
-              {email.is_custom ? <Tag>Your design</Tag> : null}
-              {email.is_active ? null : <Tag className="text-(--st-danger)">Not sent</Tag>}
+              {email.is_custom ? <Tag>Custom Design</Tag> : null}
+              {email.is_active ? null : <Tag className="text-(--st-danger)">Switched Off</Tag>}
             </p>
             <p className="mt-0.5 text-[13px] text-foreground/55">{email.subject}</p>
           </div>
@@ -45,7 +45,7 @@ export function AutomaticEmails() {
               Edit
             </Link>
             {/* new joiners cannot sign in without this one */}
-            {email.key === "onboarding_form" ? null : <Button onClick={() => toggle(email)}>{email.is_active ? "Switch off" : "Switch on"}</Button>}
+            {email.key === "onboarding_form" ? null : <Button onClick={() => toggle(email)}>{email.is_active ? "Switch Off" : "Switch On"}</Button>}
           </div>
         </div>
       ))}
