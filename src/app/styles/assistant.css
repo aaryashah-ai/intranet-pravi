@@ -1024,6 +1024,18 @@ body:has(.pv-ask-panel[data-dragging]) iframe {
   color: #5d6886;
   cursor: default;
 }
+.pv-ask-write button.clear {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 4px;
+  background: transparent;
+  color: #5d6886;
+  animation: pv-ask-in 0.2s var(--ease) backwards;
+}
+.pv-ask-write button.clear:hover:enabled {
+  background: #e9ecf3;
+  color: var(--ink);
+}
 .pv-ask-write button.mic {
   background: var(--blue-pale);
   color: var(--blue);

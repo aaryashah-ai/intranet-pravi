@@ -88,6 +88,19 @@ export function Composer() {
             <VoiceWave loudness={mic.loudness} />
             <Timer />
           </>
+        ) : text ? (
+          <button
+            type="button"
+            className="clear"
+            aria-label="Clear the text"
+            title="Clear"
+            onClick={() => {
+              setText("");
+              toField();
+            }}
+          >
+            <X aria-hidden className="size-4" strokeWidth={2.2} />
+          </button>
         ) : null}
         {canDictate() ? (
           <button
