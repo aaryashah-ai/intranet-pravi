@@ -7,11 +7,11 @@ import { SummariseButton } from "@/features/assistant/summarise-button";
 import { LoadState } from "@/shared/ui/load-state";
 import { EASE } from "@/shared/ui/styles";
 import { isStaff } from "@/shared/lib/access";
-import { loadFile } from "@/shared/api/recruitment";
+import { isWhole, loadFile } from "@/shared/api/recruitment";
 import { showCandidate } from "@/shared/lib/candidate-panel";
 import { dayOf, formatDate, initials, plural, toneOf } from "@/shared/lib/format";
 import { nameOf } from "@/shared/lib/people";
-import { currentRound, isMyRound, needsFeedback, nextReviewId } from "@/shared/lib/selectors";
+import { currentRound, isMyRound, needsFeedback, nextReviewId, sharedWith } from "@/shared/lib/selectors";
 import { placeOf, stageOf, type Place } from "@/shared/lib/stages";
 import type { Candidate, Me, Round } from "@/shared/lib/types";
 import { useLoaded } from "@/shared/lib/use-loaded";
@@ -122,14 +122,16 @@ function Loaded({ candidate, at, onGiveFeedback }: LoadedProps) {
     candidate.approverId,
     candidate.offerCalledAt,
     candidate.offerEmail,
-    ...candidate.rounds.map((r) => `${r.id}.${r.revision}.${r.complete}`),
+    ...candidate.rounds.map((r) =>
+      [r.id, r.revision, r.complete, r.tookPlace, r.invite, r.feedback?.confidential, r.skip?.status, ...sharedWith(r)].join("."),
+    ),
   ].join();
   const { value, error, reload } = useLoaded(version, () => loadFile(me, candidate));
   // keep showing the file while it is read again, so the resume does not blink after every step
   const [file, setFile] = useState(value);
   if (value && value !== file) setFile(value);
-  // the list leaves out the rounds of people who are past the interviews
-  const rounds = candidate.rounds.length ? candidate.rounds : (file?.rounds ?? []);
+  // the list has only the outcome of each round, and no rounds of people who are past the interviews
+  const rounds = isWhole(candidate.rounds) ? candidate.rounds : (file?.rounds ?? candidate.rounds);
   // settled once the rounds are known, so that a later change does not switch the tab while someone reads
   const [chosen, setTab] = useState<Tab | null>(null);
   const tab = chosen ?? firstTab(candidate, rounds, at, me);

@@ -166,13 +166,13 @@ export function query(values: Record<string, string | number | boolean | null | 
 
 const PAGE_SIZE = 100;
 
-/** Reads every page of a list that answers with { items, total }. */
-export async function everyPage<T>(path: string, values: Parameters<typeof query>[0] = {}): Promise<T[]> {
+/** Reads every page of a list that answers with { items, total }. Few lists allow more than 100 on a page. */
+export async function everyPage<T>(path: string, values: Parameters<typeof query>[0] = {}, pageSize = PAGE_SIZE): Promise<T[]> {
   const read = (offset: number) =>
-    api.get<{ items: T[]; total: number }>(path + query({ ...values, limit: PAGE_SIZE, offset }));
+    api.get<{ items: T[]; total: number }>(path + query({ ...values, limit: pageSize, offset }));
   const first = await read(0);
   const offsets: number[] = [];
-  for (let offset = PAGE_SIZE; offset < first.total; offset += PAGE_SIZE) offsets.push(offset);
+  for (let offset = pageSize; offset < first.total; offset += pageSize) offsets.push(offset);
   const rest = await eachOf(offsets, read);
   return [first, ...rest].flatMap((page) => page.items);
 }

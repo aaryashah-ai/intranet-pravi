@@ -139,6 +139,19 @@ interface InterviewOut {
   feedback_required: boolean;
   emails: InterviewEmail[];
 }
+/** One round as lists show it. */
+interface ListedRoundOut extends Omit<InterviewOut, "status" | "emails"> {
+  application_id: string;
+  /** Both are null for feedback this person may not read. */
+  result: FeedbackOut["result"] | null;
+  confidential: boolean | null;
+  skip: Skip | null;
+  access: AccessOut[];
+}
+interface AccessOut {
+  manager_id: string;
+  status: Access["status"];
+}
 interface FeedbackOut {
   answers: { question_id: string; value: boolean | number | string }[];
   questions: QuestionOut[];
@@ -278,6 +291,8 @@ function toFeedback(f: FeedbackOut): Feedback {
 /* ---------- interviews of one candidate ---------- */
 /** The list says something about the rounds of people at these steps. Others are read when their panel opens. */
 const STEPS_WITH_ROUNDS: Step[] = ["schedule_pending", "scheduled", "conducted", "feedback_pending", "feedback_submitted", "on_hold"];
+/** Here the list shows what they expect to be paid. */
+const STEPS_WITH_PAY: Step[] = ["screened", "approval_pending", "call_pending", "called", "offer_sent"];
 const mayReadRounds = (me: Me) => (["interviews.schedule", "interviews.take", "candidates.manage"] as const).some((p) => can(me, p));
 
 async function toRound(me: Me, i: InterviewOut): Promise<Round> {
@@ -288,27 +303,48 @@ async function toRound(me: Me, i: InterviewOut): Promise<Round> {
   const [skips, access] = await Promise.all([
     !feedback && (isMine || isStaff(me) || can(me, "interviews.schedule")) ? orElse(api.get<Skip[]>(`${path}/skips/`), []) : [],
     feedback?.confidential && can(me, "feedback.confidential")
-      ? orElse(api.get<{ manager_id: string; status: Access["status"] }[]>(`${path}/feedback/access/`), [])
+      ? orElse(api.get<AccessOut[]>(`${path}/feedback/access/`), [])
       : [],
   ]);
   return {
-    id: i.id,
-    number: i.round,
-    interviewerIds: i.panel_ids,
-    startsAt: i.starts_at,
-    endsAt: i.ends_at,
-    provider: i.provider,
-    link: i.meeting_link,
-    revision: i.revision,
-    invite: i.integration_status,
+    ...toBooking(i),
     emails: i.emails,
-    questions: i.form_snapshot.map(toQuestion),
-    tookPlace: i.took_place,
-    complete: i.feedback_complete,
-    feedbackNeeded: i.feedback_required,
     feedback: feedback && toFeedback(feedback),
     skip: skips.at(-1) ?? null,
-    access: access.map((a) => ({ managerId: a.manager_id, status: a.status })),
+    access: access.map(toAccess),
+    whole: true,
+  };
+}
+
+const toAccess = (a: AccessOut): Access => ({ managerId: a.manager_id, status: a.status });
+const toBooking = (i: Omit<InterviewOut, "status" | "emails">) => ({
+  id: i.id,
+  number: i.round,
+  interviewerIds: i.panel_ids,
+  startsAt: i.starts_at,
+  endsAt: i.ends_at,
+  provider: i.provider,
+  link: i.meeting_link,
+  revision: i.revision,
+  invite: i.integration_status,
+  questions: i.form_snapshot.map(toQuestion),
+  tookPlace: i.took_place,
+  complete: i.feedback_complete,
+  feedbackNeeded: i.feedback_required,
+});
+
+function toListedRound(me: Me, i: ListedRoundOut): Round {
+  const isOver = new Date(i.ends_at).getTime() <= Date.now();
+  const feedback: Feedback | null =
+    isOver && i.result ? { result: VERDICT_NAMES[i.result], note: "", average: null, answers: [], confidential: !!i.confidential } : null;
+  const seesSkips = i.panel_ids.includes(me.id) || isStaff(me) || can(me, "interviews.schedule");
+  return {
+    ...toBooking(i),
+    emails: [],
+    feedback,
+    skip: !feedback && seesSkips ? i.skip : null,
+    access: feedback?.confidential ? i.access.map(toAccess) : [],
+    whole: false,
   };
 }
 
@@ -319,32 +355,61 @@ export async function loadRounds(me: Me, applicationId: string): Promise<Round[]
   return Promise.all(booked.map((i) => toRound(me, i)));
 }
 
+/** Lists have only the outcome of each round, or no rounds at all. */
+export const isWhole = (rounds: Round[]) => rounds.length > 0 && rounds.every((r) => r.whole);
+
 /* ---------- loading ---------- */
-const latestCall = async (id: string) =>
-  (await api.get<{ items: CallOut[] }>(`${BASE}/applications/${id}/calls/?limit=1`)).items[0] as CallOut | undefined;
+/** The lists of candidates, rounds and calls allow this many on a page. */
+const MANY = 500;
+type LatestCall = Pick<CallOut, "expected_pay" | "notice_period_days">;
+function addCall(c: Candidate, call: LatestCall | undefined) {
+  c.expectedPay = call?.expected_pay ?? null;
+  // what they said on the phone is newer than what they wrote when they applied
+  c.noticeDays = call?.notice_period_days ?? c.noticeDays;
+}
+
+/** Rounds and pay of everybody, in a few requests. */
+const completeList = (me: Me, byId: Map<string, Candidate>) => [
+  mayReadRounds(me)
+    ? orElse(everyPage<ListedRoundOut>(`${BASE}/interviews/`, {}, MANY), []).then((rounds) => {
+        // they come in the order of the rounds
+        for (const round of rounds) byId.get(round.application_id)?.rounds.push(toListedRound(me, round));
+      })
+    : null,
+  can(me, "pay.view")
+    ? everyPage<LatestCall & { application_id: string }>(`${BASE}/screening-calls/latest/`, {}, MANY).then((calls) => {
+        for (const call of calls) {
+          const candidate = byId.get(call.application_id);
+          if (candidate) addCall(candidate, call);
+        }
+      })
+    : null,
+];
+
+/** The same for one candidate who changed, with their whole rounds, so an open panel is up to date at once. */
+const completeOne = (me: Me, c: Candidate) => [
+  STEPS_WITH_ROUNDS.includes(c.step)
+    ? loadRounds(me, c.id).then((rounds) => {
+        c.rounds = rounds;
+      })
+    : null,
+  can(me, "pay.view") && STEPS_WITH_PAY.includes(c.step)
+    ? api.get<{ items: CallOut[] }>(`${BASE}/applications/${c.id}/calls/?limit=1`).then(({ items }) => addCall(c, items[0]))
+    : null,
+];
 
 /** Adds what the list of applications does not say: rounds, reviews to do, pay and calls to make. */
-async function complete(me: Me, candidates: Candidate[]) {
+async function complete(me: Me, candidates: Candidate[], isList = true) {
   const byId = new Map(candidates.map((c) => [c.id, c]));
   const at = (...steps: Step[]) => candidates.filter((c) => steps.includes(c.step));
   await Promise.all([
-    eachOf(at(...STEPS_WITH_ROUNDS), async (c) => {
-      c.rounds = await loadRounds(me, c.id);
-    }),
+    ...(isList ? completeList(me, byId) : candidates.flatMap((c) => completeOne(me, c))),
     can(me, "reviews.do") && at("shortlist_pending").some((c) => c.reviewerId === me.id)
       ? everyPage<{ id: string; application_id: string }>(`${BASE}/reviews/mine/`, { status: "pending" }).then((reviews) => {
           for (const review of reviews) {
             const candidate = byId.get(review.application_id);
             if (candidate) candidate.myReviewId = review.id;
           }
-        })
-      : null,
-    can(me, "pay.view")
-      ? eachOf(at("screened", "approval_pending", "call_pending", "called", "offer_sent"), async (c) => {
-          const call = await latestCall(c.id);
-          c.expectedPay = call?.expected_pay ?? null;
-          // what they said on the phone is newer than what they wrote when they applied
-          c.noticeDays = call?.notice_period_days ?? c.noticeDays;
         })
       : null,
     can(me, "pay.view") && at("screening_pending").length
@@ -410,7 +475,7 @@ export const loadTodo = async (): Promise<Todo[]> =>
 
 export async function loadHiring(me: Me): Promise<{ jobs: Job[]; candidates: Candidate[]; todo: Todo[] }> {
   if (!usesRecruitment(me)) return { jobs: [], candidates: [], todo: [] };
-  const applications = await orElse(everyPage<ApplicationOut>(`${BASE}/applications/`), []);
+  const applications = await orElse(everyPage<ApplicationOut>(`${BASE}/applications/`, {}, MANY), []);
   const [jobs, candidates, todo] = await Promise.all([loadJobs(me, applications), complete(me, applications.map(toCandidate)), loadTodo()]);
   return { jobs, candidates, todo };
 }
@@ -418,7 +483,7 @@ export async function loadHiring(me: Me): Promise<{ jobs: Job[]; candidates: Can
 /** One candidate again after a change, or null when this person can no longer see them. */
 export async function loadCandidate(me: Me, id: string): Promise<Candidate | null> {
   const application = await orElse(api.get<ApplicationOut>(`${BASE}/applications/${id}/`), null);
-  return application && (await complete(me, [toCandidate(application)]))[0];
+  return application && (await complete(me, [toCandidate(application)], false))[0];
 }
 
 export const DEFAULT_CONFIG: Config = {
@@ -672,7 +737,7 @@ export async function loadFile(me: Me, candidate: Candidate): Promise<CandidateF
     api.get<ApplicationOut>(`${path}/`),
     api.get<HistoryOut>(`${path}/history/`),
     can(me, "pay.view") ? orElse(everyPage<CallOut>(`${path}/calls/`), []) : [],
-    candidate.rounds.length ? candidate.rounds : loadRounds(me, candidate.id),
+    isWhole(candidate.rounds) ? candidate.rounds : loadRounds(me, candidate.id),
     inOffer || (isStaff(me) && candidate.step === "rejected") ? everyPage<CandidateFile["emails"][number]>(`${path}/emails/`) : [],
     inOffer ? api.get<OfferCallOut[]>(`${path}/offer-calls/`) : [],
   ]);

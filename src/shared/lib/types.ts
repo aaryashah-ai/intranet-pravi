@@ -163,6 +163,8 @@ export interface Round {
   skip: Skip | null;
   /** Managers who asked for, or were given, confidential feedback. Only for those who decide. */
   access: Access[];
+  /** false in lists, which leave out the answers, the emails and the form of others. The panel reads the whole round. */
+  whole: boolean;
 }
 
 export interface Candidate {
