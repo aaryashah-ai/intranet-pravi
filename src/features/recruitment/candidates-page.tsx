@@ -125,7 +125,7 @@ export function CandidatesPage() {
                 setQuery(value);
                 setPage(1);
               }}
-              label="Search candidates"
+              label="Search Candidates"
               placeholder="Name, email, phone, city or job"
               className="min-w-[200px] flex-1 sm:max-w-[300px]"
             />

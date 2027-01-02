@@ -46,7 +46,7 @@ export function OfferCallDialog({ candidate }: OfferDialogProps) {
       await reloadCandidate(candidate.id);
     }, done);
   return (
-    <Dialog title={`Call ${candidate.name} About the Offer`} note={candidate.jobTitle}>
+    <Dialog title={`Offer Call with ${candidate.name}`} note={candidate.jobTitle}>
       <div className="pv-call">
         {candidate.phone ? (
           <a href={`tel:${candidate.phone.replace(/[^\d+]/g, "")}`}>
@@ -60,14 +60,14 @@ export function OfferCallDialog({ candidate }: OfferDialogProps) {
           {error}
         </p>
         <div className="acts">
-          <Button variant="primary" busy={busy} onClick={() => save("communicated", "Offer call done")}>
-            Picked Up, Told Them
+          <Button variant="primary" busy={busy} onClick={() => save("communicated", "Offer call completed")}>
+            Offer Communicated
           </Button>
           <Button disabled={busy} onClick={() => save("no_answer", "Still pending. Call again later.")}>
-            Did Not Pick Up
+            No Answer
           </Button>
           <Button variant="danger" disabled={busy} onClick={() => openDialog(<OfferDeclinedDialog candidate={candidate} />)}>
-            They Said No
+            Offer Declined
           </Button>
         </div>
       </div>
@@ -80,12 +80,12 @@ export function OfferDeclinedDialog({ candidate }: OfferDialogProps) {
   const { reloadCandidate } = useApp();
   return (
     <ReasonDialog
-      title={`${candidate.name} Said No?`}
-      note="They move to Offer rejected. This cannot be undone."
+      title={`Mark the Offer to ${candidate.name} as Declined?`}
+      note="They move to Offer Declined. This cannot be undone."
       optional
       destructive
-      submitLabel="Offer Rejected"
-      done="Offer rejected"
+      submitLabel="Mark as Declined"
+      done="Offer marked as declined"
       onSave={async (reason, id) => {
         await logOfferCall(id, candidate.id, "declined", reason);
         await reloadCandidate(candidate.id);
@@ -98,7 +98,7 @@ export function OfferDeclinedDialog({ candidate }: OfferDialogProps) {
 export function OfferEmailDialog({ candidate }: OfferDialogProps) {
   const { value, error, reload } = useLoaded("templates", loadTemplates);
   return (
-    <Dialog title="Send the Offer Email" note={`To ${candidate.email}`}>
+    <Dialog title="Send Offer Email" note={`To ${candidate.email}`}>
       {value ? (
         <OfferEmailForm candidate={candidate} templates={value.filter((t) => t.is_active && isKind(t, "offer"))} />
       ) : (
@@ -132,7 +132,7 @@ function OfferEmailForm({ candidate, templates }: { candidate: Candidate; templa
     void submit(async () => {
       await sendOfferEmail(requestId(email), candidate.id, email);
       await reloadCandidate(candidate.id);
-    }, "Offer rolled out");
+    }, "Offer sent");
   };
 
   return (
@@ -159,10 +159,10 @@ export function AcceptedDialog({ candidate }: OfferDialogProps) {
   const router = useRouter();
   return (
     <DateDialog
-      title={`${candidate.name} Accepted the Offer`}
-      label="Joining date, if known"
+      title={`Mark the Offer to ${candidate.name} as Accepted?`}
+      label="Joining Date (If Known)"
       min={today()}
-      submitLabel="Offer Accepted"
+      submitLabel="Mark as Accepted"
       done={() => "Offer accepted"}
       onSave={async (day, id) => {
         await saveOfferAnswer(id, candidate.id, { answer: "accepted", joining_on: day || null });
@@ -178,12 +178,12 @@ export function OfferRejectedDialog({ candidate }: OfferDialogProps) {
   const { reloadCandidate } = useApp();
   return (
     <ReasonDialog
-      title={`${candidate.name} Rejected the Offer?`}
+      title={`Mark the Offer to ${candidate.name} as Declined?`}
       note="This cannot be undone."
       optional
       destructive
-      submitLabel="Offer Rejected"
-      done="Offer rejected"
+      submitLabel="Mark as Declined"
+      done="Offer marked as declined"
       onSave={async (reason, id) => {
         await saveOfferAnswer(id, candidate.id, { answer: "rejected", reason: reason || null });
         await reloadCandidate(candidate.id);
@@ -196,8 +196,8 @@ export function JoiningDateDialog({ candidate }: OfferDialogProps) {
   const { reloadCandidate } = useApp();
   return (
     <DateDialog
-      title={`When Does ${candidate.name} Join?`}
-      label="Joining date"
+      title={`Joining Date for ${candidate.name}`}
+      label="Joining Date"
       start={candidate.joiningOn ?? ""}
       needed
       submitLabel="Save Date"
@@ -216,12 +216,12 @@ export function JoinedDialog({ candidate }: OfferDialogProps) {
   const planned = candidate.joiningOn;
   return (
     <DateDialog
-      title={`${candidate.name} Joined?`}
-      label="Joined on"
+      title={`Mark ${candidate.name} as Joined?`}
+      label="Joined On"
       start={planned && planned < today() ? planned : today()}
       max={today()}
       needed
-      submitLabel="Mark Joined"
+      submitLabel="Mark as Joined"
       done={() => `${candidate.name} joined`}
       onSave={async (day, id) => {
         await saveJoining(id, candidate.id, { result: "joined", joining_on: day });
@@ -259,12 +259,12 @@ export function DidNotJoinDialog({ candidate }: OfferDialogProps) {
   const { reloadCandidate } = useApp();
   return (
     <ReasonDialog
-      title={`${candidate.name} Did Not Join?`}
-      note="This cannot be undone."
+      title={`Mark ${candidate.name} as a No-Show?`}
+      note="They accepted the offer but did not join. This cannot be undone."
       optional
       destructive
-      submitLabel="Did Not Join"
-      done="Marked as did not join"
+      submitLabel="Mark as No-Show"
+      done="Marked as a no-show"
       onSave={async (reason, id) => {
         await saveJoining(id, candidate.id, { result: "did_not_join", reason: reason || null });
         await reloadCandidate(candidate.id);

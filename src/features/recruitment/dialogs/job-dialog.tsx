@@ -68,9 +68,9 @@ export function JobDialog({ job, again }: JobDialogProps) {
   };
 
   return (
-    <Dialog title={job ? "Edit Job" : again ? `Open ${again.title} Again` : "Post a Job"}>
+    <Dialog title={job ? "Edit Job" : again ? `New Version of ${again.title}` : "Post a Job"}>
       <DialogForm submitLabel={job ? "Save Job" : "Post Job"} error={error} busy={busy} onSubmit={save}>
-        <TextField label="Job title" required value={title} onChange={setTitle} />
+        <TextField label="Job Title" required value={title} onChange={setTitle} />
         <div className={TWO_COLUMNS}>
           <SelectField
             label="Department" required
@@ -79,19 +79,19 @@ export function JobDialog({ job, again }: JobDialogProps) {
             options={departments.map((d) => ({ value: d.id, label: d.name }))}
           />
           <PersonField
-            label="Manager who shortlists"
+            label="Hiring Manager"
             required={status === "open"}
             value={managerId}
             onChange={setManagerId}
-            nobody="Not set"
+            nobody="Not Set"
             people={managers}
             hint={managers.length ? undefined : "Allow someone to review resumes under IAM Permissions first."}
           />
           <PersonField
-            label="HR in charge"
+            label="HR Owner"
             value={ownerId}
             onChange={setOwnerId}
-            nobody="All of HR"
+            nobody="All HR"
             people={owners.map((p) => ({ value: p.userId, label: p.name, isPerson: true }))}
           />
           <TextField label="Location" required value={location} onChange={setLocation} />
@@ -105,17 +105,17 @@ export function JobDialog({ job, again }: JobDialogProps) {
             />
           ) : null}
         </div>
-        <FormattedField label="Job description" required value={description} onChange={setDescription} />
+        <FormattedField label="Job Description" required value={description} onChange={setDescription} />
         {job ? null : (
           <fieldset>
-            <legend className="mb-2 text-[13px] font-medium">Where Will It Be Posted?</legend>
+            <legend className="mb-2 text-[13px] font-medium">Posting Channels</legend>
             <ul className="divide-y divide-foreground/[0.07] rounded-[12px] border">
               {(Object.keys(PLATFORM_NAMES) as Platform[]).map((platform) => (
                 <li key={platform} className="flex items-center gap-3 px-3.5 py-2.5 text-[14px]">
                   <Checkbox
                     label={PLATFORM_NAMES[platform]}
                     checked={platforms.includes(platform)}
-                    locked={platform === "career_page" ? "Always published" : undefined}
+                    locked={platform === "career_page" ? "Always Published" : undefined}
                     onChange={(on) => setPlatforms(on ? [...platforms, platform] : platforms.filter((p) => p !== platform))}
                   />
                   <span>{PLATFORM_NAMES[platform]}</span>

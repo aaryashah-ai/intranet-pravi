@@ -133,13 +133,13 @@ export function SplitDialog({ candidates }: AssignProps) {
     void submit(async () => {
       await assignReviews(requestId(shares), shares);
       await reload(candidates.map((c) => c.id));
-    }, `${plural(total, "resume")} split between ${plural(shares.length, "person", "people")}`);
+    }, `${plural(total, "resume")} distributed between ${plural(shares.length, "person", "people")}`);
   };
 
   return (
-    <Dialog title="Split Between People" note={plural(total, "resume")}>
+    <Dialog title="Distribute Resumes" note={plural(total, "resume")}>
       {data.reviewers.length ? (
-        <DialogForm submitLabel="Split" error={error} busy={busy} onSubmit={save}>
+        <DialogForm submitLabel="Distribute" error={error} busy={busy} onSubmit={save}>
           <PeopleChecklist
             people={data.reviewers}
             selected={reviewers}
@@ -165,7 +165,7 @@ export function SplitDialog({ candidates }: AssignProps) {
             </span>
             {fixed.length ? (
               <button type="button" className="shrink-0 cursor-pointer font-medium text-(--blue)" onClick={() => setFixed([])}>
-                Split Evenly
+                Distribute Evenly
               </button>
             ) : null}
           </div>

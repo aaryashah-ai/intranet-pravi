@@ -102,7 +102,7 @@ export function FeedbackFullScreen({ candidate, roundId }: FeedbackFullScreenPro
         {feedback.confidential ? <p className="hint">Confidential. Please do not share it.</p> : null}
         {feedback.average === null ? null : (
           <p className="hint">
-            Average rating <b>{feedback.average}</b> out of 5
+            Average Rating <b>{feedback.average}</b> out of 5
           </p>
         )}
         <ol>

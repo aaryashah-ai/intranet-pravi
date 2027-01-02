@@ -21,7 +21,7 @@ export function AutomaticEmailPage({ emailKey }: { emailKey: string }) {
   const { value: emails, error, reload } = useLoaded("automatic-emails", loadAutomaticEmails);
   const email = emails?.find((e) => e.key === emailKey);
   if (!emails) return <LoadState error={error} onRetry={reload} />;
-  if (!email) return <EmptyState title="There Is No Such Email" note="Go back to the email templates and choose one." />;
+  if (!email) return <EmptyState title="Email Not Found" note="Go back to the email templates and choose one." />;
   return <Editor key={`${email.key}:${email.updated_at}`} email={email} onSaved={reload} />;
 }
 
@@ -80,7 +80,7 @@ function Editor({ email, onSaved }: { email: AutomaticEmail; onSaved: () => Prom
         >
           Restore Default
         </Button>
-        <Button onClick={test}>Send Test to Me</Button>
+        <Button onClick={test}>Send Test Email</Button>
         <Button variant="primary" disabled={!changed || !draft.subject || !draft.html} onClick={save}>
           Save
         </Button>
@@ -158,7 +158,7 @@ function Preview({ emailKey, subject, html }: { emailKey: string } & EmailDraft)
   return (
     <section aria-label="Preview" className="min-w-0 xl:sticky xl:top-20 xl:self-start">
       <div className="mb-2 flex items-center justify-between gap-3">
-        <p className="text-[13px] leading-5 font-medium">Preview with invented details</p>
+        <p className="text-[13px] leading-5 font-medium">Preview with Sample Details</p>
         <div className="flex gap-1">
           {(Object.keys(WIDTHS) as (keyof typeof WIDTHS)[]).map((name) => (
             <Button key={name} variant={width === name ? "secondary" : "ghost"} aria-pressed={width === name} onClick={() => setWidth(name)}>

@@ -4,21 +4,19 @@ import type { Candidate, Job, Me } from "./types";
 
 /** Filled in for each candidate. HR types the value of every other variable while sending. */
 export const KNOWN: Record<string, string> = {
-  candidate_name: "Candidate name",
-  first_name: "First name",
-  job_title: "Job title",
+  candidate_name: "Candidate Name",
+  first_name: "First Name",
+  job_title: "Job Title",
   department: "Department",
-  job_location: "Job location",
-  sender_name: "Sender's name",
+  job_location: "Job Location",
+  sender_name: "Sender's Name",
 };
 
 const VARIABLE = /{{\s*([a-z][a-z0-9_]{0,39})\s*}}/g;
 
-/** "joining_date" as people read it: "Joining date". */
-export const labelOf = (key: string) => {
-  const words = key.replace(/_+/g, " ").trim();
-  return KNOWN[key] ?? words.charAt(0).toUpperCase() + words.slice(1);
-};
+/** "joining_date" as people read it: "Joining Date". */
+export const labelOf = (key: string) =>
+  KNOWN[key] ?? key.replace(/_+/g, " ").trim().replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 /** The key for a name someone types, or "" when it has no letter to start with. */
 export const keyOf = (name: string) =>
   name

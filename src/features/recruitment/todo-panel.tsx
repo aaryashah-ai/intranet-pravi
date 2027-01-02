@@ -47,7 +47,7 @@ export function TodoPanel() {
   return (
     <section aria-labelledby="ats-todo" className="pv-todo">
       <header>
-        <h2 id="ats-todo">To-do</h2>
+        <h2 id="ats-todo">To-Do</h2>
         {open ? (
           <button type="button" className="pv-link flex items-center gap-1.5" onClick={() => pick(null)}>
             <ArrowLeft aria-hidden className="size-4" />
@@ -60,7 +60,7 @@ export function TodoPanel() {
           <span>
             <Check aria-hidden className="size-7" />
           </span>
-          <b>All done</b>
+          <b>All Done</b>
           <p>Nothing to do right now.</p>
         </div>
       ) : (
@@ -68,7 +68,7 @@ export function TodoPanel() {
           <div className="top" data-open={open ? "" : undefined}>
             <TodoRing categories={categories} open={open?.id} hovered={pointed?.id} onHover={setHovered} onPick={pick}>
               <b>{shown?.count ?? total}</b>
-              {open ? null : <small>{pointed?.label ?? "to do"}</small>}
+              {open ? null : <small>{pointed?.label ?? "To Do"}</small>}
             </TodoRing>
             {open ? (
               <motion.div key={open.id} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={SLIDE}>

@@ -35,9 +35,9 @@ export function PostingDialog({ job: { id } }: { job: Job }) {
   };
 
   return (
-    <Dialog title="Where It Is Posted" note={job.title}>
+    <Dialog title="Job Posting Links" note={job.title}>
       {job.status === "open" ? null : (
-        <p className="mb-3 text-[13.5px] text-(--st-danger)">This job is not open, so nobody can apply. Open it under Edit job.</p>
+        <p className="mb-3 text-[13.5px] text-(--st-danger)">This job is not open, so nobody can apply. Open it under Edit Job.</p>
       )}
       <ul className="pv-post">
         {job.channels.map((channel) => {

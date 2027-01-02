@@ -4,9 +4,9 @@ export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
 export const CALL_RESULTS = [
   { value: "connected", label: "Connected" },
-  { value: "no_answer", label: "No answer" },
-  { value: "call_back", label: "Call back" },
-  { value: "not_interested", label: "Not interested" },
+  { value: "no_answer", label: "No Answer" },
+  { value: "call_back", label: "Callback Requested" },
+  { value: "not_interested", label: "Not Interested" },
 ] as const;
 export const NEXT_STEPS = [
   { value: "proceed", label: "Proceed" },
@@ -14,24 +14,24 @@ export const NEXT_STEPS = [
 ] as const;
 export const WORK_MODES = ["Office", "Hybrid", "Remote"];
 export const DECLINE_REASONS = [
-  "Not said",
-  "Pay",
+  "Not Specified",
+  "Compensation",
   "Location",
-  "Took another offer",
-  "Staying in current job",
-  "Role does not suit them",
+  "Accepted Another Offer",
+  "Staying in Current Role",
+  "Role Not Suitable",
 ];
 
 export const QUESTION_TYPES: { value: QuestionType; label: string }[] = [
-  { value: "agreement", label: "Agree or disagree" },
-  { value: "rating", label: "Rating 1 to 5" },
-  { value: "yes_no", label: "Yes or no" },
-  { value: "written", label: "Written answer" },
+  { value: "agreement", label: "Agree or Disagree" },
+  { value: "rating", label: "Rating (1 to 5)" },
+  { value: "yes_no", label: "Yes or No" },
+  { value: "written", label: "Written Answer" },
 ];
 
 /** Forms made at the start. A round without its own form uses the last one. */
 export const ROUND_NAMES = ["Round 1", "Round 2", "Round 3"];
-/** Questions a new round starts with. They can be changed under Standard feedback form. */
+/** Questions a new round starts with. They can be changed under Standard Feedback Form. */
 export const STARTER_QUESTIONS: { label: string; type: QuestionType }[] = [
   { label: "The candidate was able to communicate his/her thoughts clearly", type: "agreement" },
   { label: "The candidate was able to structure his/her thoughts", type: "agreement" },
@@ -51,16 +51,16 @@ export const AGREEMENT = ["Strongly Agree", "Agree", "Disagree", "Strongly Disag
 
 export const JOB_STATUSES: { value: JobStatus; label: string }[] = [
   { value: "open", label: "Open" },
-  { value: "on_hold", label: "On hold" },
+  { value: "on_hold", label: "On Hold" },
   { value: "closed", label: "Closed" },
   { value: "draft", label: "Draft" },
 ];
 
 export const DURATIONS = [
-  { value: "30", label: "30 minutes" },
-  { value: "45", label: "45 minutes" },
-  { value: "60", label: "1 hour" },
-  { value: "90", label: "1 hour 30 minutes" },
+  { value: "30", label: "30 Minutes" },
+  { value: "45", label: "45 Minutes" },
+  { value: "60", label: "1 Hour" },
+  { value: "90", label: "1 Hour 30 Minutes" },
 ];
 
 /** Offer email to start from while no template is saved. HR reads and changes it before it goes out. */

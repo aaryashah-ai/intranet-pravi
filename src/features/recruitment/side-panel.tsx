@@ -131,8 +131,8 @@ export function SidePanel({ label, onClose, top, children }: SidePanelProps) {
         <div className="min-w-0 flex-1">{top}</div>
         <Button
           variant="ghost"
-          aria-label={isLarge ? "Back to the previous size" : "Full size"}
-          title={isLarge ? "Back to the Previous Size" : "Full Size"}
+          aria-label={isLarge ? "Restore Size" : "Full size"}
+          title={isLarge ? "Restore Size" : "Full Size"}
           onClick={toggleSize}
           className="px-2 max-md:hidden!"
         >

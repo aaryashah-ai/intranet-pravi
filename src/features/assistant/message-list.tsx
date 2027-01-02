@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowRight, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, Hourglass, ListChecks, MessageCircle, ThumbsDown, ThumbsUp, Users } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { useApp } from "@/shared/store/app-store";
 import type { Card, Message } from "@/shared/api/assistant";
@@ -10,6 +10,16 @@ import { useAssistant } from "./assistant-provider";
 import { FactsView, ListView } from "./cards/data-cards";
 import { SummaryView } from "./cards/summary-card";
 import { TaskView } from "./cards/task-card";
+import { SarthiMark } from "./sarthi-mark";
+
+/** A picture for a suggestion, by what it is about. */
+const PICTURES = [
+  { words: /interview|candidate/i, Picture: Users },
+  { words: /left|balance/i, Picture: Hourglass },
+  { words: /leave/i, Picture: CalendarDays },
+  { words: /pending|to-do/i, Picture: ListChecks },
+];
+const pictureOf = (text: string) => PICTURES.find(({ words }) => words.test(text))?.Picture ?? MessageCircle;
 
 export function MessageList() {
   const { me } = useApp();
@@ -43,31 +53,51 @@ export function MessageList() {
         follows.current = atEnd || Math.abs(box.scrollTop - placed.current) < 3;
       }}
     >
-      <div className="answer first">
-        <p className="pv-md">Hi {me.name.split(" ")[0]}, how can I help you?</p>
-        {messages.length || !status?.suggestions.length ? null : (
-          <div className="ideas">
-            <h3>Try Asking</h3>
-            <ul>
-              {status.suggestions.map((text) => (
-                <li key={text}>
-                  <button type="button" onClick={() => ask(text)}>
-                    {text}
-                    <ArrowRight aria-hidden className="size-4" />
-                  </button>
-                </li>
-              ))}
+      {messages.length ? null : (
+        <div className="hello">
+          <h3>
+            Hi {me.name.split(" ")[0]}, what can I <em>do for you?</em>
+          </h3>
+          {status?.suggestions.length ? (
+            <ul aria-label="Try asking">
+              {status.suggestions.map((text) => {
+                const Picture = pictureOf(text);
+                return (
+                  <li key={text}>
+                    <button type="button" onClick={() => ask(text)}>
+                      <i aria-hidden><Picture className="size-[18px]" strokeWidth={1.9} /></i>
+                      {text}
+                      <ArrowRight aria-hidden className="size-4" />
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
-          </div>
-        )}
-      </div>
+          ) : null}
+        </div>
+      )}
       {messages.map((message, i) => (
         <MessageView key={i} message={message} writing={step !== null && i === messages.length - 1} />
       ))}
       <p role="status" className="step">
-        {step ? <><i aria-hidden />{step}</> : null}
+        {step ? <Working key={step} step={step} /> : null}
       </p>
     </div>
+  );
+}
+
+/** What it does now. After a while it says that it still works, as a free AI sometimes has to wait its turn. */
+function Working({ step }: { step: string }) {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLong(true), 7000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return (
+    <>
+      <SarthiMark working size={24} />
+      <span>{long ? "Still working on it" : step}</span>
+    </>
   );
 }
 
@@ -86,7 +116,7 @@ function MessageView({ message, writing }: { message: Message; writing: boolean 
       {cards.map((card, i) => <CardView key={i} card={card} />)}
       {sources.length ? (
         <p className="sources">
-          {sources.map(({ label, href }) => <Link key={href + label} href={href}>{label}</Link>)}
+          {sources.map(({ label, href }) => <Link key={href + label} href={href}>{label}<ArrowUpRight aria-hidden className="size-3.5" /></Link>)}
         </p>
       ) : null}
       {writing || !text || id.startsWith("new-") ? null : (

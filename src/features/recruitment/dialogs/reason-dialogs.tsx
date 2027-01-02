@@ -65,7 +65,7 @@ export function SkipDialog({ candidate, round }: RoundDialogProps) {
   const { reloadCandidate } = useApp();
   return (
     <ReasonDialog
-      title="Ask to Skip Feedback"
+      title="Request to Skip Feedback"
       note="You keep getting the daily reminder until a super admin approves."
       placeholder="Candidate did not join the call"
       submitLabel="Send Request"
@@ -83,13 +83,13 @@ export function DecideSkipDialog({ candidate, round, approve }: RoundDialogProps
   const { reloadCandidate } = useApp();
   return (
     <ReasonDialog
-      title={approve ? "Approve the Skip?" : "Ask for the Feedback?"}
+      title={approve ? "Approve Skip Request?" : "Request Feedback?"}
       note={
         approve
           ? "HR can decide without it."
           : `${namesOf(round.interviewerIds)} will be asked for feedback again.`
       }
-      submitLabel={approve ? "Approve Skip" : "Ask for Feedback"}
+      submitLabel={approve ? "Approve Skip Request" : "Request Feedback"}
       done={approve ? "Skip approved. Reminders stop." : "The interviewer will be asked for feedback"}
       onSave={async (reason) => {
         await decideSkip(round.skip!.id, approve, reason);
@@ -104,9 +104,9 @@ export function WaiveDialog({ candidate, round }: RoundDialogProps) {
   const { reloadCandidate } = useApp();
   return (
     <ReasonDialog
-      title="Feedback Not Needed"
+      title="Waive Feedback"
       note="HR can decide without it. This cannot be undone."
-      label="Why?"
+      label="Reason"
       placeholder="Candidate withdrew after the call"
       submitLabel="Waive Feedback"
       done="Feedback waived"
@@ -123,11 +123,11 @@ export function NotHeldDialog({ candidate, round }: RoundDialogProps) {
   const { reloadCandidate } = useApp();
   return (
     <ReasonDialog
-      title="The Interview Did Not Take Place?"
+      title="Mark Interview as Not Held?"
       note={`${candidate.name} goes back to ${stepLabel("schedule_pending", round.number)}.`}
       optional
-      submitLabel="Did Not Take Place"
-      done="Waiting to be scheduled again"
+      submitLabel="Mark as Not Held"
+      done="Moved back to scheduling"
       onSave={async (reason, id) => {
         await confirmInterview(id, round, false, reason);
         await reloadCandidate(candidate.id);
@@ -140,7 +140,7 @@ export function CancelInterviewDialog({ candidate, round }: RoundDialogProps) {
   const { reloadCandidate } = useApp();
   return (
     <ReasonDialog
-      title={`Cancel Round ${round.number}?`}
+      title={`Cancel Round ${round.number} Interview?`}
       note={`${candidate.name}, ${formatMoment(round.startsAt)}. The calendar invitation is withdrawn, and you can book the round again.`}
       submitLabel="Cancel Interview"
       done="Interview cancelled"

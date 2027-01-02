@@ -14,7 +14,7 @@ export function AskedValues({ subject, body, values, onChange }: AskedValuesProp
   if (!asked.length) return null;
   return (
     <fieldset className="grid gap-3 rounded-[12px] border bg-(--paper) p-3.5 sm:grid-cols-2">
-      <legend className="sr-only">Fill in for This Email</legend>
+      <legend className="sr-only">Details for This Email</legend>
       {asked.map((key) => (
         <TextField key={key} label={labelOf(key)} value={values[key] ?? ""} maxLength={300} onChange={(value) => onChange({ ...values, [key]: value })} />
       ))}

@@ -9,7 +9,7 @@ const STATUS: Record<JoinerStatus, [string, StatusTone]> = {
   to_verify: ["To verify", "act"],
   sent_back: ["Sent back", "wait"],
   done: ["Verified", "good"],
-  stopped: ["Did not join", "off"],
+  stopped: ["No-Show", "off"],
 };
 
 export const joinerStep = (status: JoinerStatus) => STATUS[status][0];

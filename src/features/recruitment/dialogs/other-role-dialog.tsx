@@ -35,7 +35,7 @@ export function OtherRoleDialog({ candidate }: { candidate: Candidate }) {
         <DialogForm submitLabel="Shortlist for This Role" error={error} busy={busy} onSubmit={save}>
           <SelectField
             required
-            label={`Which role suits ${candidate.name}?`}
+            label={`Role for ${candidate.name}`}
             value={jobId}
             onChange={setJobId}
             options={others.map((job) => ({ value: job.id, label: `${job.title}, ${job.location}` }))}

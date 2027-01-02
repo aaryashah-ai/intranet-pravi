@@ -44,7 +44,7 @@ export function Documents({ files }: { files: ResumeFile[] }) {
       name={
         files.length > 1 ? (
           <Select
-            label="Resume file"
+            label="Resume File"
             value={file.id}
             options={files.map((f) => ({ value: f.id, label: `${f.file_name} (${formatDate(dayOf(f.uploaded_at))})` }))}
             onChange={setPicked}
@@ -89,7 +89,7 @@ function Viewer({ file, name }: { file: ResumeFile; name: React.ReactNode }) {
         </a>
       </div>
       {!isPdf ? (
-        <EmptyState title="This Is a Word File" note="It cannot be shown here. Download it to read it." />
+        <EmptyState title="Preview Not Available" note="Word files cannot be shown here. Download it to read it." />
       ) : opened ? (
         <Pages opened={opened} zoom={zoom} />
       ) : (

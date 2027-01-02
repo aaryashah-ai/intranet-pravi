@@ -46,7 +46,7 @@ function Loaded({ jobId }: { jobId: string }) {
   const { value, error, reload } = useLoaded(jobId, () => loadJobForms(jobId));
   if (!value) return <LoadState error={error} onRetry={reload} />;
   if (!value.length) {
-    return <EmptyState title="No Interview Rounds Yet" note="A super admin sets them up under Standard feedback form first." />;
+    return <EmptyState title="No Interview Rounds Yet" note="A super admin sets them up under Standard Feedback Form first." />;
   }
   return <Editor jobId={jobId} loaded={value} />;
 }

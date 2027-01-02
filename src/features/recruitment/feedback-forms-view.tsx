@@ -49,12 +49,12 @@ function SetUpRounds() {
   return (
     <>
       <EmptyState
-        title="Set Up the Interview Rounds"
+        title="Set Up Interview Rounds"
         note={`Creates ${ROUND_NAMES.join(", ")} for every job, each with ${STARTER_QUESTIONS.length} questions you can change.`}
       />
       <div className="mt-4 text-center">
         <Button variant="primary" onClick={create}>
-          Create the Rounds
+          Create Rounds
         </Button>
       </div>
     </>

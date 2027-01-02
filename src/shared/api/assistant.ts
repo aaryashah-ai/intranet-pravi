@@ -17,6 +17,8 @@ export interface Question {
   question: string;
   kind: "choice" | "date" | "time" | "text";
   most: number;
+  /** The button for choosing nothing. Empty when an answer is needed. */
+  skip: string;
   options: Option[];
   /** Searching finds more than these options. */
   more: boolean;
@@ -57,12 +59,19 @@ export interface FactsCard {
   rows: Row[];
   href?: string;
 }
+export interface SummaryPoint {
+  heading: string;
+  text: string;
+  source: string;
+  tone?: "positive" | "negative";
+}
 export interface SummaryCard {
   type: "summary";
   title: string;
   href: string;
   facts: Row[];
-  points: { heading: string; text: string; source: string }[];
+  /** A summary of feedback gives each point a tone, and no heading. */
+  points: SummaryPoint[];
   questions: string[];
   notes: string[];
 }

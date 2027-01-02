@@ -11,12 +11,12 @@ import { todoHref, todoTime, todoTitle } from "./todo-text";
  */
 export const CATEGORIES = [
   { id: "resumes", label: "Resumes", color: "#1a4fbd", kinds: ["applied", "shortlist"] },
-  { id: "screening", label: "Screening calls", color: "#e0701f", kinds: ["screening", "callback"] },
+  { id: "screening", label: "Screening Calls", color: "#e0701f", kinds: ["screening", "callback"] },
   { id: "approvals", label: "Approvals", color: "#0f8f78", kinds: ["screened", "approval"] },
   { id: "interviews", label: "Interviews", color: "#9250c9", kinds: ["schedule", "interview", "confirm"] },
-  { id: "feedback", label: "Feedback and decisions", color: "#c79200", kinds: ["feedback", "skip_request", "decide", "on_hold"] },
-  { id: "offers", label: "Offers and joining", color: "#cf4379", kinds: ["offer_call", "offer_email", "offer_email_failed", "offer_answer", "joining", "onboarding_start", "onboarding_help", "onboarding_verify", "onboarding_late", "onboarding_document", "onboarding_missing"] },
-  { id: "posting", label: "Job posts", color: "#3a93d6", kinds: ["posting"] },
+  { id: "feedback", label: "Feedback and Decisions", color: "#c79200", kinds: ["feedback", "skip_request", "decide", "on_hold"] },
+  { id: "offers", label: "Offers and Joining", color: "#cf4379", kinds: ["offer_call", "offer_email", "offer_email_failed", "offer_answer", "joining", "onboarding_start", "onboarding_help", "onboarding_verify", "onboarding_late", "onboarding_document", "onboarding_missing"] },
+  { id: "posting", label: "Job Posts", color: "#3a93d6", kinds: ["posting"] },
 ] as const satisfies { id: string; label: string; color: string; kinds: TodoKind[] }[];
 
 type CategoryId = (typeof CATEGORIES)[number]["id"];
@@ -53,7 +53,7 @@ export function todoCategories(data: AppData, me: Me): Category[] {
     key: [todo.kind, todo.jobId, todo.step, todo.round, todo.interviewId].join(),
     href: todoHref(todo),
     title: todoTitle(todo),
-    job: !todo.jobId && todo.count > 1 ? "New joiners" : todo.versions > 1 ? `${todo.jobTitle}, version ${todo.versionNo}` : todo.jobTitle,
+    job: !todo.jobId && todo.count > 1 ? "New Joiners" : todo.versions > 1 ? `${todo.jobTitle}, Version ${todo.versionNo}` : todo.jobTitle,
     time: todoTime(todo),
     count: todo.count,
     waitingSince: todo.kind === "interview" ? undefined : todo.since,
@@ -64,7 +64,7 @@ export function todoCategories(data: AppData, me: Me): Category[] {
         category: "feedback",
         key: `access-${round.id}-${who}`,
         href: candidateHref(candidate),
-        title: `${nameOf(who)} Asks to Read Feedback on ${candidate.name}`,
+        title: `Feedback Access Request: ${nameOf(who)} for ${candidate.name}`,
         job: candidate.jobTitle,
         count: 1,
       });

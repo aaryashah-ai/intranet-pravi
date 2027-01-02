@@ -73,11 +73,11 @@ export function PayField({ name, placeholder, value, onChange }: PayFieldProps) 
     <div className="min-w-0">
       {value.split ? (
         <div className="grid grid-cols-2 gap-2">
-          {box("main", `${name} fixed`, { "aria-label": `${name} fixed pay, ₹ a year` })}
+          {box("main", `${name} Fixed`, { "aria-label": `${name} fixed pay, ₹ a year` })}
           {box("variable", "Variable", { "aria-label": `${name} variable pay, ₹ a year` })}
         </div>
       ) : (
-        box("main", `${name} pay (₹ a year)`, { placeholder })
+        box("main", `${name} Pay (₹ a Year)`, { placeholder })
       )}
       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 text-[12.5px] text-foreground/50">
         <button
@@ -86,7 +86,7 @@ export function PayField({ name, placeholder, value, onChange }: PayFieldProps) 
           aria-label={value.split ? `Enter ${name.toLowerCase()} pay as one amount` : `Split ${name.toLowerCase()} pay into fixed and variable`}
           onClick={toggle}
         >
-          {value.split ? "Use One Amount" : "Split Into Fixed + Variable"}
+          {value.split ? "Use One Amount" : "Split into Fixed + Variable"}
         </button>
         {value.split && total !== null ? <span>Total ₹{withCommas(total)}</span> : null}
       </div>

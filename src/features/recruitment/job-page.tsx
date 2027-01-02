@@ -94,13 +94,13 @@ export function JobPage({ jobId, place: placeId }: { jobId: string; place?: stri
         sameStep={!!place && !isLookBack(place)}
         // shortlisted people are looked up there and worked on in the tabs after it
         withActions={!!place && place.step !== "shortlisted"}
-        empty={place ? "Nobody is here right now." : "Nobody has applied yet."}
+        empty={place ? "No candidates at this stage." : "No applications yet."}
       />
       {place?.step === "schedule_pending" && place.round === 1 ? (
         // only hidden when empty, because the list closes the panel after its last person
         <section className="mt-7" hidden={!onTheWay.length}>
           <h2 className="pv-listhead">
-            Waiting for Approval <em>{onTheWay.length}</em>
+            Awaiting Approval <em>{onTheWay.length}</em>
           </h2>
           <CandidateList candidates={onTheWay.sort(byWaiting)} at="approval_pending" sameStep empty="" />
         </section>
@@ -159,7 +159,7 @@ function JobHeader({ job, people }: { job: Job; people: Candidate[] }) {
               {can(me, "jobs.update") ? <PostingChips job={job} /> : null}
               {canAny(me, "jobs.update", "jobs.delete") ? <Button onClick={() => openDialog(<JobDialog job={job} />)}>Edit Job</Button> : null}
               <MenuButton
-                label="More for this job"
+                label="More for This Job"
                 items={[
                   ...(can(me, "candidates.create")
                     ? [
@@ -167,7 +167,7 @@ function JobHeader({ job, people }: { job: Job; people: Candidate[] }) {
                         { label: "Import Candidates", onClick: () => openDialog(<ResumeZipDialog job={job} />) },
                       ]
                     : []),
-                  ...(can(me, "jobs.create") ? [{ label: "Open a New Version", onClick: () => openDialog(<JobDialog again={versions[0]} />) }] : []),
+                  ...(can(me, "jobs.create") ? [{ label: "Open New Version", onClick: () => openDialog(<JobDialog again={versions[0]} />) }] : []),
                 ]}
               >
                 <Ellipsis className="size-4" />

@@ -33,7 +33,7 @@ export function AtsHome() {
           {families.length ? (
             <JobRows families={families} />
           ) : (
-            <p className="none">{mayPost ? "No jobs yet." : "Nothing is assigned to you."}</p>
+            <p className="none">{mayPost ? "No jobs yet." : "Nothing is assigned to you yet."}</p>
           )}
           <footer>
             <Link href="/recruitment/jobs" className="pv-link">

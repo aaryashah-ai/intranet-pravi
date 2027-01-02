@@ -22,3 +22,15 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Speech to text in Ask Sarthi is TinyASR by Telegram Messenger
+(https://github.com/dkaraush/tinyasr), used under the Apache License 2.0.
+`scripts/get-speech-files.mjs` downloads its WebAssembly files, its English model
+and the full licence text, which this site serves as `LICENSE.txt` beside them.
+`speech-worker.ts` and `speech-mic.js` in src/features/assistant are adapted from
+its `web/index.html`.
+
+It finds speech with Silero VAD (https://github.com/snakers4/silero-vad), used
+under the MIT License, Copyright (c) 2020-present Silero Team.

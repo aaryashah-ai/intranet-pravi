@@ -19,16 +19,16 @@ export function Calls({ calls }: { calls: CallOut[] }) {
         <Entry key={call.id} title={CALL_RESULTS.find((r) => r.value === call.outcome)?.label ?? "Call"} at={formatMoment(call.called_at)}>
           <Facts
             rows={[
-              ["Called by", nameOf(call.called_by)],
-              ["Call back", call.callback_at && formatMoment(call.callback_at)],
-              ["Expected pay", call.expected_pay !== null && pay(call.expected_pay, call.expected_pay_variable)],
-              ["Current pay", call.current_pay !== null && pay(call.current_pay, call.current_pay_variable)],
-              ["Notice period", call.notice_period_days !== null && plural(call.notice_period_days, "day")],
-              ["Can join from", call.can_join_from && formatDay(call.can_join_from)],
-              ["Work mode", call.work_mode],
-              ["Relocation", call.willing_to_relocate === null ? null : call.willing_to_relocate ? "Willing to relocate" : "Not willing"],
-              ["Reason to move", call.reason_for_moving, "wide"],
-              ["Other offers", call.other_offers, "wide"],
+              ["Called By", nameOf(call.called_by)],
+              ["Callback", call.callback_at && formatMoment(call.callback_at)],
+              ["Expected Pay", call.expected_pay !== null && pay(call.expected_pay, call.expected_pay_variable)],
+              ["Current Pay", call.current_pay !== null && pay(call.current_pay, call.current_pay_variable)],
+              ["Notice Period", call.notice_period_days !== null && plural(call.notice_period_days, "day")],
+              ["Available From", call.can_join_from && formatDay(call.can_join_from)],
+              ["Work Mode", call.work_mode],
+              ["Relocation", call.willing_to_relocate === null ? null : call.willing_to_relocate ? "Willing to Relocate" : "Not Willing to Relocate"],
+              ["Reason for Change", call.reason_for_moving, "wide"],
+              ["Other Offers", call.other_offers, "wide"],
               ["Notes", call.notes && <Markdown text={call.notes} />, "wide"],
             ]}
           />
@@ -49,7 +49,7 @@ function Entry({ title, at, children }: { title: string; at: string; children?: 
   );
 }
 
-const EMAIL_STATUS: Record<string, string> = { queued: "On its way", sent: "Sent", failed: "Not delivered yet" };
+const EMAIL_STATUS: Record<string, string> = { queued: "Sending", sent: "Sent", failed: "Not Delivered" };
 
 export function Emails({ emails }: { emails: CandidateFile["emails"] }) {
   if (!emails.length) return null;

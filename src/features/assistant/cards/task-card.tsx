@@ -14,7 +14,7 @@ import { Rows } from "./data-cards";
 
 const ENDED = { cancelled: "Cancelled. Nothing was changed.", expired: "This was open for too long. Start again." };
 /** Questions about a person get their initials. */
-const PEOPLE = ["candidate", "interviewers", "interview"];
+const PEOPLE = ["candidate", "interviewers", "interview", "tell"];
 /** From this many options on there is a search box. */
 const MANY = 8;
 
@@ -79,7 +79,7 @@ export function TaskView({ card }: { card: TaskCard }) {
           {ready?.danger ? "Keep It" : "Cancel"}
         </Button>
         {ready ? (
-          <Button variant={ready.danger ? "destructive" : "primary"} busy={busy === "confirm"} disabled={busy !== null} onClick={() => void during("confirm", () => confirm(card))}>
+          <Button variant={ready.danger ? "destructive" : "primary"} className={ready.danger ? undefined : "go"} busy={busy === "confirm"} disabled={busy !== null} onClick={() => void during("confirm", () => confirm(card))}>
             {ready.button}
           </Button>
         ) : null}
@@ -98,7 +98,7 @@ interface QuestionProps {
 }
 
 function QuestionView({ cardId, draft, question, busy, onAnswer }: QuestionProps) {
-  const { key, kind, most, options, more } = question;
+  const { key, kind, most, skip, options, more } = question;
   const [chosen, setChosen] = useDraft<string[]>(`${draft} chosen`, []);
   const [text, setText] = useDraft(`${draft} text`, "");
   // a day or time that is not among the suggestions
@@ -148,8 +148,8 @@ function QuestionView({ cardId, draft, question, busy, onAnswer }: QuestionProps
       ) : null}
       {kind === "choice" && !shown.length ? <p className="aside">Nothing fits.</p> : null}
       {most > 1 ? (
-        <Button variant="primary" disabled={!chosen.length || busy} onClick={() => onAnswer(chosen)}>
-          Continue
+        <Button variant="primary" className="next" disabled={(!chosen.length && !skip) || busy} onClick={() => onAnswer(chosen)}>
+          {chosen.length ? "Continue" : skip || "Continue"}
         </Button>
       ) : null}
       {(kind === "date" || kind === "time") && !own ? (
@@ -160,7 +160,7 @@ function QuestionView({ cardId, draft, question, busy, onAnswer }: QuestionProps
       {kind === "date" && own ? (
         <div className="own">
           <DateField label="Another day" value={text} onChange={setText} />
-          <Button variant="primary" disabled={!isDay(text) || busy} onClick={() => onAnswer(text)}>Continue</Button>
+          <Button variant="primary" className="next" disabled={!isDay(text) || busy} onClick={() => onAnswer(text)}>Continue</Button>
         </div>
       ) : null}
       {kind === "time" && own ? (
@@ -169,13 +169,13 @@ function QuestionView({ cardId, draft, question, busy, onAnswer }: QuestionProps
             Another time
             <input type="time" className={inputClass()} value={text} onChange={(e) => setText(e.target.value)} />
           </label>
-          <Button variant="primary" disabled={!text || busy} onClick={() => onAnswer(text)}>Continue</Button>
+          <Button variant="primary" className="next" disabled={!text || busy} onClick={() => onAnswer(text)}>Continue</Button>
         </div>
       ) : null}
       {kind === "text" ? (
         <>
           <textarea rows={3} maxLength={2000} aria-label={question.question} className={textareaClass} value={text} onChange={(e) => setText(e.target.value)} />
-          <Button variant="primary" disabled={!text.trim() || busy} onClick={() => onAnswer(text.trim())}>Continue</Button>
+          <Button variant="primary" className="next" disabled={!text.trim() || busy} onClick={() => onAnswer(text.trim())}>Continue</Button>
         </>
       ) : null}
     </div>

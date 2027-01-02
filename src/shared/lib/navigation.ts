@@ -95,7 +95,7 @@ export function settingsPages(pathname: string, me: Me): { label: string; href: 
   const [, area, list, jobId] = pathname.split("/");
   if (area === "recruitment") {
     const isJob = list === "jobs" && !!jobId && can(me, "feedback_forms.update");
-    return [...(isJob ? [{ label: "Feedback Forms of This Job", href: `/recruitment/jobs/${jobId}/settings` }] : []), ...recruitmentSettings(me)];
+    return [...(isJob ? [{ label: "Feedback Forms for This Job", href: `/recruitment/jobs/${jobId}/settings` }] : []), ...recruitmentSettings(me)];
   }
   if (area === "leave" && runsLeave(me)) return [{ label: "Leave Settings", href: CONFIG }];
   return [];

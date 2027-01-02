@@ -235,7 +235,7 @@ function VariablePanel({ anchor, bySlash, search, found, own, at, onSearch, onKe
           <p>You fill this in when you send the email.</p>
         </section>
       ) : search.trim() ? null : (
-        <p>Need something else? {bySlash ? "Keep typing" : "Type"} its name, for example Joining date.</p>
+        <p>Need something else? {bySlash ? "Keep typing" : "Type"} its name, for example Joining Date.</p>
       )}
     </div>,
     document.body,

@@ -22,9 +22,9 @@ import { AutomaticEmails } from "./automatic-emails";
 import { SettingsTabs } from "./settings-tabs";
 
 const KINDS: { value: TemplateKind; label: string }[] = [
-  { value: "offer", label: "Offer emails" },
-  { value: "candidate_rejection", label: "Rejection emails" },
-  { value: "candidate_on_hold", label: "On-hold emails" },
+  { value: "offer", label: "Offer Emails" },
+  { value: "candidate_rejection", label: "Rejection Emails" },
+  { value: "candidate_on_hold", label: "On-Hold Emails" },
 ];
 
 /** Wording of the emails HR sends to candidates. */
@@ -92,13 +92,13 @@ function TemplateList({ title, templates, onEdit, onChanged }: TemplateListProps
           <div className="min-w-0 flex-1 basis-[280px]">
             <p className="flex items-center gap-2 text-[14px] font-medium">
               {template.name}
-              {template.is_active ? null : <Tag>Not in use</Tag>}
+              {template.is_active ? null : <Tag>Switched Off</Tag>}
             </p>
             <p className="mt-0.5 text-[13px] text-foreground/55">{template.subject}</p>
           </div>
           <div className="flex gap-2">
             {can(me, "email_templates.update") ? <Button onClick={() => onEdit(template)}>Edit</Button> : null}
-            {can(me, "email_templates.delete") ? <Button onClick={() => toggle(template)}>{template.is_active ? "Switch Off" : "Use Again"}</Button> : null}
+            {can(me, "email_templates.delete") ? <Button onClick={() => toggle(template)}>{template.is_active ? "Switch Off" : "Switch On"}</Button> : null}
           </div>
         </div>
       ))}
@@ -127,7 +127,7 @@ function TemplateDialog({ template, onSaved }: { template?: Template; onSaved: (
     >
       <DialogForm submitLabel="Save Template" error={error} busy={busy} onSubmit={save}>
         {template ? null : <SelectField label="For" required value={kind} onChange={(value) => setKind(value as TemplateKind)} options={KINDS} />}
-        <TextField label="Name (only your team sees it)" required value={name} onChange={setName} />
+        <TextField label="Template Name (Internal)" required value={name} onChange={setName} />
         <SubjectField canInsert label="Subject" required value={subject} onChange={setSubject} />
         <FormattedField variables="insert" label="Message" required value={body} onChange={setBody} />
       </DialogForm>

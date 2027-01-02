@@ -29,7 +29,7 @@ export function ShareDialog({ candidate, round }: { candidate: Candidate; round:
     }, "Access saved");
 
   return (
-    <Dialog title="Who Else May Read It?" note={`${candidate.name}, round ${round.number}. This covers this one feedback only.`}>
+    <Dialog title="Share Feedback" note={`${candidate.name}, round ${round.number}. This covers this one feedback only.`}>
       {people.length ? (
         <DialogForm submitLabel="Save Access" error={error} busy={busy} onSubmit={save}>
           <PeopleChecklist people={people} selected={selected} onChange={setSelected} />

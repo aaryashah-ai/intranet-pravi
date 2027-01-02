@@ -73,9 +73,9 @@ function ConfirmFirst({ candidate, round }: { candidate: Candidate; round: Round
       <div className="flex flex-wrap gap-2">
         <OneAtATime>
           <Button variant="primary" onClick={confirm}>
-            It Took Place
+            Confirm Interview
           </Button>
-          <Button onClick={() => openDialog(<NotHeldDialog candidate={candidate} round={round} />)}>It Did Not</Button>
+          <Button onClick={() => openDialog(<NotHeldDialog candidate={candidate} round={round} />)}>Mark as Not Held</Button>
         </OneAtATime>
       </div>
     </div>
@@ -93,10 +93,10 @@ const CHOICES: Record<Exclude<QuestionType, "written">, Choice[]> = {
   yes_no: ["Yes", "No"].map(same),
 };
 const VERDICTS: Choice[] = [
-  { value: "cleared", label: "Yes, cleared" },
-  { value: "rejected", label: "No, rejected" },
+  { value: "cleared", label: "Yes, Cleared" },
+  { value: "rejected", label: "No, Rejected" },
   // not sure
-  { value: "clarified", label: "Clarified, yes" },
+  { value: "clarified", label: "Clarified, Yes" },
 ];
 
 const answerOf = ({ type }: Question, value: string) =>
@@ -176,7 +176,7 @@ export function FeedbackForm({ candidate, round, embedded = false }: { candidate
     }, "Feedback sent to HR");
   };
 
-  const title = preview ? "Check Your Feedback" : "Interview Feedback";
+  const title = preview ? "Review Your Feedback" : "Interview Feedback";
   const day = dayOf(round.startsAt);
   const details = [
     ["Candidate", candidate.name],
@@ -245,7 +245,7 @@ export function FeedbackForm({ candidate, round, embedded = false }: { candidate
             checked={draft.confidential}
             onChange={(e) => change({ confidential: e.target.checked })}
           >
-            Keep confidential
+            Keep Confidential
           </Tick>
         </div>
         <div className="send">
@@ -284,7 +284,7 @@ function Answers({ questions, draft }: { questions: Question[]; draft: Draft }) 
     }),
     ["Overall", <Markdown key="overall" text={draft.note} />],
     ["Verdict", <b key="verdict">{labelOf(VERDICTS, draft.result)}</b>],
-    ["Keep confidential", draft.confidential ? "Yes. Only you, HR and admins can read it." : "No"],
+    ["Keep Confidential", draft.confidential ? "Yes. Only you, HR and admins can read it." : "No"],
   ];
   return (
     <ol className="answers">

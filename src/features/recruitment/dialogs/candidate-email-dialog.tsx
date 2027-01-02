@@ -15,7 +15,7 @@ import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
 import { AskedValues, askedValues } from "./asked-values";
 
-const TITLES: Record<EmailKind, string> = { rejection: "Send a Rejection Email", on_hold: "Send an On-Hold Email" };
+const TITLES: Record<EmailKind, string> = { rejection: "Send Rejection Email", on_hold: "Send On-Hold Email" };
 
 interface Props {
   candidate: Candidate;

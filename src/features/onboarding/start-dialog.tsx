@@ -152,7 +152,7 @@ function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, o
     return (
       <FormEditor
         form={isNew ? undefined : editing}
-        tick={isNew ? { label: "Save as a template too", checked: false } : undefined}
+        tick={isNew ? { label: "Save as a Template Too", checked: false } : undefined}
         saveLabel={isNew ? "Add Form" : "Save Changes"}
         onCancel={() => onEdit(null)}
         onSave={async ({ ticked, ...values }) => {
@@ -179,11 +179,11 @@ function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, o
         <div>
           {known ? null : (
             <div className={TWO_COLUMNS} onBlur={() => void suggest(name)}>
-              <TextField label="Full name" required value={name} onChange={setName} maxLength={200} />
-              <TextField label="Job title" required value={title} onChange={setTitle} maxLength={200} />
+              <TextField label="Full Name" required value={name} onChange={setName} maxLength={200} />
+              <TextField label="Job Title" required value={title} onChange={setTitle} maxLength={200} />
             </div>
           )}
-          <TextField label="Private email, for the sign-in details" required type="email" value={email} onChange={setEmail} maxLength={254} />
+          <TextField label="Private Email (for Sign-In Details)" required type="email" value={email} onChange={setEmail} maxLength={254} />
           <AddressField value={address} onChange={setAddress} domain={setup.company_domain} error={taken} />
           <label className="jn-hand">
             <input type="checkbox" checked={google} onChange={(event) => setGoogle(event.target.checked)} />
@@ -218,7 +218,7 @@ function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, o
             </ul>
           ) : null}
           <MenuButton
-            label="Add a form"
+            label="Add a Form"
             className="jn-form-add"
             items={[
               ...templates
@@ -230,7 +230,7 @@ function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, o
             <Plus className="size-4" />
             Add a Form
           </MenuButton>
-          <DateField label="Needed by" required value={dueDay(plan)} onChange={(dueOn) => setPlan({ ...plan, dueOn })} min={today()} />
+          <DateField label="Needed By" required value={dueDay(plan)} onChange={(dueOn) => setPlan({ ...plan, dueOn })} min={today()} />
         </section>
       </div>
     </DialogForm>
@@ -262,7 +262,7 @@ export function useAddressCheck(value: string, applicationId?: string | null, ow
 
 export function AddressField({ value, onChange, domain, error }: { value: string; onChange: (value: string) => void; domain: string; error: string }) {
   return (
-    <Field label="Company email" required error={error || undefined}>
+    <Field label="Company Email" required error={error || undefined}>
       {(id) => (
         <div className="jn-mail">
           <input id={id} className={inputClass(!!error)} value={value} maxLength={64} spellCheck={false} autoComplete="off" onChange={(event) => onChange(event.target.value)} />
