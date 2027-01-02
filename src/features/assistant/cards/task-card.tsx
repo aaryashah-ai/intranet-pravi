@@ -14,7 +14,7 @@ import { Rows } from "./data-cards";
 
 const ENDED = { cancelled: "Cancelled. Nothing was changed.", expired: "This was open for too long. Start again." };
 /** Questions about a person get their initials. */
-const PEOPLE = ["candidate", "interviewers", "interview"];
+const PEOPLE = ["candidate", "interviewers", "interview", "tell"];
 /** From this many options on there is a search box. */
 const MANY = 8;
 
@@ -98,7 +98,7 @@ interface QuestionProps {
 }
 
 function QuestionView({ cardId, draft, question, busy, onAnswer }: QuestionProps) {
-  const { key, kind, most, options, more } = question;
+  const { key, kind, most, skip, options, more } = question;
   const [chosen, setChosen] = useDraft<string[]>(`${draft} chosen`, []);
   const [text, setText] = useDraft(`${draft} text`, "");
   // a day or time that is not among the suggestions
@@ -148,8 +148,8 @@ function QuestionView({ cardId, draft, question, busy, onAnswer }: QuestionProps
       ) : null}
       {kind === "choice" && !shown.length ? <p className="aside">Nothing fits.</p> : null}
       {most > 1 ? (
-        <Button variant="primary" className="next" disabled={!chosen.length || busy} onClick={() => onAnswer(chosen)}>
-          Continue
+        <Button variant="primary" className="next" disabled={(!chosen.length && !skip) || busy} onClick={() => onAnswer(chosen)}>
+          {chosen.length ? "Continue" : skip || "Continue"}
         </Button>
       ) : null}
       {(kind === "date" || kind === "time") && !own ? (
