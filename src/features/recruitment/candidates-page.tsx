@@ -2,6 +2,7 @@
 
 import { AnimatePresence } from "motion/react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { isStaff } from "@/shared/lib/access";
 import { showCandidate, useOpenCandidate } from "@/shared/lib/candidate-panel";
@@ -35,13 +36,19 @@ const passes = (chosen: string[], value: string) => !chosen.length || chosen.inc
 
 const Cell = ({ text }: { text: string | null }) => <span className="block truncate">{text || "–"}</span>;
 
-/** Finds someone in any job and at any step. It lists only the people the signed-in person may see. */
+/** The monthly email about old candidates opens this with ?stage=not-selected. */
 export function CandidatesPage() {
+  const stage = useSearchParams().get("stage");
+  return <Candidates key={stage} stage={STAGE_OPTIONS.find(({ value }) => value === stage)?.value} />;
+}
+
+/** Finds someone in any job and at any step. It lists only the people the signed-in person may see. */
+function Candidates({ stage }: { stage?: string }) {
   const { data, me } = useApp();
   const openId = useOpenCandidate();
   const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState(NO_FILTERS);
-  const [sort, setSort] = useState<SortState | null>({ id: "applied", desc: true });
+  const [filters, setFilters] = useState({ ...NO_FILTERS, stage: stage ? [stage] : [] });
+  const [sort, setSort] = useState<SortState | null>({ id: "applied", desc: !stage });
   const [page, setPage] = useState(1);
 
   const departmentOf = new Map(data.jobs.map((job) => [job.id, job.department]));

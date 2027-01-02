@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
     { source: "/leave/holidays", destination: "/leave/config", permanent: false },
     { source: "/leave/balances", destination: "/leave/config/balances", permanent: false },
     { source: "/leave/everyone", destination: "/leave/approvals", permanent: false },
+    // in emails and alerts from before they opened Candidates
+    { source: "/recruitment/retention", destination: "/recruitment/candidates?stage=not-selected", permanent: false },
     { source: "/settings", destination: "/settings/profile", permanent: false },
   ],
   headers: async () => [

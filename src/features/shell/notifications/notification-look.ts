@@ -32,6 +32,7 @@ const LEAVE: Record<string, Look> = {
 
 export function lookOf({ kind, tab, href }: NotificationItem): Look {
   if (href.startsWith("/people/joiners/")) return { icon: UserRoundCheck, tone: "plain", opens: "Open new joiner" };
+  if (href.startsWith("/recruitment/candidates")) return { icon: Briefcase, tone: "plain", opens: "Open list" };
   if (tab === "ATS") return { icon: Briefcase, tone: "plain", opens: "Open candidate" };
   const look = LEAVE[kind.replace(/^leave\./, "").replace(/_cc$/, "")];
   if (!look) return { icon: CalendarDays, tone: "plain", opens: "Open" };
