@@ -15,7 +15,7 @@ import {
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { api, ApiError, onSignedOut, onUserChanged, showingUser } from "@/shared/api/client";
 import { loadNotifications, markNotificationRead, markNotificationsRead } from "@/shared/api/notifications";
-import { loadChoices, loadPeople, loadSignedIn, loadUserId, toneOfMe } from "@/shared/api/people";
+import { askColleagues, loadChoices, loadPeople, loadSignedIn, loadUserId, toneOfMe } from "@/shared/api/people";
 import { DEFAULT_CONFIG, loadCandidate, loadConfig, loadHiring, loadTodo } from "@/shared/api/recruitment";
 import { rememberPeople } from "@/shared/lib/people";
 import { isPublicPath, LOGIN_PATH, LOGOUT_URL, rememberPage, takeRememberedPage } from "@/shared/lib/session";
@@ -172,13 +172,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   /* ---------- loading ---------- */
   /** false for a new joiner, for whom nothing else can be read. */
   const load = useCallback(async (changedIds?: string[]) => {
+    // both at once, because everything else waits for them
+    const colleagues = askColleagues();
+    // a new joiner may not read them, and then nobody waits for the answer
+    colleagues.catch(() => {});
     const account = await loadSignedIn();
     if (account.is_joining) {
       setMe({ ...account, userId: account.id, id: "" });
       setSession("joining");
       return false;
     }
-    const { me: person, people } = await loadPeople(account);
+    const { me: person, people } = await loadPeople(account, colleagues);
     rememberPeople(people, { userId: person.userId, name: person.name, tone: toneOfMe(person, people) });
     const [choices, config, hiring] = await Promise.all([loadChoices(person), loadConfig(person), loadHiring(person)]);
     loadedAt.current = Date.now();
