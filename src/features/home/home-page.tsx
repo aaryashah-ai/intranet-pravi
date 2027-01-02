@@ -2,6 +2,7 @@
 
 import { Briefcase, CalendarDays, Users } from "lucide-react";
 import Link from "next/link";
+import { PendingDocuments } from "@/features/onboarding/staff-documents";
 import { Logo } from "@/shared/ui/logo";
 import { CARD, FOCUS_RING, MUTED } from "@/shared/ui/styles";
 import { usesPeople, usesRecruitment } from "@/shared/lib/access";
@@ -47,6 +48,7 @@ export function HomePage() {
           Everything Pravi Research runs on, behind one sign-in.
         </p>
       </header>
+      <PendingDocuments />
       <div className="pv-portals">
         {PORTALS.filter(({ allow }) => allow(me)).map(({ name, description, icon: Icon, href }) => (
           <Link
