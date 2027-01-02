@@ -9,7 +9,7 @@ import { LoadState } from "@/shared/ui/load-state";
 import { PageHeader } from "@/shared/ui/page-header";
 import { SearchField } from "@/shared/ui/search-field";
 import { Tag } from "@/shared/ui/tag";
-import { mayManageRole } from "@/shared/lib/access";
+import { can, mayManageRole } from "@/shared/lib/access";
 import { loadAccounts, loadEmployees, type Account, type Employee } from "@/shared/api/people";
 import { withInitials } from "@/shared/lib/format";
 import { useLoaded } from "@/shared/lib/use-loaded";
@@ -24,6 +24,7 @@ interface Person {
 /** Everyone with an account. The only way into the intranet is to be added here. */
 export function PeoplePage() {
   const router = useRouter();
+  const { me } = useApp();
   const [query, setQuery] = useState("");
   const { value, error, reload } = useLoaded("people", async () => {
     const [accounts, employees] = await Promise.all([loadAccounts(), loadEmployees()]);
@@ -37,10 +38,12 @@ export function PeoplePage() {
     <>
       <PageHeader title="People" note="Everyone who can sign in, from the most access to the least.">
         <SearchField value={query} onChange={setQuery} label="Search people" placeholder="Name, email, team or role" className="w-full sm:w-[260px]" />
-        <Button variant="primary" onClick={() => router.push("/people/new")}>
-          <Plus className="size-4" />
-          Add a person
-        </Button>
+        {can(me, "people.create") ? (
+          <Button variant="primary" onClick={() => router.push("/people/new")}>
+            <Plus className="size-4" />
+            Add a Person
+          </Button>
+        ) : null}
       </PageHeader>
       {value ? <PeopleTable people={value} query={query} /> : <LoadState error={error} onRetry={reload} />}
     </>
@@ -59,7 +62,7 @@ function PeopleTable({ people, query }: { people: Person[]; query: string }) {
 
   /** Highest first. */
   const groups = [
-    { name: "Super admins", people: people.filter((p) => p.account.role === "super_admin") },
+    { name: "Super Admins", people: people.filter((p) => p.account.role === "super_admin") },
     { name: "Admins", people: people.filter((p) => p.account.role === "admin") },
     { name: "HR", people: people.filter((p) => p.account.role === "hr") },
     ...created.map(({ id, name }) => ({ name, people: people.filter((p) => p.account.custom_role_id === id) })),
@@ -86,7 +89,7 @@ function PeopleTable({ people, query }: { people: Person[]; query: string }) {
         <thead>
           <tr>
             <th scope="col">Name</th>
-            <th scope="col" className="c-title">Job title</th>
+            <th scope="col" className="c-title">Job Title</th>
             <th scope="col" className="c-team">Team</th>
           </tr>
         </thead>

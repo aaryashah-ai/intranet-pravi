@@ -15,7 +15,7 @@ import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
 import { AskedValues, askedValues } from "./asked-values";
 
-const TITLES: Record<EmailKind, string> = { rejection: "Send a rejection email", on_hold: "Send an on-hold email" };
+const TITLES: Record<EmailKind, string> = { rejection: "Send a Rejection Email", on_hold: "Send an On-Hold Email" };
 
 interface Props {
   candidate: Candidate;
@@ -37,9 +37,9 @@ export function CandidateEmailDialog({ candidate, kind, onSent }: Props) {
       ) : (
         <p className="text-[14px]">
           There is no email template yet.{" "}
-          {can(me, "templates.edit") ? (
+          {can(me, "email_templates.read") ? (
             <Link href="/recruitment/templates" className="pv-link">
-              Write one
+              Write One
             </Link>
           ) : (
             "Ask an admin to write one."
@@ -71,7 +71,7 @@ function SendForm({ candidate, kind, templates, onSent }: Props & { templates: T
   };
   return (
     <DialogForm
-      submitLabel="Send email"
+      submitLabel="Send Email"
       error={error}
       busy={busy}
       onSubmit={send}

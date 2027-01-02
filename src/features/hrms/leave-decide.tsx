@@ -38,23 +38,23 @@ export function useDecide(leave: Leave, onChanged: () => Promise<void>) {
   const askFirst = () =>
     openDialog(
       <ConfirmDialog
-        title={`Did ${name} work on these days?`}
+        title={`Did ${name} Work on These Days?`}
         note={`This leave, ${dates}, has already started. Approving takes back all of it: ${leaveDays(leave).toLowerCase()}.`}
-        confirmLabel="Yes, cancel it"
+        confirmLabel="Yes, Cancel It"
         onConfirm={approve}
       />,
     );
   const reject = () =>
     openDialog(
       <ReasonDialog
-        title={withdrawal ? "Reject this cancellation?" : "Reject this leave?"}
+        title={withdrawal ? "Reject This Cancellation?" : "Reject This Leave?"}
         note={
           withdrawal
             ? `${name} keeps the leave, ${dates}. They can read your reason.`
             : `${name} asked for ${leaveDays(leave).toLowerCase()}, ${dates}. They can read your reason.`
         }
         label="Reason"
-        submitLabel={withdrawal ? "Reject cancellation" : "Reject leave"}
+        submitLabel={withdrawal ? "Reject Cancellation" : "Reject Leave"}
         done={withdrawal ? "Cancellation rejected" : "Leave rejected"}
         onSave={async (reason) => {
           await (withdrawal ? rejectWithdrawal(withdrawal.id, reason) : rejectLeave(leave.id, reason));
@@ -101,10 +101,11 @@ function PartDialog({ leave, onChanged }: { leave: Leave; onChanged: () => Promi
     }, "Leave approved in part");
   };
   return (
-    <Dialog title="Approve part of this leave" note={`${name} asked for ${leaveDays(leave).toLowerCase()}, ${leaveDates(leave)}.`}>
-      <DialogForm submitLabel="Approve part" error={error || problem} busy={busy} onSubmit={save}>
+    <Dialog title="Approve Part of This Leave" note={`${name} asked for ${leaveDays(leave).toLowerCase()}, ${leaveDates(leave)}.`}>
+      <DialogForm submitLabel="Approve Part" error={error || problem} busy={busy} onSubmit={save}>
         <div className="grid grid-cols-2 gap-3">
           <SelectField
+            required
             label="First day to approve"
             value={from}
             options={options(days)}
@@ -113,7 +114,7 @@ function PartDialog({ leave, onChanged }: { leave: Leave; onChanged: () => Promi
               if (day > to) setTo(day);
             }}
           />
-          <SelectField label="Last day to approve" value={to} options={options(days.filter((day) => day >= from))} onChange={setTo} />
+          <SelectField label="Last day to approve" required value={to} options={options(days.filter((day) => day >= from))} onChange={setTo} />
         </div>
         <p aria-live="polite" className="min-h-5 text-[13.5px] font-medium">
           {count && !all
@@ -122,7 +123,7 @@ function PartDialog({ leave, onChanged }: { leave: Leave; onChanged: () => Promi
               )}.`
             : ""}
         </p>
-        <TextField label={`Why not the other days? ${name} can read this`} value={reason} onChange={setReason} />
+        <TextField required label={`Why not the other days? ${name} can read this`} value={reason} onChange={setReason} />
       </DialogForm>
     </Dialog>
   );
@@ -143,7 +144,7 @@ export function DecideButtons({ leave, onChanged, className }: { leave: Leave; o
       </Button>
       {partly ? (
         <Button className={className} aria-label={`Approve part of ${what}, ${dates}`} onClick={partly}>
-          Approve part
+          Approve Part
         </Button>
       ) : null}
       <Button variant="danger" className={className} aria-label={`Reject ${what}, ${dates}`} onClick={reject}>

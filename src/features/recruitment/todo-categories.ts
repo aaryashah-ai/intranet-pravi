@@ -58,13 +58,13 @@ export function todoCategories(data: AppData, me: Me): Category[] {
     count: todo.count,
     waitingSince: todo.kind === "interview" ? undefined : todo.since,
   }));
-  if (can(me, "feedback.confidential")) {
+  if (can(me, "confidential_feedback.update")) {
     for (const { candidate, round, who } of data.jobs.flatMap((job) => accessRequests(data, job.id))) {
       tasks.push({
         category: "feedback",
         key: `access-${round.id}-${who}`,
         href: candidateHref(candidate),
-        title: `${nameOf(who)} asks to read feedback on ${candidate.name}`,
+        title: `${nameOf(who)} Asks to Read Feedback on ${candidate.name}`,
         job: candidate.jobTitle,
         count: 1,
       });

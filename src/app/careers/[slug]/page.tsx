@@ -30,7 +30,7 @@ export default async function Page(props: Props) {
   return (
     <>
       <Link href="/careers" className="pv-back">
-        ← All roles
+        ← All Roles
       </Link>
       <h1>{job.title}</h1>
       <p className="lead">

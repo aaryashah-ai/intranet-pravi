@@ -21,7 +21,7 @@ export function FeedbackFormsView() {
   return (
     <>
       <PageHeader
-        title="Standard feedback form"
+        title="Standard Feedback Form"
         note="Jobs use this until they get their own questions, with the settings icon inside the job. Interviews that are already booked keep theirs."
       />
       <SettingsTabs />
@@ -34,7 +34,7 @@ export function FeedbackFormsView() {
 function SetUpRounds() {
   const { data, me, run, reload } = useApp();
   if (!isSuperAdmin(me)) {
-    return <EmptyState title="No interview rounds yet" note="A super admin sets them up before the first interview." />;
+    return <EmptyState title="No Interview Rounds Yet" note="A super admin sets them up before the first interview." />;
   }
   const create = async () => {
     const rounds = ROUND_NAMES.map((name) => ({
@@ -49,12 +49,12 @@ function SetUpRounds() {
   return (
     <>
       <EmptyState
-        title="Set up the interview rounds"
+        title="Set Up the Interview Rounds"
         note={`Creates ${ROUND_NAMES.join(", ")} for every job, each with ${STARTER_QUESTIONS.length} questions you can change.`}
       />
       <div className="mt-4 text-center">
         <Button variant="primary" onClick={create}>
-          Create the rounds
+          Create the Rounds
         </Button>
       </div>
     </>
@@ -67,7 +67,7 @@ function FormsEditor({ saved }: { saved: RoundConfig[] }) {
   const [selected, setSelected] = useState("0");
   const at = Math.min(Number(selected), rounds.length - 1);
   const { questions } = rounds[at];
-  const mayEdit = can(me, "forms.edit");
+  const mayEdit = can(me, "feedback_forms.update");
 
   const setQuestions = (next: Question[]) =>
     setRounds(rounds.map((round, i) => (i === at ? { ...round, questions: next } : round)));

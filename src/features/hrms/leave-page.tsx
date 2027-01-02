@@ -68,12 +68,12 @@ export function LeavePage({ view }: { view: string }) {
   return (
     <>
       <PageHeader
-        title={isTeam ? "My team" : "My leave"}
+        title={isTeam ? "My Team" : "My Leave"}
         note={note}
       >
         {me.id && !isTeam ? (
           <Button variant="primary" onClick={() => openDialog(<LeaveDialog onSaved={reload} />)}>
-            {approver && !approver.employee_id ? "Add leave" : "Apply for leave"}
+            {approver && !approver.employee_id ? "Add Leave" : "Apply for Leave"}
           </Button>
         ) : null}
       </PageHeader>
@@ -109,7 +109,7 @@ function Overview({ balance, mine, reload }: OverviewProps) {
         {me.id ? (
           <div className="leave-side">
             {balance ? <Balance balance={balance} /> : null}
-            <LeavePanel title="My requests" leaves={mine} actions="cancel" reload={reload} empty="You have not asked for leave yet." />
+            <LeavePanel title="My Requests" leaves={mine} actions="cancel" reload={reload} empty="You have not asked for leave yet." />
           </div>
         ) : null}
       </div>
@@ -124,7 +124,7 @@ function NoRecord() {
       Your account has no employee record, so you cannot ask for leave.{" "}
       {usesPeople(me) ? (
         <Link href="/people" className="pv-link">
-          Add it under IAM Permissions
+          Add It Under IAM Permissions
         </Link>
       ) : (
         "Ask HR to add it."
@@ -137,7 +137,7 @@ function NoRecord() {
 export const balanceTiles = (balance: LeaveBalance): [label: string, value: string][] =>
   balance.leave_is_active
     ? [
-        ["Leaves left", balance.remaining_after_pending],
+        ["Leaves Left", balance.remaining_after_pending],
         ["Pending", balance.pending_days],
         ["Taken", balance.total_taken],
       ]

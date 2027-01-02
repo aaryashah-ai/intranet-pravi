@@ -23,7 +23,7 @@ export function JobFormsPage({ jobId }: { jobId: string }) {
   const { data, me } = useApp();
   const router = useRouter();
   const job = data.jobs.find((j) => j.id === jobId);
-  const allowed = !!job && can(me, "forms.edit");
+  const allowed = !!job && can(me, "feedback_forms.update");
   useEffect(() => {
     if (!allowed) router.replace(job ? jobHref(jobId) : "/recruitment/jobs");
   }, [allowed, job, jobId, router]);
@@ -34,7 +34,7 @@ export function JobFormsPage({ jobId }: { jobId: string }) {
         ← {job.title}
       </Link>
       <PageHeader
-        title="Feedback forms"
+        title="Feedback Forms"
         note="Only for this job. Interviews that are already booked keep the questions they were booked with."
       />
       <Loaded key={jobId} jobId={jobId} />
@@ -46,7 +46,7 @@ function Loaded({ jobId }: { jobId: string }) {
   const { value, error, reload } = useLoaded(jobId, () => loadJobForms(jobId));
   if (!value) return <LoadState error={error} onRetry={reload} />;
   if (!value.length) {
-    return <EmptyState title="No interview rounds yet" note="A super admin sets them up under Standard feedback form first." />;
+    return <EmptyState title="No Interview Rounds Yet" note="A super admin sets them up under Standard feedback form first." />;
   }
   return <Editor jobId={jobId} loaded={value} />;
 }
@@ -80,9 +80,9 @@ function Editor({ jobId, loaded }: { jobId: string; loaded: JobRoundForm[] }) {
   const reset = () =>
     openDialog(
       <ConfirmDialog
-        title={`Use the standard form for round ${at + 1}?`}
+        title={`Use the Standard Form for Round ${at + 1}?`}
         note="The questions written for this job are removed. Interviews that are already booked keep theirs."
-        confirmLabel="Use standard form"
+        confirmLabel="Use Standard Form"
         onConfirm={() =>
           run(async () => {
             const latest = await dropJobForm(jobId, at + 1);
@@ -110,7 +110,7 @@ function Editor({ jobId, loaded }: { jobId: string; loaded: JobRoundForm[] }) {
           description={
             round.own ? "This job has its own questions for this round." : "Uses the standard form. Change anything to give this job its own."
           }
-          action={saved[at].own ? <Button onClick={reset}>Use standard form</Button> : null}
+          action={saved[at].own ? <Button onClick={reset}>Use Standard Form</Button> : null}
           questions={round.questions}
           onChange={(questions) => setRounds(rounds.map((r, i) => (i === at ? { ...r, questions } : r)))}
         />

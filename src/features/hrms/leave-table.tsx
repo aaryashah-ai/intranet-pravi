@@ -58,7 +58,7 @@ function Rows({ rows, error, empty, toApprove, onChanged, chosen = [], past = fa
   const toneOf = usePersonTone();
   const dayName = (day: string) => formatDay(day) + (past ? ` ${day.slice(0, 4)}` : "");
   const waiting = new Map(toApprove.map((l) => [l.id, l]));
-  const columns = [...(unnamed ? [] : ["Name"]), "Type", "From date", "To date", "Leave days", "Documents", "Status"];
+  const columns = [...(unnamed ? [] : ["Name"]), "Type", "From Date", "To Date", "Leave Days", "Documents", "Status"];
   const asked = rest ? (rows?.filter((r) => waiting.has(r.id)).length ?? 0) : 0;
   const heading = (text: string) => (
     <tr className="cap">
@@ -224,10 +224,10 @@ export function HistoryTable({ names, chosen, onChoose, only, toApprove, onChang
   return (
     <section className="lc lc-rows" aria-label="Leave history">
       <div className="lc-head">
-        <h2 aria-live="polite">{shown.length ? `Leave history of ${shown.join(", ")}` : "Leave history of the team"}</h2>
+        <h2 aria-live="polite">{shown.length ? `Leave History of ${shown.join(", ")}` : "Leave History of the Team"}</h2>
         {chosen.length ? (
           <button type="button" className="pv-link text-[13.5px]" onClick={() => onChoose([])}>
-            ← Whole team
+            ← Whole Team
           </button>
         ) : null}
       </div>

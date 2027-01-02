@@ -46,7 +46,7 @@ export function OfferCallDialog({ candidate }: OfferDialogProps) {
       await reloadCandidate(candidate.id);
     }, done);
   return (
-    <Dialog title={`Call ${candidate.name} about the offer`} note={candidate.jobTitle}>
+    <Dialog title={`Call ${candidate.name} About the Offer`} note={candidate.jobTitle}>
       <div className="pv-call">
         {candidate.phone ? (
           <a href={`tel:${candidate.phone.replace(/[^\d+]/g, "")}`}>
@@ -61,13 +61,13 @@ export function OfferCallDialog({ candidate }: OfferDialogProps) {
         </p>
         <div className="acts">
           <Button variant="primary" busy={busy} onClick={() => save("communicated", "Offer call done")}>
-            Picked up, told them
+            Picked Up, Told Them
           </Button>
           <Button disabled={busy} onClick={() => save("no_answer", "Still pending. Call again later.")}>
-            Did not pick up
+            Did Not Pick Up
           </Button>
           <Button variant="danger" disabled={busy} onClick={() => openDialog(<OfferDeclinedDialog candidate={candidate} />)}>
-            They said no
+            They Said No
           </Button>
         </div>
       </div>
@@ -80,11 +80,11 @@ export function OfferDeclinedDialog({ candidate }: OfferDialogProps) {
   const { reloadCandidate } = useApp();
   return (
     <ReasonDialog
-      title={`${candidate.name} said no?`}
+      title={`${candidate.name} Said No?`}
       note="They move to Offer rejected. This cannot be undone."
       optional
       destructive
-      submitLabel="Offer rejected"
+      submitLabel="Offer Rejected"
       done="Offer rejected"
       onSave={async (reason, id) => {
         await logOfferCall(id, candidate.id, "declined", reason);
@@ -98,7 +98,7 @@ export function OfferDeclinedDialog({ candidate }: OfferDialogProps) {
 export function OfferEmailDialog({ candidate }: OfferDialogProps) {
   const { value, error, reload } = useLoaded("templates", loadTemplates);
   return (
-    <Dialog title="Send the offer email" note={`To ${candidate.email}`}>
+    <Dialog title="Send the Offer Email" note={`To ${candidate.email}`}>
       {value ? (
         <OfferEmailForm candidate={candidate} templates={value.filter((t) => t.is_active && isKind(t, "offer"))} />
       ) : (
@@ -136,7 +136,7 @@ function OfferEmailForm({ candidate, templates }: { candidate: Candidate; templa
   };
 
   return (
-    <DialogForm submitLabel="Send offer" error={error} busy={busy} onSubmit={save}>
+    <DialogForm submitLabel="Send Offer" error={error} busy={busy} onSubmit={save}>
       {templates.length > 1 ? (
         <SelectField
           label="Template"
@@ -146,8 +146,8 @@ function OfferEmailForm({ candidate, templates }: { candidate: Candidate; templa
         />
       ) : null}
       {/* another template starts a new text */}
-      <SubjectField key={`subject ${templateId}`} label="Subject" value={subject} onChange={setSubject} />
-      <FormattedField key={templateId} variables="show" label="Message" value={body} onChange={setBody} />
+      <SubjectField key={`subject ${templateId}`} label="Subject" required value={subject} onChange={setSubject} />
+      <FormattedField key={templateId} variables="show" label="Message" required value={body} onChange={setBody} />
       <AskedValues subject={subject} body={body} values={typed} onChange={setTyped} />
     </DialogForm>
   );
@@ -159,17 +159,17 @@ export function AcceptedDialog({ candidate }: OfferDialogProps) {
   const router = useRouter();
   return (
     <DateDialog
-      title={`${candidate.name} accepted the offer`}
+      title={`${candidate.name} Accepted the Offer`}
       label="Joining date, if known"
       min={today()}
-      submitLabel="Offer accepted"
+      submitLabel="Offer Accepted"
       done={() => "Offer accepted"}
       onSave={async (day, id) => {
         await saveOfferAnswer(id, candidate.id, { answer: "accepted", joining_on: day || null });
         await reloadCandidate(candidate.id);
       }}
       // they have left this list, and the next step is on their own page
-      onDone={() => can(me, "onboarding.manage") && router.push(`/recruitment/applications/${candidate.id}`)}
+      onDone={() => can(me, "onboarding.read") && router.push(`/recruitment/applications/${candidate.id}`)}
     />
   );
 }
@@ -178,11 +178,11 @@ export function OfferRejectedDialog({ candidate }: OfferDialogProps) {
   const { reloadCandidate } = useApp();
   return (
     <ReasonDialog
-      title={`${candidate.name} rejected the offer?`}
+      title={`${candidate.name} Rejected the Offer?`}
       note="This cannot be undone."
       optional
       destructive
-      submitLabel="Offer rejected"
+      submitLabel="Offer Rejected"
       done="Offer rejected"
       onSave={async (reason, id) => {
         await saveOfferAnswer(id, candidate.id, { answer: "rejected", reason: reason || null });
@@ -196,11 +196,11 @@ export function JoiningDateDialog({ candidate }: OfferDialogProps) {
   const { reloadCandidate } = useApp();
   return (
     <DateDialog
-      title={`When does ${candidate.name} join?`}
+      title={`When Does ${candidate.name} Join?`}
       label="Joining date"
       start={candidate.joiningOn ?? ""}
       needed
-      submitLabel="Save date"
+      submitLabel="Save Date"
       done={(day) => `Joins on ${formatDay(day)}`}
       onSave={async (day, id) => {
         await saveJoining(id, candidate.id, { result: "date", joining_on: day });
@@ -216,12 +216,12 @@ export function JoinedDialog({ candidate }: OfferDialogProps) {
   const planned = candidate.joiningOn;
   return (
     <DateDialog
-      title={`${candidate.name} joined?`}
+      title={`${candidate.name} Joined?`}
       label="Joined on"
       start={planned && planned < today() ? planned : today()}
       max={today()}
       needed
-      submitLabel="Mark joined"
+      submitLabel="Mark Joined"
       done={() => `${candidate.name} joined`}
       onSave={async (day, id) => {
         await saveJoining(id, candidate.id, { result: "joined", joining_on: day });
@@ -230,10 +230,10 @@ export function JoinedDialog({ candidate }: OfferDialogProps) {
       // after this dialog has closed
       onDone={() => {
         // after onboarding they already have an account
-        if (!can(me, "people.manage") || candidate.hasEmployee || candidate.onboarding) return;
+        if (!can(me, "people.create") || candidate.hasEmployee || candidate.onboarding) return;
         openDialog(
           <Dialog
-            title={`Create an employee account for ${candidate.name}?`}
+            title={`Create an Employee Account for ${candidate.name}?`}
             note="Their name, job title, joining date and contact details are filled in. You add the company email and the team."
           >
             <div className="flex flex-wrap justify-end gap-2">
@@ -245,7 +245,7 @@ export function JoinedDialog({ candidate }: OfferDialogProps) {
                   router.push(newEmployeeHref(candidate.id));
                 }}
               >
-                Create account
+                Create Account
               </Button>
             </div>
           </Dialog>,
@@ -259,11 +259,11 @@ export function DidNotJoinDialog({ candidate }: OfferDialogProps) {
   const { reloadCandidate } = useApp();
   return (
     <ReasonDialog
-      title={`${candidate.name} did not join?`}
+      title={`${candidate.name} Did Not Join?`}
       note="This cannot be undone."
       optional
       destructive
-      submitLabel="Did not join"
+      submitLabel="Did Not Join"
       done="Marked as did not join"
       onSave={async (reason, id) => {
         await saveJoining(id, candidate.id, { result: "did_not_join", reason: reason || null });
@@ -300,7 +300,7 @@ function DateDialog({ title, label, start = "", min, max, needed = false, submit
   return (
     <Dialog title={title}>
       <DialogForm submitLabel={submitLabel} error={error} busy={busy} onSubmit={save}>
-        <TextField label={label} type="date" min={min} max={max} value={day} onChange={setDay} />
+        <TextField label={label} required={needed} type="date" min={min} max={max} value={day} onChange={setDay} />
       </DialogForm>
     </Dialog>
   );

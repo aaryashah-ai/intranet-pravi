@@ -58,13 +58,13 @@ export function JoiningPage() {
             <>
               <PracticeLabel />
               <a className="wl-link" href="/accounts/staging/login/">
-                Switch person
+                Switch Person
               </a>
             </>
           ) : null}
           <small>{me.email}</small>
           <button type="button" className="wl-link" onClick={logOut}>
-            Log out
+            Log Out
           </button>
         </span>
       </header>
@@ -76,7 +76,7 @@ export function JoiningPage() {
             {error || "Loading…"}{" "}
             {error ? (
               <button type="button" className="wl-link" onClick={() => void load()}>
-                Try again
+                Try Again
               </button>
             ) : null}
           </p>
@@ -97,7 +97,7 @@ function Pending({ forms, email }: { forms: OwnForms; email: string }) {
   return (
     <section className="wl-wait">
       <header>
-        <h1>Verification pending</h1>
+        <h1>Verification Pending</h1>
         <p>Thank you, {forms.full_name.split(" ")[0]}. HR is checking your details. This page opens the intranet as soon as they are verified.</p>
         <ol>
           <li data-done="">

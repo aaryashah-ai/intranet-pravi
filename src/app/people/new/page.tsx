@@ -8,7 +8,7 @@ import { can } from "@/shared/lib/access";
 export default function Page({ searchParams }: PageProps<"/people/new">) {
   const { team, from } = use(searchParams);
   return (
-    <AccessGate allow={(me) => can(me, "people.manage")} otherwise="/people/teams">
+    <AccessGate allow={(me) => can(me, "people.create")} otherwise="/people/teams">
       <PersonPage teamId={typeof team === "string" ? team : undefined} applicationId={typeof from === "string" ? from : undefined} />
     </AccessGate>
   );

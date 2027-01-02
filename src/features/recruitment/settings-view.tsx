@@ -54,7 +54,7 @@ function SettingsForm() {
     <>
       <div className="pv-columns">
         <div>
-          <Panel title="Resume reviews">
+          <Panel title="Resume Reviews">
             <PanelRow label="Review time limit" description="For each resume." htmlFor="reviewHours">
               <span className="flex items-center gap-2 text-[13px] text-foreground/55">
                 <input
@@ -69,7 +69,7 @@ function SettingsForm() {
               </span>
             </PanelRow>
           </Panel>
-          <Panel title="Who can review and interview" footer="Open a person under IAM Permissions to change what they can do.">
+          <Panel title="Who Can Review and Interview" footer="Open a person under IAM Permissions to change what they can do.">
             <PanelRow label="Review resumes" description={data.reviewers.length ? personOptions(data.reviewers).map((p) => p.label).join(", ") : "Nobody yet"}>
               <Link href="/people" className="pv-link">
                 Change

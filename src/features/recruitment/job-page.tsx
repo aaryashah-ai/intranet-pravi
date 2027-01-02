@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { MenuButton } from "@/shared/ui/menu-button";
 import { JOB_STATUSES } from "@/shared/config/options";
-import { can, isStaff } from "@/shared/lib/access";
+import { can, canAny } from "@/shared/lib/access";
 import { useOpenCandidate } from "@/shared/lib/candidate-panel";
 import { nameOf } from "@/shared/lib/people";
 import { candidatesForJob } from "@/shared/lib/selectors";
@@ -100,7 +100,7 @@ export function JobPage({ jobId, place: placeId }: { jobId: string; place?: stri
         // only hidden when empty, because the list closes the panel after its last person
         <section className="mt-7" hidden={!onTheWay.length}>
           <h2 className="pv-listhead">
-            Waiting for approval <em>{onTheWay.length}</em>
+            Waiting for Approval <em>{onTheWay.length}</em>
           </h2>
           <CandidateList candidates={onTheWay.sort(byWaiting)} at="approval_pending" sameStep empty="" />
         </section>
@@ -119,7 +119,7 @@ function JobHeader({ job, people }: { job: Job; people: Candidate[] }) {
   return (
     <div className="pv-jobtop">
       <Link href="/recruitment/jobs" className="pv-back">
-        ← All jobs
+        ← All Jobs
       </Link>
       <div>
         <div>
@@ -137,7 +137,7 @@ function JobHeader({ job, people }: { job: Job; people: Candidate[] }) {
           />
           {lost ? (
             <p className="lists">
-              <Link href={jobHref(job.id, firstPlace(data, job.id, [NOT_SELECTED]))}>Not selected ({lost})</Link>
+              <Link href={jobHref(job.id, firstPlace(data, job.id, [NOT_SELECTED]))}>Not Selected ({lost})</Link>
             </p>
           ) : null}
         </div>
@@ -154,20 +154,20 @@ function JobHeader({ job, people }: { job: Job; people: Candidate[] }) {
               <ChevronDown className="size-4" />
             </MenuButton>
           ) : null}
-          {can(me, "jobs.manage") ? (
+          {canAny(me, "jobs.create", "jobs.update", "candidates.create") ? (
             <>
-              <PostingChips job={job} />
-              <Button onClick={() => openDialog(<JobDialog job={job} />)}>Edit job</Button>
+              {can(me, "jobs.update") ? <PostingChips job={job} /> : null}
+              {canAny(me, "jobs.update", "jobs.delete") ? <Button onClick={() => openDialog(<JobDialog job={job} />)}>Edit Job</Button> : null}
               <MenuButton
                 label="More for this job"
                 items={[
-                  ...(isStaff(me)
+                  ...(can(me, "candidates.create")
                     ? [
-                        { label: "Add referred candidates", onClick: () => openDialog(<ResumeZipDialog job={job} referred />) },
-                        { label: "Import candidates", onClick: () => openDialog(<ResumeZipDialog job={job} />) },
+                        { label: "Add Referred Candidates", onClick: () => openDialog(<ResumeZipDialog job={job} referred />) },
+                        { label: "Import Candidates", onClick: () => openDialog(<ResumeZipDialog job={job} />) },
                       ]
                     : []),
-                  { label: "Open a new version", onClick: () => openDialog(<JobDialog again={versions[0]} />) },
+                  ...(can(me, "jobs.create") ? [{ label: "Open a New Version", onClick: () => openDialog(<JobDialog again={versions[0]} />) }] : []),
                 ]}
               >
                 <Ellipsis className="size-4" />
@@ -207,7 +207,7 @@ function StageTiles({ jobId, people, place }: StepsProps) {
           >
             <span>{stage.label}</span>
             {todo ? (
-              <i title={`${todo} waiting for you`}>
+              <i title={`${todo} Waiting for You`}>
                 <span className="sr-only">{todo} waiting for you</span>
               </i>
             ) : null}

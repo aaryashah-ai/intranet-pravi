@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, X } from "lucide-react";
+import { Download, FileText, X } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import {
@@ -54,7 +54,7 @@ export function EmployeeDocuments({ employeeId }: { employeeId: string }) {
       {answers.length ? (
         <div role="region" aria-label="Other details" className="jn-staffdocs">
           <div className="pv-cardhead">
-            <h2>Other details</h2>
+            <h2>Other Details</h2>
             {documents.length ? null : link}
           </div>
           <div className="pv-card">
@@ -114,6 +114,9 @@ function DocumentRow({ row, urlOf, onRemove, children }: DocumentRowProps) {
               <FileText aria-hidden />
               {file.file_name}
             </a>
+            <a href={`${urlOf(file.id)}?download=true`} aria-label={`Download ${file.file_name}`} title="Download">
+              <Download aria-hidden />
+            </a>
             {onRemove ? (
               <button
                 type="button"
@@ -154,7 +157,7 @@ function Upload({ row, onSaved }: { row: StaffDocument; onSaved: () => Promise<v
   return (
     <>
       <Button busy={busy} aria-label={`Choose a file for ${row.label}`} onClick={() => picker.current?.click()}>
-        {row.files.length ? "Add file" : "Choose file"}
+        {row.files.length ? "Add File" : "Choose File"}
       </Button>
       <input
         ref={picker}

@@ -50,3 +50,5 @@ export const uploadFile = (id: string, file: File) => {
 export const removeFile = (id: string, fileId: string) => api.delete<OwnAnswer>(`${BASE}/answers/${id}/files/${fileId}/`);
 export const submitForms = (noticeVersion: string) =>
   api.post<{ status: JoinerStatus }>(`${BASE}/submit/`, { notice_version: noticeVersion, agree: true });
+/** A file the new joiner uploaded, to look at or to keep. */
+export const ownFileUrl = (fileId: string) => `${BASE}/files/${fileId}/`;

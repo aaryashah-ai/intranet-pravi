@@ -36,7 +36,7 @@ interface Opened {
 export function Documents({ files }: { files: ResumeFile[] }) {
   const [picked, setPicked] = useState<string | null>(null);
   const file = files.find((f) => f.id === picked) ?? files.at(-1);
-  if (!file) return <EmptyState title="No resume" note="No resume file is attached." />;
+  if (!file) return <EmptyState title="No Resume" note="No resume file is attached." />;
   return (
     <Viewer
       key={file.id}
@@ -72,13 +72,13 @@ function Viewer({ file, name }: { file: ResumeFile; name: React.ReactNode }) {
         </div>
         {opened ? (
           <div className="zoom" role="group" aria-label="Zoom">
-            <Button variant="ghost" aria-label="Zoom out" title="Zoom out" disabled={zoom === ZOOMS[0]} onClick={() => step(-1)} className="px-2">
+            <Button variant="ghost" aria-label="Zoom out" title="Zoom Out" disabled={zoom === ZOOMS[0]} onClick={() => step(-1)} className="px-2">
               <ZoomOut className="size-4" />
             </Button>
-            <Button variant="ghost" title="Fit to width" aria-label={`Zoom ${zoom * 100}%. Fit to width`} onClick={() => setZoom(1)} className="w-14 px-0 tabular-nums">
+            <Button variant="ghost" title="Fit to Width" aria-label={`Zoom ${zoom * 100}%. Fit to width`} onClick={() => setZoom(1)} className="w-14 px-0 tabular-nums">
               {zoom * 100}%
             </Button>
-            <Button variant="ghost" aria-label="Zoom in" title="Zoom in" disabled={zoom === ZOOMS.at(-1)} onClick={() => step(1)} className="px-2">
+            <Button variant="ghost" aria-label="Zoom in" title="Zoom In" disabled={zoom === ZOOMS.at(-1)} onClick={() => step(1)} className="px-2">
               <ZoomIn className="size-4" />
             </Button>
           </div>
@@ -89,7 +89,7 @@ function Viewer({ file, name }: { file: ResumeFile; name: React.ReactNode }) {
         </a>
       </div>
       {!isPdf ? (
-        <EmptyState title="This is a Word file" note="It cannot be shown here. Download it to read it." />
+        <EmptyState title="This Is a Word File" note="It cannot be shown here. Download it to read it." />
       ) : opened ? (
         <Pages opened={opened} zoom={zoom} />
       ) : (

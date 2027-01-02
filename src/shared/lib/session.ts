@@ -1,7 +1,8 @@
-/** Sign-in happens at the backend with Google. These are the pages around it. */
+/** Sign-in happens at the backend with Google or Microsoft. These are the pages around it. */
 export const LOGIN_PATH = "/login";
-/** A normal link, never fetch: the backend answers with a redirect to Google. */
+/** Normal links, never fetch: the backend answers with a redirect to Google or Microsoft. */
 export const GOOGLE_LOGIN_URL = "/accounts/google/login/";
+export const MICROSOFT_LOGIN_URL = "/accounts/microsoft/login/";
 export const LOGOUT_URL = "/accounts/logout/";
 
 const RETURN_KEY = "pravi-return-to";

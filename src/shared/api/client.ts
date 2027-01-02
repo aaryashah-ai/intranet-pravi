@@ -70,6 +70,8 @@ interface FieldProblem {
 
 /** Turns the backend's answer into one sentence for the screen. */
 function messageOf(status: number, detail: unknown) {
+  // access can be taken away while a page is open, and its buttons are still there
+  if (status === 403 && detail === "Permission denied") return "You no longer have access to this. Refresh the page.";
   if (typeof detail === "string" && detail && status < 500) return /[.!?]$/.test(detail) ? detail : `${detail}.`;
   if (Array.isArray(detail) && detail.length) {
     const { loc, msg } = detail[0] as FieldProblem;

@@ -70,7 +70,7 @@ export function CandidatePanel({ candidate, at = placeOf(candidate) }: Candidate
           </button>
         ) : next ? (
           <button type="button" className="pv-link text-[13.5px]" onClick={() => showCandidate(next)}>
-            Next resume to review →
+            Next Resume to Review →
           </button>
         ) : null
       }
@@ -226,7 +226,7 @@ function Details({ candidate: c }: { candidate: Candidate }) {
           ]}
         />
       </InfoSection>
-      <InfoSection title="Experience and education" icon={GraduationCap}>
+      <InfoSection title="Experience and Education" icon={GraduationCap}>
         <Facts
           rows={[
             ["Experience", orNone(c.experience === null ? null : plural(c.experience, "year"))],

@@ -68,18 +68,19 @@ export function JobDialog({ job, again }: JobDialogProps) {
   };
 
   return (
-    <Dialog title={job ? "Edit job" : again ? `Open ${again.title} again` : "Post a job"}>
-      <DialogForm submitLabel={job ? "Save job" : "Post job"} error={error} busy={busy} onSubmit={save}>
-        <TextField label="Job title" value={title} onChange={setTitle} />
+    <Dialog title={job ? "Edit Job" : again ? `Open ${again.title} Again` : "Post a Job"}>
+      <DialogForm submitLabel={job ? "Save Job" : "Post Job"} error={error} busy={busy} onSubmit={save}>
+        <TextField label="Job title" required value={title} onChange={setTitle} />
         <div className={TWO_COLUMNS}>
           <SelectField
-            label="Department"
+            label="Department" required
             value={departmentId}
             onChange={setDepartmentId}
             options={departments.map((d) => ({ value: d.id, label: d.name }))}
           />
           <PersonField
             label="Manager who shortlists"
+            required={status === "open"}
             value={managerId}
             onChange={setManagerId}
             nobody="Not set"
@@ -93,10 +94,10 @@ export function JobDialog({ job, again }: JobDialogProps) {
             nobody="All of HR"
             people={owners.map((p) => ({ value: p.userId, label: p.name, isPerson: true }))}
           />
-          <TextField label="Location" value={location} onChange={setLocation} />
+          <TextField label="Location" required value={location} onChange={setLocation} />
           {job ? (
             <SelectField
-              label="Status"
+              label="Status" required
               value={status}
               onChange={(value) => setStatus(value as JobStatus)}
               options={JOB_STATUSES}
@@ -104,10 +105,10 @@ export function JobDialog({ job, again }: JobDialogProps) {
             />
           ) : null}
         </div>
-        <FormattedField label="Job description" value={description} onChange={setDescription} />
+        <FormattedField label="Job description" required value={description} onChange={setDescription} />
         {job ? null : (
           <fieldset>
-            <legend className="mb-2 text-[13px] font-medium">Where will it be posted?</legend>
+            <legend className="mb-2 text-[13px] font-medium">Where Will It Be Posted?</legend>
             <ul className="divide-y divide-foreground/[0.07] rounded-[12px] border">
               {(Object.keys(PLATFORM_NAMES) as Platform[]).map((platform) => (
                 <li key={platform} className="flex items-center gap-3 px-3.5 py-2.5 text-[14px]">

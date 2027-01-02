@@ -116,7 +116,7 @@ export function CallDialog({ candidate }: { candidate: Candidate }) {
       >
         <div className={TWO_COLUMNS}>
           <SelectField
-            label="Result"
+            label="Result" required
             value={result}
             options={[...CALL_RESULTS]}
             onChange={(value) => {

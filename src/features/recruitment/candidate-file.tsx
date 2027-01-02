@@ -14,7 +14,7 @@ const pay = (total: number, variable: number | null) =>
 export function Calls({ calls }: { calls: CallOut[] }) {
   if (!calls.length) return null;
   return (
-    <InfoSection title="Screening calls" icon={Phone}>
+    <InfoSection title="Screening Calls" icon={Phone}>
       {calls.map((call) => (
         <Entry key={call.id} title={CALL_RESULTS.find((r) => r.value === call.outcome)?.label ?? "Call"} at={formatMoment(call.called_at)}>
           <Facts

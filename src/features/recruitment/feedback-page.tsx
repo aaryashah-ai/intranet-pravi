@@ -66,16 +66,16 @@ function ConfirmFirst({ candidate, round }: { candidate: Candidate; round: Round
       <Link href={candidateHref(candidate)} className="pv-back">
         ← {candidate.name}
       </Link>
-      <h1>Did the interview take place?</h1>
+      <h1>Did the Interview Take Place?</h1>
       <p className="mt-2 mb-5 text-[14px] text-foreground/60">
         {candidate.name}, round {round.number}, {formatMoment(round.startsAt)}
       </p>
       <div className="flex flex-wrap gap-2">
         <OneAtATime>
           <Button variant="primary" onClick={confirm}>
-            It took place
+            It Took Place
           </Button>
-          <Button onClick={() => openDialog(<NotHeldDialog candidate={candidate} round={round} />)}>It did not</Button>
+          <Button onClick={() => openDialog(<NotHeldDialog candidate={candidate} round={round} />)}>It Did Not</Button>
         </OneAtATime>
       </div>
     </div>
@@ -176,7 +176,7 @@ export function FeedbackForm({ candidate, round, embedded = false }: { candidate
     }, "Feedback sent to HR");
   };
 
-  const title = preview ? "Check your feedback" : "Interview feedback";
+  const title = preview ? "Check Your Feedback" : "Interview Feedback";
   const day = dayOf(round.startsAt);
   const details = [
     ["Candidate", candidate.name],
@@ -265,7 +265,7 @@ export function FeedbackForm({ candidate, round, embedded = false }: { candidate
               </Button>
             ) : null}
             <Button type="submit" variant="primary" busy={busy}>
-              {preview ? "Submit feedback" : "Preview and submit"}
+              {preview ? "Submit Feedback" : "Preview and Submit"}
             </Button>
           </div>
         </div>

@@ -28,18 +28,18 @@ const MOVES: Record<ExplainedMove, MoveText> = {
     needsReason: true,
   },
   on_hold: {
-    title: (who) => `Put ${who} on hold?`,
+    title: (who) => `Put ${who} on Hold?`,
     submitLabel: "Put on hold",
     done: (who) => `${who} on hold`,
   },
   withdrawn: {
-    title: (who) => `Did ${who} withdraw?`,
+    title: (who) => `Did ${who} Withdraw?`,
     note: "They leave this job and move to Not selected.",
     submitLabel: "Mark withdrawn",
     done: (who) => `${who} marked as withdrawn`,
   },
   back: {
-    title: (who) => `Bring ${who} back?`,
+    title: (who) => `Bring ${who} Back?`,
     submitLabel: "Bring back",
     done: (who) => `${who} brought back`,
   },

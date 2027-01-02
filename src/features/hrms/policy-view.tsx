@@ -74,8 +74,10 @@ export function PolicyView() {
     <PolicyTable
       saved={value}
       onSaved={reload}
-      canEdit={can(me, "leave.manage") || isSuperAdmin(me)}
-      canAdd={can(me, "leave.types") || isSuperAdmin(me)}
+      canEdit={can(me, "leave_policy.update") || isSuperAdmin(me)}
+      canAdd={can(me, "leave_types.create") || isSuperAdmin(me)}
+      canRename={can(me, "leave_types.update") || isSuperAdmin(me)}
+      canRemove={can(me, "leave_types.delete") || isSuperAdmin(me)}
     />
   );
 }
@@ -97,10 +99,12 @@ interface PolicyTableProps {
   onSaved: () => Promise<void>;
   canEdit: boolean;
   canAdd: boolean;
+  canRename: boolean;
+  canRemove: boolean;
 }
 
 /** The leave types, one row each. HR and super admins change the numbers right in the table. */
-function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
+function PolicyTable({ saved, onSaved, canEdit, canAdd, canRename, canRemove }: PolicyTableProps) {
   const { toast, openDialog, run } = useApp();
   const [draft, setDraft] = useState(saved);
   const { state, save } = useDraft(saved, draft, async (next) => {
@@ -175,7 +179,7 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
             ? `Nobody gets days for it or can ask for it any more. ${special ? "Days off that were already given" : "Leave that was already asked for"} stay${special ? "" : "s"}. You can bring it back later under Add leave type.`
             : "Nobody can ask for it any more, and the days left are gone from the balances. Leave that was already asked for stays."
         }
-        confirmLabel="Remove leave type"
+        confirmLabel="Remove Leave Type"
         onConfirm={() =>
           run(async () => {
             await removeType(id);
@@ -191,11 +195,11 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
   return (
     <div>
       <div className="mb-3.5 flex min-h-9 flex-wrap items-center justify-between gap-3">
-        <h2>Leave types</h2>
+        <h2>Leave Types</h2>
         {canAdd ? (
           <Button variant="primary" onClick={add}>
             <Plus className="size-4" />
-            Add leave type
+            Add Leave Type
           </Button>
         ) : null}
       </div>
@@ -204,13 +208,13 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
           <table>
             <thead>
               <tr>
-                <th scope="col">Leave type</th>
-                <th scope="col">Number of days</th>
+                <th scope="col">Leave Type</th>
+                <th scope="col">Number of Days</th>
                 <th scope="col">Given</th>
-                <th scope="col">Added on</th>
-                <th scope="col">Next credit</th>
-                <th scope="col">Most carried over</th>
-                {canAdd ? (
+                <th scope="col">Added On</th>
+                <th scope="col">Next Credit</th>
+                <th scope="col">Most Carried Over</th>
+                {canRemove ? (
                   <th scope="col">
                     <span className="sr-only">Remove</span>
                   </th>
@@ -230,7 +234,7 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
                         {...lookOf(id, special)}
                         note={problems.days ? "" : `${plural(onDate ? 1 : now.leave_days * schedule.times, "day")} a year`}
                       >
-                        {id !== ORDINARY && !special && canAdd ? (
+                        {id !== ORDINARY && !special && canRename ? (
                           <input
                             aria-label={`Name of ${oldName}`}
                             maxLength={60}
@@ -314,7 +318,7 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
                         onChange={(leave_carry_limit) => set({ leave_carry_limit })}
                       />
                     </td>
-                    {canAdd ? (
+                    {canRemove ? (
                       <td>
                         <Button variant="ghost" className="px-2" title="Remove" aria-label={`Remove ${oldName}`} onClick={() => remove(id, oldName, special)}>
                           <Trash2 className="size-4" />
@@ -357,7 +361,7 @@ function PolicyTable({ saved, onSaved, canEdit, canAdd }: PolicyTableProps) {
       <h2 className="mt-9 mb-3.5">Approval</h2>
       <div className="lp-approval">
         <TypeName icon={Clock} kind="time" note="Without an answer, the request moves to HR.">
-          Time to answer a request
+          Time to Answer a Request
         </TypeName>
         <p>
           <NumberBox
@@ -447,6 +451,7 @@ interface AddTypeDialogProps {
 /** A new kind of leave with its own balance. People choose it when they ask for leave. */
 function AddTypeDialog({ onAdded, onRestored, ordinaryRemoved }: AddTypeDialogProps) {
   const { busy, error, setError, submit } = useSubmit();
+  const { me } = useApp();
   const { value: removed } = useLoaded("removed", loadRemoved);
   const [name, setName] = useState("");
   const [days, setDays] = useState("");
@@ -473,7 +478,8 @@ function AddTypeDialog({ onAdded, onRestored, ordinaryRemoved }: AddTypeDialogPr
       await onAdded(await addType({ name: name.trim(), ...numbers, starts }));
     }, "Leave type added");
   };
-  const restorable = [...(ordinaryRemoved ? [{ id: ORDINARY, name: "Leave", type: undefined }] : []), ...(removed ?? []).map((type) => ({ id: type.id, name: type.name, type }))];
+  // bringing back is the other half of removing
+  const restorable = !(can(me, "leave_types.delete") || isSuperAdmin(me)) ? [] : [...(ordinaryRemoved ? [{ id: ORDINARY, name: "Leave", type: undefined }] : []), ...(removed ?? []).map((type) => ({ id: type.id, name: type.name, type }))];
   const restore = ({ id, name: title, type }: (typeof restorable)[number]) =>
     void submit(async () => {
       await restoreType(id);
@@ -481,8 +487,8 @@ function AddTypeDialog({ onAdded, onRestored, ordinaryRemoved }: AddTypeDialogPr
     }, `${title} is back`);
 
   return (
-    <Dialog title="Add leave type" note="It gets its own balance, and everyone can ask for it.">
-      <DialogForm submitLabel="Add leave type" error={error} busy={busy} onSubmit={save}>
+    <Dialog title="Add Leave Type" note="It gets its own balance, and everyone can ask for it.">
+      <DialogForm submitLabel="Add Leave Type" error={error} busy={busy} onSubmit={save}>
         {restorable.length ? (
           <div className="at-back">
             <p>Bring back a removed type, with the numbers and balances it had</p>
@@ -498,11 +504,11 @@ function AddTypeDialog({ onAdded, onRestored, ordinaryRemoved }: AddTypeDialogPr
             })}
           </div>
         ) : null}
-        <TextField label="Name" placeholder="For example: Sick leave" maxLength={60} value={name} onChange={setName} />
+        <TextField label="Name" required placeholder="For example: Sick leave" maxLength={60} value={name} onChange={setName} />
         <div className="at-numbers">
-          <TextField label="Number of days" type="number" min={0} step={0.5} placeholder="For example: 6" value={days} onChange={setDays} />
-          <SelectField label="Given" value={every} options={SCHEDULE_OPTIONS} onChange={(value) => setEvery(value as LeaveEvery)} />
-          <Field label="Added on">
+          <TextField label="Number of days" required type="number" min={0} step={0.5} placeholder="For example: 6" value={days} onChange={setDays} />
+          <SelectField label="Given" required value={every} options={SCHEDULE_OPTIONS} onChange={(value) => setEvery(value as LeaveEvery)} />
+          <Field label="Added on" required>
             {(id) => (
               <div className="at-on">
                 <div>
@@ -520,9 +526,9 @@ function AddTypeDialog({ onAdded, onRestored, ordinaryRemoved }: AddTypeDialogPr
           ) : null}
         </div>
         <fieldset className="at-start">
-          <legend>First credit</legend>
-          <StartCard title="Credit now" text={`Everyone gets ${amount} today, then again on ${first}.`} checked={starts === "now"} onPick={() => setStarts("now")} />
-          <StartCard title={`Credit from next ${one}`} text={`Everyone gets ${amount} on ${first}.`} checked={starts === "next"} onPick={() => setStarts("next")} />
+          <legend>First Credit</legend>
+          <StartCard title="Credit Now" text={`Everyone gets ${amount} today, then again on ${first}.`} checked={starts === "now"} onPick={() => setStarts("now")} />
+          <StartCard title={`Credit from Next ${one}`} text={`Everyone gets ${amount} on ${first}.`} checked={starts === "next"} onPick={() => setStarts("next")} />
         </fieldset>
       </DialogForm>
     </Dialog>

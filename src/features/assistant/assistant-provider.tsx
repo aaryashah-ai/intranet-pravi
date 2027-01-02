@@ -60,7 +60,7 @@ const sameCard = (a: Card, b: Card) => a.type === "task" && b.type === "task" &&
 /** The conversation. It lives above the pages, so it stays while someone moves around, and ends when they sign out. */
 export function AssistantProvider({ children }: { children: ReactNode }) {
   const { me, reload, reloadCandidate, checkNotifications, toast } = useApp();
-  const allowed = can(me, "ai.use");
+  const allowed = can(me, "assistant.create");
   const [status, setStatus] = useState<Status | null>(null);
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);

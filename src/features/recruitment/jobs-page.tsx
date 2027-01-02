@@ -14,7 +14,7 @@ import { JobRows } from "./job-rows";
 export function JobsPage() {
   const { data, me, openDialog } = useApp();
   const [showClosed, setShowClosed] = useState(false);
-  const mayPost = can(me, "jobs.manage");
+  const mayPost = can(me, "jobs.create");
   const all = jobFamilies(data.jobs);
   const open = all.filter((f) => f.versions.some((job) => job.status !== "closed"));
   const closed = all.length - open.length;
@@ -25,11 +25,11 @@ export function JobsPage() {
         <div>
           <h1>Jobs</h1>
           <div className="acts">
-            {closed ? <Button onClick={() => setShowClosed(!showClosed)}>{showClosed ? "Hide closed" : `Show closed (${closed})`}</Button> : null}
+            {closed ? <Button onClick={() => setShowClosed(!showClosed)}>{showClosed ? "Hide Closed" : `Show Closed (${closed})`}</Button> : null}
             {mayPost ? (
               <Button variant="primary" onClick={() => openDialog(<JobDialog />)}>
                 <Plus className="size-4" />
-                Post a job
+                Post a Job
               </Button>
             ) : null}
           </div>
@@ -43,7 +43,7 @@ export function JobsPage() {
         </div>
       ) : (
         <EmptyState
-          title={closed ? "No open jobs" : "No jobs yet"}
+          title={closed ? "No Open Jobs" : "No Jobs Yet"}
           note={mayPost ? "Post a job to start receiving applications." : "Jobs appear here when a resume or an interview is given to you."}
         />
       )}

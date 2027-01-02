@@ -35,7 +35,7 @@ export function PostingDialog({ job: { id } }: { job: Job }) {
   };
 
   return (
-    <Dialog title="Where it is posted" note={job.title}>
+    <Dialog title="Where It Is Posted" note={job.title}>
       {job.status === "open" ? null : (
         <p className="mb-3 text-[13.5px] text-(--st-danger)">This job is not open, so nobody can apply. Open it under Edit job.</p>
       )}
@@ -48,10 +48,10 @@ export function PostingDialog({ job: { id } }: { job: Job }) {
                 <b>{name}</b>
                 <small>{STATUS_TEXT[channel.status]}</small>
               </span>
-              {channel.status === "closed" ? null : <Button onClick={() => copyLink(channel)}>Copy link</Button>}
+              {channel.status === "closed" ? null : <Button onClick={() => copyLink(channel)}>Copy Link</Button>}
               {channel.status === "live" ? (
                 <Button onClick={() => change(channel, "closed", `${name} link switched off`)}>
-                  Switch off
+                  Switch Off
                 </Button>
               ) : (
                 <Button
@@ -59,7 +59,7 @@ export function PostingDialog({ job: { id } }: { job: Job }) {
                   disabled={job.status !== "open"}
                   onClick={() => change(channel, "live", `${name} is live`)}
                 >
-                  {channel.platform === "career_page" ? "Publish" : "Mark as posted"}
+                  {channel.platform === "career_page" ? "Publish" : "Mark as Posted"}
                 </Button>
               )}
             </li>

@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Req } from "./field";
 import { cn } from "@/shared/lib/cn";
 import { keepPlaceholders } from "@/shared/lib/formatting";
 import { withoutTags, withTags, type Piece } from "@/shared/lib/variables";
@@ -32,6 +33,7 @@ import { ListsOnAnyLine } from "./lists-on-any-line";
 import { useVariables, Variable } from "./variables";
 
 interface MarkdownFieldProps {
+  required?: boolean;
   /** Read out by screen readers. The page shows its own heading above the box. */
   label: string;
   value: string;
@@ -134,6 +136,7 @@ export function FormattedField(props: MarkdownFieldProps) {
     <div className="flex min-w-0 flex-col gap-1.5">
       <span aria-hidden="true" className="text-[13px] leading-5 font-medium">
         {props.label}
+        {props.required ? <Req /> : null}
       </span>
       <MarkdownField {...props} />
     </div>

@@ -55,10 +55,10 @@ export function AssignDialog({ candidates }: AssignProps) {
   };
 
   return (
-    <Dialog title={candidates[0].reviewerId ? "Change reviewer" : "Assign reviewer"} note={one ? one.name : plural(candidates.length, "candidate")}>
+    <Dialog title={candidates[0].reviewerId ? "Change Reviewer" : "Assign Reviewer"} note={one ? one.name : plural(candidates.length, "candidate")}>
       {options.length ? (
         <DialogForm submitLabel="Assign" error={error} busy={busy} onSubmit={save}>
-          <PersonField label="Reviewer" value={reviewer} onChange={setReviewer} people={options} />
+          <PersonField label="Reviewer" required value={reviewer} onChange={setReviewer} people={options} />
           <MoveNote candidates={candidates} />
         </DialogForm>
       ) : (
@@ -137,7 +137,7 @@ export function SplitDialog({ candidates }: AssignProps) {
   };
 
   return (
-    <Dialog title="Split between people" note={plural(total, "resume")}>
+    <Dialog title="Split Between People" note={plural(total, "resume")}>
       {data.reviewers.length ? (
         <DialogForm submitLabel="Split" error={error} busy={busy} onSubmit={save}>
           <PeopleChecklist
@@ -165,7 +165,7 @@ export function SplitDialog({ candidates }: AssignProps) {
             </span>
             {fixed.length ? (
               <button type="button" className="shrink-0 cursor-pointer font-medium text-(--blue)" onClick={() => setFixed([])}>
-                Split evenly
+                Split Evenly
               </button>
             ) : null}
           </div>

@@ -14,7 +14,7 @@ import { TodoPanel } from "./todo-panel";
 export function AtsHome() {
   const { data, me, openDialog } = useApp();
   const families = jobFamilies(data.jobs).filter((f) => f.versions.some((job) => job.status !== "closed"));
-  const mayPost = can(me, "jobs.manage");
+  const mayPost = can(me, "jobs.create");
   return (
     <div className="pv-overview">
       <h1 className="sr-only">ATS</h1>
@@ -26,7 +26,7 @@ export function AtsHome() {
             {mayPost ? (
               <Button variant="primary" onClick={() => openDialog(<JobDialog />)}>
                 <Plus className="size-4" />
-                Post a job
+                Post a Job
               </Button>
             ) : null}
           </header>
@@ -37,7 +37,7 @@ export function AtsHome() {
           )}
           <footer>
             <Link href="/recruitment/jobs" className="pv-link">
-              All jobs
+              All Jobs
             </Link>
           </footer>
         </section>

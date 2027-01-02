@@ -97,15 +97,15 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
 
   const decides = atOnce ? "It needs no approval." : approver ? `${approver.name}${approver.with_hr ? " (HR)" : ""} approves it.` : "";
   return (
-    <Dialog title={atOnce ? "Add leave" : "Apply for leave"} note={noTypes || `${left === undefined ? "" : `${plural(left, "day")} left. `}${decides}`}>
+    <Dialog title={atOnce ? "Add Leave" : "Apply for Leave"} note={noTypes || `${left === undefined ? "" : `${plural(left, "day")} left. `}${decides}`}>
       <DialogForm
-        submitLabel={unpaid ? `${atOnce ? "Add" : "Send"} with ${plural(unpaid, "unpaid day")}` : atOnce ? "Add leave" : "Send for approval"}
+        submitLabel={unpaid ? `${atOnce ? "Add" : "Send"} with ${plural(unpaid, "unpaid day")}` : atOnce ? "Add Leave" : "Send for Approval"}
         error={error || noApprover}
         busy={busy}
         disabled={clash || !!noTypes || !!noApprover}
         onSubmit={save}
       >
-        {types.length > 1 || (types.length && chosen) ? <SelectField label="Leave type" value={type} options={types} onChange={setPicked} /> : null}
+        {types.length > 1 || (types.length && chosen) ? <SelectField label="Leave type" required value={type} options={types} onChange={setPicked} /> : null}
         <LeaveRange value={range} onChange={setRange} min={earliestStart()} leaves={mine?.leaves ?? []} halves={halves} />
         {from && single ? (
           <div className="lc-part">
@@ -115,7 +115,7 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
         ) : from ? (
           <div className="lc-part lc-ends">
             <EndDay
-              title="First day"
+              title="First Day"
               day={from}
               half="second_half"
               chosen={middays.starts_midday}
@@ -123,7 +123,7 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
               onChange={(yes) => setStartsMidday(yes ? from : null)}
             />
             <EndDay
-              title="Last day"
+              title="Last Day"
               day={to}
               half="first_half"
               chosen={middays.ends_midday}
@@ -154,7 +154,7 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
             ) : null}
           </div>
         </div>
-        <TextField label="Reason" value={reason} onChange={setReason} />
+        <TextField label="Reason" required value={reason} onChange={setReason} />
         <DocumentPicker files={files} onChange={setFiles} onProblem={setError} atOnce={atOnce} />
         {approver?.name ? (
           <div>
@@ -169,7 +169,7 @@ export function LeaveDialog({ onSaved }: { onSaved: () => Promise<void> }) {
         ) : null}
         {people.length ? (
           <fieldset>
-            <legend className="mb-2 text-[13px] font-medium">Also tell (optional)</legend>
+            <legend className="mb-2 text-[13px] font-medium">Also Tell</legend>
             <PeopleChecklist people={people.map((p) => p.id)} selected={cc} onChange={setCc} />
           </fieldset>
         ) : null}

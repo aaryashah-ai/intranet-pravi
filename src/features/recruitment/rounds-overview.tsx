@@ -92,7 +92,7 @@ function RoundDetails({ candidate, round }: { candidate: Candidate; round: Round
             "Meeting",
             round.link && !feedback && (
               <a href={round.link} target="_blank" rel="noreferrer" className="pv-link">
-                Join the meeting
+                Join the Meeting
               </a>
             ),
           ],
@@ -133,7 +133,7 @@ function FeedbackSheet({ feedback, onFullScreen }: { feedback: Feedback; onFullS
         </h4>
         <Button onClick={onFullScreen}>
           <Maximize2 className="size-4" />
-          Full screen
+          Full Screen
         </Button>
       </div>
       {short.length ? (
@@ -172,7 +172,7 @@ function AskForAccess({ candidate, round }: { candidate: Candidate; round: Round
   const ask = async () => setAsked(await run(() => askForAccess(round), "Request sent to HR", "Sending your request…"));
   return (
     <div className="note">
-      <Button onClick={ask}>Ask HR to read it</Button>
+      <Button onClick={ask}>Ask HR to Read It</Button>
     </div>
   );
 }

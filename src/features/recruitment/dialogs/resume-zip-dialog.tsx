@@ -135,9 +135,9 @@ export function ResumeZipDialog({ job, referred = false }: { job: Job; /** They 
   };
 
   return (
-    <Dialog wide title={referred ? "Add referred candidates" : "Import candidates"} note={`${job.title}. They start in Application, with their resume.`}>
+    <Dialog wide title={referred ? "Add Referred Candidates" : "Import Candidates"} note={`${job.title}. They start in Application, with their resume.`}>
       <DialogForm
-        submitLabel={adding.length ? `Add ${plural(adding.length, "candidate")}` : "Add candidates"}
+        submitLabel={adding.length ? `Add ${plural(adding.length, "candidate")}` : "Add Candidates"}
         error={error}
         busy={busy}
         disabled={!adding.length}

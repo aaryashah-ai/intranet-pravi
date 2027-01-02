@@ -22,7 +22,7 @@ export function SummaryView({ card }: { card: SummaryCard }) {
       ) : null}
       {card.questions.length ? (
         <>
-          <h4>Questions on your form</h4>
+          <h4>Questions on Your Form</h4>
           <ul className="asked">{card.questions.map((text, i) => <li key={i}>{text}</li>)}</ul>
         </>
       ) : null}

@@ -96,7 +96,7 @@ function OpenPanel({ onClose }: { onClose: () => void }) {
             }}
           >
             <SquarePen aria-hidden className="size-4" />
-            New chat
+            New Chat
           </button>
         ) : null}
         <button type="button" aria-label="Close" title="Close" onClick={onClose}>

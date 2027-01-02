@@ -64,7 +64,7 @@ export function QuestionsPanel({ title, description, action, questions, readOnly
           onClick={() => onChange([...questions, { id: newRequestId(), label: "", type: "agreement" }])}
         >
           <Plus className="size-4" />
-          Add question
+          Add Question
         </Button>
       </div>
     </Panel>

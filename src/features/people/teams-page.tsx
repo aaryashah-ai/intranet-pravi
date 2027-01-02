@@ -22,10 +22,12 @@ import type { Department } from "@/shared/lib/types";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { useApp } from "@/shared/store/app-store";
+import { can, canAny } from "@/shared/lib/access";
 
 /** Departments, each with its teams. A person's department is the one of their team. */
 export function TeamsPage() {
-  const { openDialog, reload: reloadApp } = useApp();
+  const { me, openDialog, reload: reloadApp } = useApp();
+  const mayChange = canAny(me, "departments.update", "departments.delete");
   const { value, error, reload } = useLoaded("teams", async () => {
     const [departments, teams] = await Promise.all([loadDepartments(), loadTeams()]);
     return { departments, teams };
@@ -37,11 +39,13 @@ export function TeamsPage() {
 
   return (
     <>
-      <PageHeader title="Departments and teams" note="Jobs belong to a department, and people to a team.">
-        <Button variant="primary" onClick={() => editDepartment()}>
-          <Plus className="size-4" />
-          Add a department
-        </Button>
+      <PageHeader title="Departments and Teams" note="Jobs belong to a department, and people to a team.">
+        {can(me, "departments.create") ? (
+          <Button variant="primary" onClick={() => editDepartment()}>
+            <Plus className="size-4" />
+            Add a Department
+          </Button>
+        ) : null}
       </PageHeader>
       {!value ? (
         <LoadState error={error} onRetry={reload} />
@@ -58,8 +62,8 @@ export function TeamsPage() {
                 description={department.headId ? `Led by ${nameOf(department.headId)}` : "No head chosen"}
                 action={
                   <span className="flex gap-2">
-                    <Button onClick={() => editDepartment(department)}>Edit</Button>
-                    {department.active ? <Button onClick={() => editTeam()}>Add a team</Button> : null}
+                    {mayChange ? <Button onClick={() => editDepartment(department)}>Edit</Button> : null}
+                    {department.active && can(me, "departments.create") ? <Button onClick={() => editTeam()}>Add a Team</Button> : null}
                   </span>
                 }
               >
@@ -82,9 +86,11 @@ export function TeamsPage() {
                             .join(" · ")}
                         </span>
                       </span>
-                      <Button aria-label={`Edit ${team.name}`} onClick={() => editTeam(team)}>
-                        Edit
-                      </Button>
+                      {mayChange ? (
+                        <Button aria-label={`Edit ${team.name}`} onClick={() => editTeam(team)}>
+                          Edit
+                        </Button>
+                      ) : null}
                     </div>
                   ))
                 ) : (
@@ -95,7 +101,7 @@ export function TeamsPage() {
           })}
         </div>
       ) : (
-        <EmptyState title="No departments yet" note="Add the first one. You need it before you can post a job." />
+        <EmptyState title="No Departments Yet" note="Add the first one. You need it before you can post a job." />
       )}
     </>
   );
@@ -131,9 +137,9 @@ function DepartmentDialog({ department, onSaved }: { department?: Department; on
     }, "Department saved");
   };
   return (
-    <Dialog title={department ? "Edit department" : "Add a department"}>
-      <DialogForm submitLabel="Save department" error={error} busy={busy} onSubmit={save}>
-        <TextField label="Name" value={name} onChange={setName} />
+    <Dialog title={department ? "Edit Department" : "Add a Department"}>
+      <DialogForm submitLabel="Save Department" error={error} busy={busy} onSubmit={save}>
+        <TextField label="Name" required value={name} onChange={setName} />
         <SelectField
           label="Head"
           hint="Approves leave for people without a manager."
@@ -177,11 +183,11 @@ export function TeamDialog({ team, department, siblings, onSaved }: TeamDialogPr
     }, "Team saved");
   };
   return (
-    <Dialog title={team ? "Edit team" : "Add a team"} note={department.name}>
-      <DialogForm submitLabel="Save team" error={error} busy={busy} onSubmit={save}>
-        <TextField label="Name" value={name} onChange={setName} />
+    <Dialog title={team ? "Edit Team" : "Add a Team"} note={department.name}>
+      <DialogForm submitLabel="Save Team" error={error} busy={busy} onSubmit={save}>
+        <TextField label="Name" required value={name} onChange={setName} />
         <SelectField
-          label="Manager"
+          label="Manager" required
           hint="Stands under a super admin and above everyone else in the team."
           value={managerId}
           onChange={setManagerId}

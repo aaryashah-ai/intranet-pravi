@@ -47,7 +47,7 @@ function Opening() {
         <div role="alert">
           <p>The intranet is not responding right now.</p>
           <Button variant="primary" onClick={() => void start()}>
-            Try again
+            Try Again
           </Button>
         </div>
       ) : (

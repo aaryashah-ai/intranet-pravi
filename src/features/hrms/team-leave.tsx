@@ -130,11 +130,11 @@ function Members({ month, people, feed, failed, chosen, onChoose, single }: Memb
 
   return (
     <Panel
-      title="Team members"
+      title="Team Members"
       action={
         chosen.length ? (
           <button type="button" className="pv-link text-[13px]" onClick={() => onChoose([])}>
-            Show everyone
+            Show Everyone
           </button>
         ) : null
       }

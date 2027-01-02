@@ -4,6 +4,7 @@ import { EditorContent, Node, useEditor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { Braces } from "lucide-react";
 import { useRef } from "react";
+import { Req } from "./field";
 import { withoutTags, withTags, type Piece } from "@/shared/lib/variables";
 import { useVariables, Variable } from "./variables";
 
@@ -38,6 +39,7 @@ const write = (doc: Piece) => withoutTags(doc).content?.[0]?.content?.map((part)
 
 interface SubjectFieldProps {
   label: string;
+  required?: boolean;
   value: string;
   onChange: (value: string) => void;
   /** Offers variables to add. Those already in the text always show as tags. */
@@ -45,7 +47,7 @@ interface SubjectFieldProps {
 }
 
 /** The subject of an email, with its variables as tags. */
-export function SubjectField({ label, value, onChange, canInsert = false }: SubjectFieldProps) {
+export function SubjectField({ label, value, onChange, canInsert = false, required }: SubjectFieldProps) {
   const onKey = useRef<ReturnType<typeof useVariables>["onKey"]>(() => false);
   const editor = useEditor({
     extensions: EXTENSIONS,
@@ -69,6 +71,7 @@ export function SubjectField({ label, value, onChange, canInsert = false }: Subj
     <div className="flex min-w-0 flex-col gap-1.5">
       <span aria-hidden="true" className="text-[13px] leading-5 font-medium">
         {label}
+        {required ? <Req /> : null}
       </span>
       <div className="pv-line">
         <EditorContent editor={editor} />

@@ -24,9 +24,9 @@ export function LeaveDetailPage({ id, deciding = false, answer }: LeaveDetailPro
   return (
     <>
       <Link href={deciding ? "/leave/approvals" : "/leave/overview"} className="pv-back">
-        ← {deciding ? "All approvals" : "My leave"}
+        ← {deciding ? "All Approvals" : "My Leave"}
       </Link>
-      <PageHeader title="Leave request" note={value?.decided_by_name ? `Decided by ${value.decided_by_name}.` : ""} />
+      <PageHeader title="Leave Request" note={value?.decided_by_name ? `Decided by ${value.decided_by_name}.` : ""} />
       {value ? (
         <div className="max-w-[640px]">
           {deciding && answer ? <EmailAnswer leave={value} answer={answer} onChanged={reload} /> : null}

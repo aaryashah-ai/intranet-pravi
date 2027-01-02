@@ -19,20 +19,20 @@ export function RoundActions({ candidate, round }: { candidate: Candidate; round
 
   if (round.feedback) {
     const { confidential } = round.feedback;
-    if (!can(me, "feedback.confidential") && !isMyRound(round, me)) return null;
+    if (!can(me, "confidential_feedback.read") && !isMyRound(round, me)) return null;
     return (
       <>
         <Button
           onClick={() => change(() => setConfidential(round, !confidential), confidential ? "Open to the panel" : "Marked confidential")}
         >
-          {confidential ? "Make open to panel" : "Make confidential"}
+          {confidential ? "Make Open to Panel" : "Make Confidential"}
         </Button>
-        {confidential && can(me, "feedback.confidential") ? (
-          <Button onClick={() => openDialog(<ShareDialog candidate={candidate} round={round} />)}>Give access</Button>
+        {confidential && can(me, "confidential_feedback.update") ? (
+          <Button onClick={() => openDialog(<ShareDialog candidate={candidate} round={round} />)}>Give Access</Button>
         ) : null}
       </>
     );
   }
-  if (round.invite !== "failed" || !can(me, "interviews.schedule")) return null;
-  return <Button onClick={() => change(() => retryInvite(round), "Trying the invitation again")}>Send invitation again</Button>;
+  if (round.invite !== "failed" || !can(me, "interviews.update")) return null;
+  return <Button onClick={() => change(() => retryInvite(round), "Trying the invitation again")}>Send Invitation Again</Button>;
 }

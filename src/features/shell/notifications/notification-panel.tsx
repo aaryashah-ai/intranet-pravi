@@ -82,7 +82,7 @@ function OpenPanel() {
         <h2>Notifications</h2>
         <Button variant="ghost" className="h-8 px-2.5 text-[13px]" disabled={!unreadCount} onClick={markAllRead}>
           <CheckCheck aria-hidden className="size-4" />
-          Mark all as read
+          Mark All as Read
         </Button>
       </div>
       <div className="pv-nt">
@@ -106,7 +106,7 @@ function OpenPanel() {
           <div className="pv-ne" role="alert">
             <b>Your notifications could not be loaded</b>
             <p>Check your connection and try again.</p>
-            <Button onClick={checkNotifications}>Try again</Button>
+            <Button onClick={checkNotifications}>Try Again</Button>
           </div>
         ) : shown.length ? (
           shown.map((item, i) => (
