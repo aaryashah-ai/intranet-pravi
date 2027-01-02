@@ -7,6 +7,7 @@ import type {
   Candidate,
   Channel,
   Config,
+  FeedbackHours,
   Feedback,
   Job,
   JobStatus,
@@ -488,12 +489,16 @@ export async function loadCandidate(me: Me, id: string): Promise<Candidate | nul
 
 export const DEFAULT_CONFIG: Config = {
   reviewHours: 24,
+  feedbackHours: { manager: 12, hr: null, admin: 24 },
   rounds: [],
   reminderTime: "09:00",
 };
 
 interface ReviewSettingsOut {
   review_hours: number;
+  feedback_manager_hours: number | null;
+  feedback_hr_hours: number | null;
+  feedback_admin_hours: number | null;
 }
 interface InterviewSettingsOut {
   rounds: { name: string; questions: QuestionOut[] }[];
@@ -507,7 +512,10 @@ export async function loadConfig(me: Me): Promise<Config> {
   ]);
   return {
     ...DEFAULT_CONFIG,
-    ...(reviews && { reviewHours: reviews.review_hours }),
+    ...(reviews && {
+      reviewHours: reviews.review_hours,
+      feedbackHours: { manager: reviews.feedback_manager_hours, hr: reviews.feedback_hr_hours, admin: reviews.feedback_admin_hours },
+    }),
     ...(interviews && {
       rounds: interviews.rounds.map((r) => ({ name: r.name, questions: r.questions.map(toQuestion) })),
       reminderTime: interviews.reminder_time.slice(0, 5),
@@ -516,7 +524,13 @@ export async function loadConfig(me: Me): Promise<Config> {
 }
 
 /* ---------- settings ---------- */
-export const saveReviewHours = (hours: number) => api.patch(`${BASE}/settings/recruitment/`, { review_hours: hours });
+export const saveReviewSettings = (reviewHours: number, { manager, hr, admin }: FeedbackHours) =>
+  api.patch(`${BASE}/settings/recruitment/`, {
+    review_hours: reviewHours,
+    feedback_manager_hours: manager,
+    feedback_hr_hours: hr,
+    feedback_admin_hours: admin,
+  });
 
 /** Replaces every round, so send them all. */
 export const saveInterviewSettings = ({ rounds, reminderTime }: Pick<Config, "rounds" | "reminderTime">) =>
@@ -782,7 +796,7 @@ export const sendCandidateEmail = (kind: EmailKind, requestId: string, id: strin
 export interface AutomaticEmail extends EmailDraft {
   key: string;
   name: string;
-  reader: "candidate" | "interviewer" | "hr" | "admin" | "joiner";
+  reader: "candidate" | "interviewer" | "manager" | "hr" | "admin" | "joiner";
   is_active: boolean;
   is_custom: boolean;
   updated_at: string | null;

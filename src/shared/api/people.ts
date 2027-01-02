@@ -150,6 +150,8 @@ export interface PermissionInfo {
   area: string;
   area_name: string;
   section: string;
+  /** What the tick allows, in a sentence. */
+  description: string;
   action: "read" | "create" | "update" | "delete";
   needs: Permission[];
   default_roles: AccountRole[];
