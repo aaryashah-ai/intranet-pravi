@@ -10,13 +10,13 @@ import { PageHeader } from "@/shared/ui/page-header";
 import { Tag } from "@/shared/ui/tag";
 import { loadRoleList } from "./person-page";
 
-/** Settings of a super admin: every role, and the way to a new role or a new user. */
+/** For super admins: every role, and the way to a new role or a new user. */
 export function RolesPage() {
   const router = useRouter();
   const { value, error, reload } = useLoaded("roles", loadRoleList);
   return (
     <>
-      <PageHeader title="Settings" note="Roles decide what people can see and do. Everyone can use their own profile and leave.">
+      <PageHeader title="Roles" note="Roles decide what people can see and do. Everyone can use their own profile and leave.">
         <Button onClick={() => router.push("/people/new")}>Create a user</Button>
         <Button variant="primary" onClick={() => router.push("/people/roles/new")}>
           <Plus className="size-4" />

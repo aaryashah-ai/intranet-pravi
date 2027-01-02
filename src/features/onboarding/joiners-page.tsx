@@ -1,6 +1,6 @@
 "use client";
 
-import { ListPlus, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loadJoiners, type JoinerRow, type ToStart } from "@/shared/api/onboarding";
@@ -10,6 +10,7 @@ import { useApp } from "@/shared/store/app-store";
 import { Button } from "@/shared/ui/button";
 import { LoadState } from "@/shared/ui/load-state";
 import { PageHeader } from "@/shared/ui/page-header";
+import { JoinersTabs } from "./joiners-tabs";
 import { PracticeLabel } from "./practice";
 import { StartDialog } from "./start-dialog";
 import { JoinerBadge, problemText } from "./status";
@@ -18,7 +19,6 @@ const OVER = ["done", "stopped"];
 
 /** Everybody between the accepted offer and the first day. */
 export function JoinersPage() {
-  const router = useRouter();
   const { openDialog } = useApp();
   const { value, error, reload } = useLoaded("joiners", loadJoiners);
   const begin = (person?: ToStart) => openDialog(<StartDialog applicationId={person?.application_id} name={person?.full_name} onStarted={reload} />);
@@ -30,10 +30,6 @@ export function JoinersPage() {
     <>
       <PageHeader title="New joiners" note="From the accepted offer to the first day.">
         {value?.practice ? <PracticeLabel /> : null}
-        <Button onClick={() => router.push("/people/joiners/form")}>
-          <ListPlus className="size-4" />
-          Edit the forms
-        </Button>
         {value?.can_start ? (
           <Button variant="primary" onClick={() => begin()}>
             <Plus className="size-4" />
@@ -41,6 +37,7 @@ export function JoinersPage() {
           </Button>
         ) : null}
       </PageHeader>
+      <JoinersTabs />
       {value ? (
         <>
           {value.to_start.length ? (

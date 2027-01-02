@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, CalendarDays } from "lucide-react";
+import { Briefcase, CalendarDays, UserRoundCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ago, dayOf, formatDay, today } from "@/shared/lib/format";
@@ -78,7 +78,7 @@ function Row({ item, delay }: { item: NotificationItem; delay: number }) {
   const router = useRouter();
   // messages never name the candidate, so say who it is about to the people who may see them
   const candidate = data.candidates.find((c) => item.href.endsWith(`/applications/${c.id}`));
-  const Icon = item.tab === "ATS" ? Briefcase : CalendarDays;
+  const Icon = item.href.startsWith("/people/joiners/") ? UserRoundCheck : item.tab === "ATS" ? Briefcase : CalendarDays;
   const open = () => {
     if (!item.read) markRead([item.id]);
     setPanelOpen(false);

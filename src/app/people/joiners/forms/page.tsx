@@ -1,13 +1,13 @@
 "use client";
 
 import { AccessGate } from "@/features/shell/layout/access-gate";
-import { FormEditor } from "@/features/onboarding/form-editor";
+import { FormTemplates } from "@/features/onboarding/form-templates";
 import { can } from "@/shared/lib/access";
 
 export default function Page() {
   return (
     <AccessGate allow={(me) => can(me, "onboarding.manage")}>
-      <FormEditor />
+      <FormTemplates />
     </AccessGate>
   );
 }

@@ -1,12 +1,13 @@
-/** The two onboarding forms of the signed-in new joiner. */
+/** The onboarding forms of the signed-in new joiner. */
 import { api } from "./client";
-import type { FormSection, JoinerFile, JoinerStatus, QuestionKind } from "./onboarding";
+import type { JoinerFile, JoinerStatus, QuestionKind } from "./onboarding";
 
 const BASE = "/api/v1/my-onboarding";
 
 export interface OwnAnswer {
   id: string;
-  section: FormSection;
+  /** Name of the form that asks this. */
+  form: string;
   fills: string | null;
   label: string;
   help: string;

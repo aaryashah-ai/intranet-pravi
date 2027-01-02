@@ -1,18 +1,19 @@
 "use client";
 
-import { Check, Hourglass } from "lucide-react";
+import { Check } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/shared/api/client";
 import { loadOwnForms, type OwnForms } from "@/shared/api/my-onboarding";
-import { formatMoment } from "@/shared/lib/format";
+import { formatDate, formatMoment } from "@/shared/lib/format";
 import { errorText, useApp } from "@/shared/store/app-store";
 import { Logo } from "@/shared/ui/logo";
 import { PracticeLabel } from "../practice";
 import { OwnFormsWizard } from "./own-forms";
 
-const LOOK_AGAIN_MS = 15_000;
+/** So that the page changes soon after HR has verified the forms or asked for a correction. */
+const LOOK_AGAIN_MS = 5_000;
 
-/** All that a new joiner sees of the intranet: the two forms, and then that HR is checking them. */
+/** All that a new joiner sees of the intranet: the forms, and then that HR is checking them. */
 export function JoiningPage() {
   const { me, logOut } = useApp();
   const [forms, setForms] = useState<OwnForms>();
@@ -67,9 +68,9 @@ export function JoiningPage() {
           </button>
         </span>
       </header>
-      <main data-narrow={isOpen ? undefined : ""}>
+      <main data-narrow={forms ? undefined : ""}>
         {forms && isOpen ? <OwnFormsWizard key={forms.status} form={forms} onSent={() => void load()} /> : null}
-        {waits ? <Pending forms={forms} /> : null}
+        {waits ? <Pending forms={forms} email={me.email} /> : null}
         {forms ? null : (
           <p role={error ? "alert" : "status"}>
             {error || "Loading…"}{" "}
@@ -86,31 +87,45 @@ export function JoiningPage() {
   );
 }
 
-function Pending({ forms }: { forms: OwnForms }) {
+function Pending({ forms, email }: { forms: OwnForms; email: string }) {
+  const facts = [
+    ["Role", forms.job_title],
+    ["Joining date", forms.joining_on ? formatDate(forms.joining_on) : "Not fixed yet"],
+    ["Company email", email],
+    ["Your HR contact", forms.hr_name],
+  ];
   return (
-    <section className="wl-card">
-      <i className="wl-done" data-wait="" aria-hidden>
-        <Hourglass strokeWidth={2} />
-      </i>
-      <h1>Verification pending</h1>
-      <p className="lead">HR is checking your forms. The intranet opens here as soon as they are verified.</p>
-      <ul className="wl-track">
-        <li data-done="">
-          <Check aria-hidden strokeWidth={2.6} />
-          <span>
-            Forms sent
+    <section className="wl-wait">
+      <header>
+        <h1>Verification pending</h1>
+        <p>Thank you, {forms.full_name.split(" ")[0]}. HR is checking your details. This page opens the intranet as soon as they are verified.</p>
+        <ol>
+          <li data-done="">
+            <i aria-hidden>
+              <Check strokeWidth={3} />
+            </i>
+            <b>Details sent</b>
             {forms.submitted_at ? <small>{formatMoment(forms.submitted_at)}</small> : null}
-          </span>
-        </li>
-        <li aria-current="step">
-          <i aria-hidden />
-          <span>Verification by HR</span>
-        </li>
-        <li>
-          <i aria-hidden />
-          <span>Your intranet opens</span>
-        </li>
-      </ul>
+          </li>
+          <li aria-current="step">
+            <i aria-hidden />
+            <b>HR verifies them</b>
+            <small>In progress</small>
+          </li>
+          <li>
+            <i aria-hidden />
+            <b>Intranet opens</b>
+          </li>
+        </ol>
+      </header>
+      <dl>
+        {facts.map(([name, value]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }
