@@ -25,7 +25,7 @@ import type {
   Todo,
   TodoKind,
 } from "../lib/types";
-import { api, ApiError, eachOf, everyPage, newRequestId, orElse } from "./client";
+import { api, ApiError, everyPage, newRequestId, orElse } from "./client";
 
 const BASE = "/api/v1/recruitment";
 
@@ -369,16 +369,19 @@ function addCall(c: Candidate, call: LatestCall | undefined) {
   c.noticeDays = call?.notice_period_days ?? c.noticeDays;
 }
 
-/** Rounds and pay of everybody, in a few requests. */
-const completeList = (me: Me, byId: Map<string, Candidate>) => [
+/** Rounds and pay of everybody, in a few requests. They are asked for while the list of people is still on its way. */
+const completeList = (me: Me, people: Promise<Map<string, Candidate>>) => [
   mayReadRounds(me)
-    ? orElse(everyPage<ListedRoundOut>(`${BASE}/interviews/`, {}, MANY), []).then((rounds) => {
+    ? Promise.all([people, orElse(everyPage<ListedRoundOut>(`${BASE}/interviews/`, {}, MANY), [])]).then(([byId, rounds]) => {
         // they come in the order of the rounds
         for (const round of rounds) byId.get(round.application_id)?.rounds.push(toListedRound(me, round));
       })
     : null,
   can(me, "calls.read")
-    ? everyPage<LatestCall & { application_id: string }>(`${BASE}/screening-calls/latest/`, {}, MANY).then((calls) => {
+    ? Promise.all([
+        people,
+        everyPage<LatestCall & { application_id: string }>(`${BASE}/screening-calls/latest/`, {}, MANY),
+      ]).then(([byId, calls]) => {
         for (const call of calls) {
           const candidate = byId.get(call.application_id);
           if (candidate) addCall(candidate, call);
@@ -399,12 +402,11 @@ const completeOne = (me: Me, c: Candidate) => [
     : null,
 ];
 
-/** Adds what the list of applications does not say: rounds, reviews to do, pay and calls to make. */
-async function complete(me: Me, candidates: Candidate[], isList = true) {
-  const byId = new Map(candidates.map((c) => [c.id, c]));
+/** Adds the reviews to do and the calls to make. Rounds and pay come from completeList or completeOne. */
+async function addWork(me: Me, byId: Map<string, Candidate>) {
+  const candidates = [...byId.values()];
   const at = (...steps: Step[]) => candidates.filter((c) => steps.includes(c.step));
   await Promise.all([
-    ...(isList ? completeList(me, byId) : candidates.flatMap((c) => completeOne(me, c))),
     can(me, "my_reviews.update") && at("shortlist_pending").some((c) => c.reviewerId === me.id)
       ? everyPage<{ id: string; application_id: string }>(`${BASE}/reviews/mine/`, { status: "pending" }).then((reviews) => {
           for (const review of reviews) {
@@ -422,16 +424,15 @@ async function complete(me: Me, candidates: Candidate[], isList = true) {
         })
       : null,
   ]);
-  return candidates;
 }
 
-async function loadJobs(me: Me, applications: ApplicationOut[]): Promise<Job[]> {
+async function loadJobs(me: Me, applications: Promise<ApplicationOut[]>): Promise<Job[]> {
   if (can(me, "jobs.update")) {
-    const jobs = await everyPage<JobOut>(`${BASE}/jobs/`);
-    return eachOf(jobs, async (job) => toJob(job, await loadChannels(job.id)));
+    const [jobs, channels] = await Promise.all([everyPage<JobOut>(`${BASE}/jobs/`), loadChannels()]);
+    return jobs.map((job) => toJob(job, channels.get(job.id) ?? []));
   }
   // reviewers and interviewers may not list jobs, but their candidates say which jobs they are for
-  return [...new Map(applications.map((a) => [a.job_id, a])).values()].map((a) =>
+  return [...new Map((await applications).map((a) => [a.job_id, a])).values()].map((a) =>
     toJob(
       {
         ...a,
@@ -448,13 +449,17 @@ async function loadJobs(me: Me, applications: ApplicationOut[]): Promise<Job[]> 
   );
 }
 
-const loadChannels = async (jobId: string): Promise<Channel[]> => {
+/** The platforms of every job, by the id of the job. */
+async function loadChannels(): Promise<Map<string, Channel[]>> {
   const order: Platform[] = ["career_page", "linkedin", "indeed"];
-  const channels = await api.get<ChannelOut[]>(`${BASE}/jobs/${jobId}/channels/`);
-  return channels
-    .map((c) => ({ platform: c.platform, status: c.status, applicationPath: c.application_path }))
-    .sort((a, b) => order.indexOf(a.platform) - order.indexOf(b.platform));
-};
+  const byJob = new Map<string, Channel[]>();
+  for (const c of await api.get<(ChannelOut & { job_id: string })[]>(`${BASE}/channels/`)) {
+    const channel = { platform: c.platform, status: c.status, applicationPath: c.application_path };
+    byJob.set(c.job_id, [...(byJob.get(c.job_id) ?? []), channel]);
+  }
+  for (const channels of byJob.values()) channels.sort((a, b) => order.indexOf(a.platform) - order.indexOf(b.platform));
+  return byJob;
+}
 
 /** What waits for the signed-in person, most urgent first. */
 export const loadTodo = async (): Promise<Todo[]> =>
@@ -476,15 +481,25 @@ export const loadTodo = async (): Promise<Todo[]> =>
 
 export async function loadHiring(me: Me): Promise<{ jobs: Job[]; candidates: Candidate[]; todo: Todo[] }> {
   if (!usesRecruitment(me)) return { jobs: [], candidates: [], todo: [] };
-  const applications = await orElse(everyPage<ApplicationOut>(`${BASE}/applications/`, {}, MANY), []);
-  const [jobs, candidates, todo] = await Promise.all([loadJobs(me, applications), complete(me, applications.map(toCandidate)), loadTodo()]);
-  return { jobs, candidates, todo };
+  const applications = orElse(everyPage<ApplicationOut>(`${BASE}/applications/`, {}, MANY), []);
+  const people = applications.then((list) => new Map(list.map((a) => [a.id, toCandidate(a)])));
+  const [jobs, byId, todo] = await Promise.all([
+    loadJobs(me, applications),
+    people,
+    loadTodo(),
+    people.then((found) => addWork(me, found)),
+    ...completeList(me, people),
+  ]);
+  return { jobs, candidates: [...byId.values()], todo };
 }
 
 /** One candidate again after a change, or null when this person can no longer see them. */
 export async function loadCandidate(me: Me, id: string): Promise<Candidate | null> {
   const application = await orElse(api.get<ApplicationOut>(`${BASE}/applications/${id}/`), null);
-  return application && (await complete(me, [toCandidate(application)], false))[0];
+  if (!application) return null;
+  const candidate = toCandidate(application);
+  await Promise.all([...completeOne(me, candidate), addWork(me, new Map([[candidate.id, candidate]]))]);
+  return candidate;
 }
 
 export const DEFAULT_CONFIG: Config = {

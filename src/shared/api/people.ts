@@ -31,9 +31,11 @@ interface ColleagueOut {
 const TONES = { hr: "hr", admin: "admin", manager: "mgr", employee: "emp" } as const;
 
 export const loadSignedIn = () => api.get<MeOut>("/api/v1/me/");
+/** Can be asked together with loadSignedIn, and is then given to loadPeople. */
+export const askColleagues = () => api.get<ColleagueOut[]>(`${BASE}/colleagues/`);
 /** The signed-in person with their colleagues. */
-export async function loadPeople(account: MeOut): Promise<{ me: Me; people: Colleague[] }> {
-  const colleagues = await api.get<ColleagueOut[]>(`${BASE}/colleagues/`);
+export async function loadPeople(account: MeOut, asked = askColleagues()): Promise<{ me: Me; people: Colleague[] }> {
+  const colleagues = await asked;
   const people = colleagues.map((c) => ({
     id: c.id,
     userId: c.user_id,
