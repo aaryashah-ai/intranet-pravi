@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 
 const SAVED_AS = "pravi.assistant-size";
-const NORMAL = { width: 460, height: 700 };
+const NORMAL = { width: 480, height: 740 };
 const SMALLEST = { width: 360, height: 440 };
 /** Space that stays free around the panel. */
 const MARGIN = 40;

@@ -16,6 +16,8 @@ interface Assistant {
   /** What it is doing now, or null when it is not busy. */
   step: string | null;
   error: string;
+  /** Asks the last question once more, when it got no answer. */
+  retry: (() => void) | null;
   ask: (message: string) => void;
   /** Opens the panel with a summary. */
   summarise: (applicationId: string, kind: SummaryKind) => void;
@@ -66,6 +68,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [step, setStep] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [failed, setFailed] = useState<{ title: string; body: Ask } | null>(null);
   const [conversationId, setConversationId] = useState<string>();
   const running = useRef<AbortController | null>(null);
   const [drafts] = useState(() => new Map<string, unknown>());
@@ -107,6 +110,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       const control = new AbortController();
       running.current = control;
       setError("");
+      setFailed(null);
       setStep("Thinking");
       setMessages((all) => [...all, newMessage("user", title), newMessage("assistant")]);
       let finished = false;
@@ -122,6 +126,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
             else if (kind === "error") {
               finished = true;
               setError((data as assistant.Events["error"]).message);
+              setFailed({ title, body });
             } else if (kind === "done") {
               finished = true;
               const { message_id, sources, left } = data as assistant.Events["done"];
@@ -131,9 +136,15 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
           },
           control.signal,
         );
-        if (!finished && !control.signal.aborted) setError("The answer stopped halfway. Try again.");
+        if (!finished && !control.signal.aborted) {
+          setError("The answer stopped halfway.");
+          setFailed({ title, body });
+        }
       } catch (problem) {
-        if (!control.signal.aborted) setError(errorText(problem));
+        if (!control.signal.aborted) {
+          setError(errorText(problem));
+          setFailed({ title, body });
+        }
       } finally {
         if (running.current === control) {
           running.current = null;
@@ -150,10 +161,18 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     setStep(null);
   }, []);
 
+  const retry = useCallback(() => {
+    if (!failed) return;
+    // the question that got nothing leaves, and is asked anew
+    setMessages((all) => (all.at(-1)?.role === "assistant" && !all.at(-1)?.text && !all.at(-1)?.cards.length ? all.slice(0, -2) : all));
+    void send(failed.title, failed.body);
+  }, [failed, send]);
+
   /** For everything with buttons: shows the new card, or what went wrong. */
   const update = useCallback(
     async (work: () => Promise<TaskCard>) => {
       setError("");
+      setFailed(null);
       try {
         const card = await work();
         place(card);
@@ -169,6 +188,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const startNew = useCallback(async () => {
     stop();
     setError("");
+    setFailed(null);
     setMessages([]);
     setConversationId(undefined);
     try {
@@ -181,7 +201,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Assistant>(
     () => ({
       status: allowed ? status : null,
-      open, setOpen, messages, step, error, stop, startNew, drafts,
+      open, setOpen, messages, step, error, retry: failed && retry, stop, startNew, drafts,
       ask: (message) => void send(message, { message, application_id: candidateOnScreen() }),
       summarise: (applicationId, kind) => {
         setOpen(true);
@@ -212,7 +232,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         void assistant.rate(message.id, next).catch(() => {});
       },
     }),
-    [allowed, status, open, messages, step, error, stop, startNew, drafts, send, update, toast, checkNotifications, reload, reloadCandidate],
+    [allowed, status, open, messages, step, error, failed, retry, stop, startNew, drafts, send, update, toast, checkNotifications, reload, reloadCandidate],
   );
   return <AssistantContext.Provider value={value}>{children}</AssistantContext.Provider>;
 }

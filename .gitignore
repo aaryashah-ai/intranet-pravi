@@ -4,6 +4,7 @@ out/
 build/
 coverage/
 public/pdfjs/
+public/speech/
 .env
 .env*.local
 npm-debug.log*

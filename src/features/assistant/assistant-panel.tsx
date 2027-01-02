@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles, SquarePen, X } from "lucide-react";
+import { RotateCw, SquarePen, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef } from "react";
 import { useOutsideClick } from "@/shared/ui/popover";
@@ -9,6 +9,7 @@ import { useAssistant } from "./assistant-provider";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
 import { useResize } from "./use-resize";
+import { Wheel } from "./wheel";
 
 /** A click on these leaves it open: a message about what it just did, and the buttons that ask it for a summary. */
 const KEEPS_OPEN = ".pv-toasts, .pv-ask-sum";
@@ -32,7 +33,7 @@ export function AssistantPanel() {
       </AnimatePresence>
       {open ? null : (
         <button ref={button} type="button" className="pv-ask-icon" aria-label="Ask सारथी" title="Ask सारथी" onClick={() => setOpen(true)}>
-          <Sparkles aria-hidden className="size-[22px]" strokeWidth={1.8} />
+          <Wheel size={30} />
         </button>
       )}
     </div>
@@ -40,7 +41,7 @@ export function AssistantPanel() {
 }
 
 function OpenPanel({ onClose }: { onClose: () => void }) {
-  const { status, setOpen, messages, step, error, startNew } = useAssistant();
+  const { status, setOpen, messages, step, error, retry, startNew } = useAssistant();
   const { size, dragging, edge, line } = useResize();
   const panel = useRef<HTMLElement>(null);
   useEffect(() => panel.current?.querySelector("textarea")?.focus({ preventScroll: true }), []);
@@ -67,10 +68,10 @@ function OpenPanel({ onClose }: { onClose: () => void }) {
       className="pv-ask-panel"
       data-dragging={dragging ?? undefined}
       style={{ "--w": `${size.width}px`, "--h": `${size.height}px` } as object}
-      initial={{ opacity: 0, y: 16, scale: 0.98 }}
+      initial={{ opacity: 0, y: 24, scale: 0.94 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 10, scale: 0.98 }}
-      transition={{ duration: 0.22, ease: EASE }}
+      transition={{ duration: 0.3, ease: EASE }}
       onKeyDown={(event) => {
         if (event.key === "Escape") onClose();
       }}
@@ -80,7 +81,7 @@ function OpenPanel({ onClose }: { onClose: () => void }) {
       <div {...edge("corner")} />
       <header>
         <i aria-hidden>
-          <Sparkles className="size-[18px]" strokeWidth={2} />
+          <Wheel size={26} turning={step !== null} />
         </i>
         <h2>
           Ask <span lang="hi">सारथी</span>
@@ -105,7 +106,17 @@ function OpenPanel({ onClose }: { onClose: () => void }) {
       </header>
       <MessageList />
       <div className="pv-ask-bottom">
-        {error ? <p role="alert" className="pv-ask-error">{error}</p> : null}
+        {error ? (
+          <div role="alert" className="pv-ask-error">
+            <p>{error}</p>
+            {retry ? (
+              <button type="button" onClick={retry}>
+                <RotateCw aria-hidden className="size-3.5" strokeWidth={2.2} />
+                Try again
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         <Composer />
         <p className="pv-ask-foot">
           {status?.free_tier ? "Test version. Only use invented data." : "Ask सारथी can make mistakes."}
