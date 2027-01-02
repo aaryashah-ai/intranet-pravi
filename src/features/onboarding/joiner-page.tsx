@@ -1,8 +1,8 @@
 "use client";
 
-import { Check, Ellipsis, FileText, RotateCcw, X } from "lucide-react";
+import { Check, Clock, Ellipsis, Eye, FileText, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { chosen, NOBODY, orNobody, personOptions, TWO_COLUMNS } from "@/features/recruitment/dialogs/shared";
 import {
   changeJoiner,
@@ -33,10 +33,12 @@ import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { DateField } from "@/shared/ui/date-field";
 import { Dialog, DialogForm } from "@/shared/ui/dialog";
-import { TextAreaField, TextField } from "@/shared/ui/field";
+import { TextField, Req, textareaClass } from "@/shared/ui/field";
 import { LoadState } from "@/shared/ui/load-state";
 import { MenuButton } from "@/shared/ui/menu-button";
 import { SelectField } from "@/shared/ui/select";
+import { cn } from "@/shared/lib/cn";
+import { FOCUS_RING } from "@/shared/ui/styles";
 import { RoleField } from "./plan-fields";
 import { PracticeLabel, WouldDialog } from "./practice";
 import { AddressField, useAddressCheck } from "./start-dialog";
@@ -45,6 +47,8 @@ import { JoinerBadge, problemText } from "./status";
 const given = (row: JoinerAnswer) => !!(row.value || row.files.length || row.later_on);
 /** What HR has to look at. Empty optional questions need no answer from HR either. */
 const matters = (row: JoinerAnswer) => row.is_required || given(row);
+/** A required document that is not there. HR can start somebody without it. */
+const isOwed = (row: JoinerAnswer) => row.kind === "file" && row.is_required && !row.files.length;
 
 /** One new joiner: HR checks the forms here and then opens the intranet for them. */
 export function JoinerPage({ id }: { id: string }) {
@@ -117,9 +121,12 @@ export function JoinerPage({ id }: { id: string }) {
   const hasLogin = isOpen || toVerify || status === "done";
   const rows = joiner.answers.filter(matters);
   const again = rows.filter((row) => row.state === "again");
-  const left = rows.filter((row) => row.state === "open");
-  const progress = <Progress done={rows.length - left.length} all={rows.length} />;
-  const askAgain = (row: JoinerAnswer) => openDialog(<AgainDialog joinerId={id} row={row} onSaved={setChanged} />);
+  const owed = rows.filter(isOwed);
+  // there is nothing to check in a document that is not there
+  const toCheck = rows.filter((row) => !isOwed(row));
+  const left = toCheck.filter((row) => row.state === "open");
+  const progress = <Progress done={toCheck.length - left.length} all={toCheck.length} />;
+  const askAgain = (row: JoinerAnswer) => openDialog(<AgainDialog joinerId={id} name={joiner.full_name} row={row} onSaved={setChanged} />);
   const menu = [
     ...(mayChange && (isOpen || toVerify) ? [{ label: "Change Details", onClick: () => openDialog(<DetailsDialog joiner={joiner} teams={setup?.teams ?? []} onSaved={setChanged} />) }] : []),
     ...(hasLogin && mayChange
@@ -171,13 +178,13 @@ export function JoinerPage({ id }: { id: string }) {
         <section className="jn-answers pv-panel" aria-label="Answers" data-marks={toVerify || rows.some((row) => row.state !== "open") || undefined}>
           {[...new Set(joiner.answers.map((row) => row.form))].map((form) => {
             const mine = joiner.answers.filter((row) => row.form === form);
-            const asked = mine.filter(matters);
+            const asked = mine.filter((row) => matters(row) && !isOwed(row));
             const open = asked.filter((row) => row.state === "open");
             return (
               <div key={form}>
                 <div className="jn-sec">
                   <h2>{form}</h2>
-                  {toVerify ? (
+                  {toVerify && asked.length ? (
                     <span>
                       {asked.length - open.length} of {asked.length} checked
                     </span>
@@ -223,6 +230,7 @@ export function JoinerPage({ id }: { id: string }) {
               key={joiner.id}
               joiner={joiner}
               left={left.length}
+              owed={owed}
               progress={progress}
               busy={busy === "verify"}
               onVerify={(day) => void act("verify", () => verifyJoiner(id, day), `${joiner.full_name} is verified`, "Verified. The intranet is open for them")}
@@ -252,6 +260,7 @@ export function JoinerPage({ id }: { id: string }) {
                   <h2>{status === "creating" ? "Creating the Account…" : status === "done" ? "Verified" : "No-Show"}</h2>
                   {status === "creating" && joiner.problem ? <p>{problemText(joiner.problem)}</p> : null}
                   {status === "stopped" && joiner.google_by_hand ? <p>If you made a Google account, close it in the Google Admin console.</p> : null}
+                  {status === "done" && owed.length ? <Owed rows={owed} note="They are reminded every day." /> : null}
                   <Facts
                     facts={[
                       ["Company email", joiner.company_email],
@@ -267,6 +276,34 @@ export function JoinerPage({ id }: { id: string }) {
         </aside>
       </div>
     </>
+  );
+}
+
+interface VerifyProps {
+  joiner: Joiner;
+  left: number;
+  /** Documents that are not there. */
+  owed: JoinerAnswer[];
+  progress: ReactNode;
+  busy: boolean;
+  onVerify: (joiningOn: string | null) => void;
+}
+
+/** The documents somebody has not uploaded, and what happens about them. */
+function Owed({ rows, note }: { rows: JoinerAnswer[]; note: string }) {
+  return (
+    <div className="jn-owed">
+      <b>
+        <Clock aria-hidden />
+        {rows.length === 1 ? "1 Document Pending" : `${rows.length} Documents Pending`}
+      </b>
+      <ul>
+        {rows.map((row) => (
+          <li key={row.id}>{row.label}</li>
+        ))}
+      </ul>
+      <p>{note}</p>
+    </div>
   );
 }
 
@@ -311,7 +348,12 @@ function AnswerRow({ row, canCheck, shown, onOpen, onCheck, onAgain }: AnswerRow
   const isOk = row.state === "ok" && given(row);
   return (
     <div className="jn-answer" data-state={matters(row) ? row.state : undefined}>
-      {canCheck ? (
+      {isOwed(row) && row.state !== "again" ? (
+        // nothing to tick, because there is no file yet
+        <span className="mark owed" role="img" aria-label="Pending">
+          <Clock aria-hidden />
+        </span>
+      ) : canCheck ? (
         <button type="button" className="mark" aria-pressed={isOk} aria-label={`${row.label}: OK`} title={isOk ? "Checked" : "Mark as OK"} onClick={() => onCheck(isOk ? "open" : "ok")}>
           {row.state === "again" ? <RotateCcw aria-hidden /> : <Check aria-hidden />}
         </button>
@@ -334,7 +376,7 @@ function AnswerRow({ row, canCheck, shown, onOpen, onCheck, onAgain }: AnswerRow
         ))}
         {row.later_on ? <span>Comes on {formatDate(row.later_on)}</span> : null}
         {row.value ? <span>{row.kind === "date" ? formatDate(row.value) : row.value}</span> : null}
-        {given(row) ? null : <span className="none">{row.is_required ? "Not filled in yet" : "–"}</span>}
+        {given(row) ? null : <span className="none">{isOwed(row) ? "Not uploaded yet" : row.is_required ? "Not filled in yet" : "–"}</span>}
         {row.state === "again" ? <small>{row.reason}</small> : null}
       </div>
       {canCheck ? (
@@ -370,11 +412,37 @@ function Viewer({ file, onClose }: { file: JoinerFile; onClose: () => void }) {
   );
 }
 
-function AgainDialog({ joinerId, row, onSaved }: { joinerId: string; row: JoinerAnswer; onSaved: (joiner: Joiner) => void }) {
+/** What HR most often has to say, by what is being sent back. The button is short, and what it writes is a whole sentence. */
+const REASONS = {
+  file: [
+    ["Not readable", "It cannot be read. Please upload a clearer copy."],
+    ["Wrong document", "This is not the right document. Please upload the right one."],
+    ["Cut off", "Part of it is cut off. Please upload the whole page."],
+    ["Expired", "It has expired. Please upload one that is still valid."],
+  ],
+  owed: [["Needed now", "We need this document now. Please upload it."]],
+  text: [
+    ["Not correct", "This is not correct. Please check it."],
+    ["Incomplete", "Part of it is missing. Please fill in all of it."],
+    ["Spelling", "Please check the spelling."],
+  ],
+};
+
+interface AgainProps {
+  joinerId: string;
+  /** Who reads the reason. */
+  name: string;
+  row: JoinerAnswer;
+  onSaved: (joiner: Joiner) => void;
+}
+
+function AgainDialog({ joinerId, name, row, onSaved }: AgainProps) {
   const { busy, error, setError, submit } = useSubmit();
   const [reason, setReason] = useState(row.reason ?? "");
+  const id = useId();
+  const reasons = REASONS[row.kind !== "file" ? "text" : row.files.length ? "file" : "owed"];
   return (
-    <Dialog title={`Ask Again: ${row.label}`}>
+    <Dialog title="Ask Again" note={`${row.label} · ${name}`} icon={<RotateCcw />}>
       <DialogForm
         submitLabel="Ask Again"
         error={error}
@@ -384,7 +452,45 @@ function AgainDialog({ joinerId, row, onSaved }: { joinerId: string; row: Joiner
           void submit(async () => onSaved((await checkAnswers(joinerId, [row.id], "again", reason.trim())).joiner));
         }}
       >
-        <TextAreaField label="What has to be corrected?" required value={reason} onChange={setReason} placeholder="The photo is blurred. Please scan it again." />
+        <div>
+          <label htmlFor={id} className="text-[13px] leading-5 font-medium">
+            What has to be corrected?
+            <Req />
+          </label>
+          <div className="jn-why" role="group" aria-label="Common reasons">
+            {reasons.map(([label, sentence]) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={reason === sentence}
+                className={FOCUS_RING}
+                onClick={() => {
+                  setReason(sentence);
+                  setError("");
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <textarea
+            id={id}
+            rows={3}
+            maxLength={500}
+            aria-required
+            value={reason}
+            placeholder="Or write it in your own words"
+            className={cn(textareaClass, "min-h-[92px]")}
+            onChange={(event) => setReason(event.target.value)}
+          />
+          <p className="jn-reads">
+            <span>
+              <Eye aria-hidden />
+              {name.split(" ")[0]} reads this
+            </span>
+            <span>{reason.length} / 500</span>
+          </p>
+        </div>
       </DialogForm>
     </Dialog>
   );
@@ -465,7 +571,7 @@ function PlaceFields({ place, onChange, teams }: { place: Place; onChange: (plac
 }
 
 /** The last step: everything is checked, and the intranet opens for them. */
-function Verify({ joiner, left, progress, busy, onVerify }: { joiner: Joiner; left: number; progress: ReactNode; busy: boolean; onVerify: (joiningOn: string | null) => void }) {
+function Verify({ joiner, left, owed, progress, busy, onVerify }: VerifyProps) {
   const [day, setDay] = useState("");
   const [error, setError] = useState("");
   const { me } = useApp();
@@ -488,12 +594,13 @@ function Verify({ joiner, left, progress, busy, onVerify }: { joiner: Joiner; le
         ]}
       />
       {joiner.joining_on ? null : <DateField label="Joining date" required value={day} onChange={setDay} min={today()} />}
+      {owed.length ? <Owed rows={owed} note="You can still verify. They get the intranet and a reminder every day until these are in." /> : null}
       <p role="alert" className="text-[13px] text-(--st-danger) empty:hidden">
         {error}
       </p>
       {joiner.can_create && can(me, "joiner_verification.update") ? (
         <Button variant="primary" busy={busy} disabled={left > 0} onClick={verify}>
-          Verify and Open the Intranet
+          {owed.length ? "Verify Without Them" : "Verify and Open the Intranet"}
         </Button>
       ) : (
         <p>Somebody with the access to verify joiners does this.</p>

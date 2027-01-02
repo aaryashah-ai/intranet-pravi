@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, FileText, X } from "lucide-react";
+import { Download, FileText, FileWarning, X } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import {
@@ -16,8 +16,30 @@ import { formatDate, today } from "@/shared/lib/format";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { errorText, useApp } from "@/shared/store/app-store";
 import { Button } from "@/shared/ui/button";
+import { LoadState } from "@/shared/ui/load-state";
 import { ACCEPT, MAX_BYTES } from "./own/own-forms";
 import { shrink } from "./own/shrink";
+
+/** Still to be uploaded: it is not there, or HR asked for it again. */
+const isOwed = (row: StaffDocument) => row.state === "again" || (!row.files.length && (row.is_required || !!row.later_on));
+
+interface OwnRowsProps {
+  rows: StaffDocument[];
+  onChanged: () => Promise<void>;
+}
+
+/** One line for each document, with the button that uploads it. */
+function OwnRows({ rows, onChanged }: OwnRowsProps) {
+  return (
+    <div className="pv-card">
+      {rows.map((row) => (
+        <DocumentRow key={row.id} row={row} urlOf={myDocumentUrl} onRemove={row.can_change ? (fileId) => removeDocument(row.id, fileId).then(onChanged) : undefined}>
+          {row.can_change && row.files.length < row.max_files ? <Upload row={row} onSaved={onChanged} /> : null}
+        </DocumentRow>
+      ))}
+    </div>
+  );
+}
 
 /** Own documents under My profile. Nothing is shown to people who have none here. */
 export function MyDocuments() {
@@ -28,14 +50,56 @@ export function MyDocuments() {
       <div className="pv-cardhead">
         <h2>Documents</h2>
       </div>
-      <div className="pv-card">
-        {value.map((row) => (
-          <DocumentRow key={row.id} row={row} urlOf={myDocumentUrl} onRemove={row.can_change ? (fileId) => removeDocument(row.id, fileId).then(reload) : undefined}>
-            {row.can_change && row.files.length < row.max_files ? <Upload row={row} onSaved={reload} /> : null}
-          </DocumentRow>
-        ))}
-      </div>
+      <OwnRows rows={value} onChanged={reload} />
     </section>
+  );
+}
+
+/** Where somebody uploads what is still owed. The notice and the email about it lead here. */
+export function MyDocumentsPage() {
+  const { value, error, reload } = useLoaded("my-documents", loadMyDocuments);
+  if (!value) return <LoadState error={error} onRetry={reload} />;
+  const owed = value.filter(isOwed);
+  const rest = value.filter((row) => !isOwed(row));
+  return (
+    // laid out as My Profile is
+    <section role="main" className="pv-set jn-mine">
+      <h1>My Documents</h1>
+      <p className="pv-lead mb-6!">{owed.length ? "PDF, JPG or PNG, up to 5 MB each. HR checks what you upload." : "Nothing is pending."}</p>
+      {owed.length ? (
+        <section>
+          <div className="pv-cardhead">
+            <h2>Pending ({owed.length})</h2>
+          </div>
+          <OwnRows rows={owed} onChanged={reload} />
+        </section>
+      ) : null}
+      {rest.length ? (
+        <section>
+          <div className="pv-cardhead">
+            <h2>Uploaded</h2>
+          </div>
+          <OwnRows rows={rest} onChanged={reload} />
+        </section>
+      ) : null}
+    </section>
+  );
+}
+
+/** Said on the first pages somebody sees, for as long as documents are owed. */
+export function PendingDocuments() {
+  const { value } = useLoaded("my-documents", loadMyDocuments);
+  const owed = value?.filter(isOwed) ?? [];
+  if (!owed.length) return null;
+  return (
+    <div className="jn-banner" role="status">
+      <FileWarning aria-hidden="true" />
+      <div>
+        <b>{owed.length === 1 ? "1 document is pending" : `${owed.length} documents are pending`}</b>
+        <span>{owed.map((row) => row.label).join(", ")}</span>
+      </div>
+      <Link href="/settings/documents">Upload Documents</Link>
+    </div>
   );
 }
 

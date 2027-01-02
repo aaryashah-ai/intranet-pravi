@@ -942,3 +942,160 @@ main .jn-table .jn-group th {
   background: var(--paper);
   color: var(--st-danger);
 }
+
+/* the company address, made from the name and locked */
+.jn-made {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.jn-made > svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--soft);
+}
+.jn-made input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  outline: none;
+}
+.jn-made:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+/* documents a new joiner has not uploaded */
+.jn-owed {
+  padding: 12px 14px;
+  border: 1px solid #ecc98a;
+  border-radius: 12px;
+  background: #fdf6e7;
+  font-size: 13.5px;
+}
+.jn-owed > b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #7a4b06;
+}
+.jn-owed svg {
+  width: 15px;
+  height: 15px;
+}
+.jn-owed ul {
+  margin: 6px 0;
+  padding-left: 22px;
+  list-style: disc;
+}
+.jn-owed ul li {
+  padding: 1px 0;
+  border: 0;
+  color: var(--ink);
+}
+.jn-owed p {
+  color: var(--soft);
+}
+
+.jn-answer .mark.owed {
+  border-color: #ecc98a;
+  background: #fdf6e7;
+  color: #7a4b06;
+}
+
+/* documents still owed, on the first pages somebody sees */
+.jn-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  border: 1px solid #ecc98a;
+  border-radius: 14px;
+  background: #fdf6e7;
+  text-align: left;
+}
+.jn-banner > svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: #9a6106;
+}
+.jn-banner > div {
+  flex: 1;
+  min-width: 0;
+}
+.jn-banner b {
+  display: block;
+  font-size: 15px;
+  color: #6b4205;
+}
+.jn-banner span {
+  display: block;
+  font-size: 13px;
+  color: var(--soft);
+}
+.jn-banner a {
+  flex: none;
+  padding: 9px 16px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #cd5f14, #b9520c);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #fff;
+}
+.jn-mine > section {
+  max-width: 720px;
+  margin-bottom: 24px;
+}
+
+/* asking for something again: common reasons above the box */
+.jn-why {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+.jn-why button {
+  padding: 6px 13px;
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  border-radius: 999px !important;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.jn-why button[aria-pressed="true"] {
+  border-color: var(--orange-deep);
+  background: var(--orange-pale);
+  color: var(--orange-deep);
+  font-weight: 600;
+}
+.jn-reads {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--soft);
+}
+.jn-reads > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.jn-reads svg {
+  width: 14px;
+  height: 14px;
+}

@@ -13,9 +13,6 @@ export function formatDay(date: string) {
 /** "2027-01-14" -> "14 Jan 2027" */
 export const formatDate = (date: string) => `${formatDay(date)} ${date.slice(0, 4)}`;
 
-/** Digits, spaces and dashes, with an optional country code. */
-export const isPhone = (text: string) => /^\+?[\d\s-]{7,16}$/.test(text);
-
 /** plural(1, "day") -> "1 day"; plural(3, "day") -> "3 days" */
 export const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 

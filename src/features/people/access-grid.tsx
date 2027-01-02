@@ -132,6 +132,9 @@ export function AccessGrid({ catalog, chosen, included = [], hidden = [], onChan
                               aria-checked={has(power.key)}
                               aria-disabled={locked || undefined}
                               aria-label={`${action.label}: ${name}`}
+                              // what it allows, shown when the pointer rests on it
+                              aria-describedby={power.description ? `tip-${power.key}` : undefined}
+                              data-tip={power.description || undefined}
                               data-included={included.includes(power.key) || undefined}
                               onClick={() => {
                                 if (!locked) onChange?.(has(power.key) ? unticked(chosen, [power.key], catalog, included) : ticked(chosen, [power.key], catalog, included));
@@ -139,6 +142,11 @@ export function AccessGrid({ catalog, chosen, included = [], hidden = [], onChan
                             >
                               <Check aria-hidden strokeWidth={3} />
                             </button>
+                            {power.description ? (
+                              <span id={`tip-${power.key}`} hidden>
+                                {power.description}
+                              </span>
+                            ) : null}
                           </td>
                         </Fragment>
                       );

@@ -247,7 +247,8 @@
   font-weight: 400;
   color: var(--soft);
 }
-.wl-field > :is(input, textarea) {
+.wl-field > :is(input, textarea),
+.wl-field > .ph > input {
   display: block;
   width: 100%;
   padding: 10px 12px;
@@ -260,7 +261,8 @@
   min-height: 80px;
   resize: vertical;
 }
-.wl-field > [aria-invalid] {
+.wl-field > [aria-invalid],
+.wl-field > .ph > [aria-invalid] {
   border-color: var(--st-danger);
 }
 .wl-field > small {
@@ -761,7 +763,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
   /* smaller text makes iPhones zoom in */
-  .wl-field > :is(input, textarea) {
+  .wl-field > :is(input, textarea),
+  .wl-field > .ph > input {
     font-size: 16px;
   }
   .wl-doc {
@@ -780,4 +783,23 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+}
+
+/* what can be sent without, and what happens then */
+.wl-owed {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid #ecc98a;
+  border-radius: 12px;
+  background: #fdf6e7;
+  font-size: 14px;
+}
+.wl-owed svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: #7a4b06;
 }

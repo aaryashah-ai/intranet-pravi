@@ -36,6 +36,7 @@ export interface Me {
   email: string;
   role: AccountRole;
   permissions: string[];
+  company_domain: string;
 }
 
 /* ---------- jobs ---------- */
@@ -281,8 +282,15 @@ export interface JobRoundForm extends RoundConfig {
   own: boolean;
 }
 
+export interface FeedbackHours {
+  manager: number | null;
+  hr: number | null;
+  admin: number | null;
+}
 export interface Config {
   reviewHours: number;
+  /** Hours after an interview without feedback until each is told. null sends nothing. */
+  feedbackHours: FeedbackHours;
   /** The standard forms, which a job can replace with its own. Empty until a super admin sets them up. */
   rounds: RoundConfig[];
   /** HH:MM in India. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Pencil, Plus, X } from "lucide-react";
+import { FileText, Lock, Mail, Pencil, Plus, UserPlus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { NOBODY, TWO_COLUMNS } from "@/features/recruitment/dialogs/shared";
 import {
@@ -15,7 +15,7 @@ import {
 } from "@/shared/api/onboarding";
 import { ApiError } from "@/shared/api/client";
 import { isDay } from "@/shared/lib/days";
-import { addDays, today } from "@/shared/lib/format";
+import { addDays, initials, today } from "@/shared/lib/format";
 import { useLoaded } from "@/shared/lib/use-loaded";
 import { useSubmit } from "@/shared/lib/use-submit";
 import { errorText, useApp } from "@/shared/store/app-store";
@@ -53,11 +53,13 @@ export function StartDialog({ applicationId, name, onStarted }: StartDialogProps
   const { value: setup, error, reload } = useLoaded(`onboarding-${applicationId ?? "new"}`, () => loadOnboardingSetup(applicationId));
   const forms = useLoaded("onboarding-forms", loadForms);
   const [editing, setEditing] = useState<Editing>(null);
-  const start = name ? `Start Onboarding: ${name}` : "Add a New Joiner";
+  const start = name ? "Start Onboarding" : "Add a New Joiner";
+  const role = setup?.candidate?.job_title;
   return (
     <Dialog
       title={editing ? `${editing === "new" ? "New Form" : "Edit Form"} for ${name ?? "this person"}` : start}
-      note={editing && editing !== "new" ? "The template stays as it is." : setup?.candidate?.job_title}
+      note={editing ? (editing === "new" ? undefined : "The template stays as it is.") : [name, role].filter(Boolean).join(" · ") || undefined}
+      icon={editing ? <FileText /> : name ? <span className="text-[14px] font-semibold">{initials(name)}</span> : <UserPlus />}
       wide
     >
       {setup && forms.value ? (
@@ -94,24 +96,23 @@ function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, o
   const [title, setTitle] = useState("");
   const [email, setEmail] = useState(known?.contact_email ?? "");
   const [google, setGoogle] = useState(true);
-  const [address, setAddress] = useState((known?.suggested_email ?? "").split("@")[0]);
-  const taken = useAddressCheck(address, applicationId);
+  // the company address is made from the name. HR only writes it when none can be made from this one
+  const suggested = useSuggestedAddress(known ? "" : name);
+  const [written, setWritten] = useState("");
+  const fromName = known ? (known.suggested_email ?? "").split("@")[0] : suggested.address;
+  const byHand = known ? !known.suggested_email : suggested.none;
+  const address = byHand ? written : fromName;
+  const taken = useAddressCheck(byHand ? written : "", applicationId);
 
   const [templates, setTemplates] = useState(loaded);
   /** In the order they are filled in. */
   const [chosen, setChosen] = useState(() => loaded.filter((form) => form.is_default).map(asChosen));
   const made = useRef(0);
 
-  /** Fills in the company address, unless HR has typed one. */
-  const suggest = async (fullName: string) => {
-    if (address || !fullName.trim()) return;
-    const found = await checkAddress({ full_name: fullName.trim() }).catch(() => null);
-    if (found?.email) setAddress((now) => now || found.email!.split("@")[0]);
-  };
   const save = () => {
     if (!known && !(name.trim() && title.trim())) return setError("Fill in the name and the job title.");
     if (!email.trim()) return setError("Enter the private email.");
-    if (!address.trim() || taken) return setError(taken || "Enter the company email.");
+    if (!address.trim() || taken) return setError(taken || (byHand ? "Enter the company email." : "The company email is still being made. Try again."));
     if (!plan.joiningOn) return setError("Choose the joining date.");
     if (!isDay(plan.joiningOn)) return setError("Enter the joining date as dd/mm/yyyy.");
     if (!isDay(dueDay(plan)) || dueDay(plan) < today()) return setError("Choose until when the forms are needed.");
@@ -140,7 +141,6 @@ function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, o
     if (!known) {
       setName(name || `Test Person ${number}`);
       setTitle(title || "Test Associate");
-      setAddress(address || `test.person${number}`);
     }
     setEmail(email || `test.person${number}@example.com`);
     setPlan({ ...plan, joiningOn: plan.joiningOn || addDays(today(), 21) });
@@ -173,18 +173,22 @@ function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, o
 
   const firstName = (known?.full_name ?? name).trim().split(" ")[0] || "this person";
   return (
-    <DialogForm submitLabel="Start Onboarding" error={error} busy={busy} onSubmit={save}>
+    <DialogForm pinned submitLabel="Start Onboarding" error={error} busy={busy} onSubmit={save}>
       {setup.practice ? <FillButton onClick={fill} /> : null}
       <div className="jn-begin">
         <div>
           {known ? null : (
-            <div className={TWO_COLUMNS} onBlur={() => void suggest(name)}>
+            <div className={TWO_COLUMNS}>
               <TextField label="Full Name" required value={name} onChange={setName} maxLength={200} />
               <TextField label="Job Title" required value={title} onChange={setTitle} maxLength={200} />
             </div>
           )}
           <TextField label="Private Email (for Sign-In Details)" required type="email" value={email} onChange={setEmail} maxLength={254} />
-          <AddressField value={address} onChange={setAddress} domain={setup.company_domain} error={taken} />
+          {byHand ? (
+            <AddressField value={written} onChange={setWritten} domain={setup.company_domain} error={taken} />
+          ) : (
+            <MadeAddress value={address} domain={setup.company_domain} />
+          )}
           <label className="jn-hand">
             <input type="checkbox" checked={google} onChange={(event) => setGoogle(event.target.checked)} />
             <span>
@@ -234,6 +238,46 @@ function StartForm({ applicationId, setup, templates: loaded, editing, onEdit, o
         </section>
       </div>
     </DialogForm>
+  );
+}
+
+/** The free company address for a name that HR types, asked a moment after the last letter. none: no address can be made. */
+function useSuggestedAddress(fullName: string) {
+  const typed = fullName.trim();
+  const [answer, setAnswer] = useState({ name: "", address: "" });
+  useEffect(() => {
+    if (!typed) return;
+    let current = true;
+    const timer = setTimeout(
+      () =>
+        void checkAddress({ full_name: typed }).then(
+          ({ email }) => current && setAnswer({ name: typed, address: email?.split("@")[0] ?? "" }),
+          () => current && setAnswer({ name: typed, address: "" }),
+        ),
+      350,
+    );
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [typed]);
+  // an address for an earlier spelling is not shown for this one
+  const ready = !!typed && answer.name === typed;
+  return { address: ready ? answer.address : "", none: ready && !answer.address };
+}
+
+/** The company address as it will be. It cannot be changed here. */
+function MadeAddress({ value, domain }: { value: string; domain: string }) {
+  return (
+    <Field label="Company Email">
+      {(id) => (
+        <div className="jn-made">
+          <Mail aria-hidden="true" />
+          <input id={id} readOnly value={value ? `${value}@${domain}` : ""} placeholder="Made from the name" />
+          <Lock aria-hidden="true" />
+        </div>
+      )}
+    </Field>
   );
 }
 

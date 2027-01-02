@@ -75,7 +75,7 @@ interface AppStore {
   leavePage: (action: () => void) => void;
 }
 
-const NOBODY: Me = { userId: "", id: "", name: "", email: "", role: "employee", permissions: [] };
+const NOBODY: Me = { userId: "", id: "", name: "", email: "", role: "employee", permissions: [], company_domain: "" };
 const NO_DATA: AppData = {
   people: [],
   departments: [],

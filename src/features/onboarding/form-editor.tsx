@@ -4,7 +4,7 @@ import { AlignLeft, CalendarDays, FileUp, GripVertical, ListChecks, Pencil, Phon
 import { useRef, useState, type KeyboardEvent } from "react";
 import { TWO_COLUMNS } from "@/features/recruitment/dialogs/shared";
 import type { Question, QuestionKind } from "@/shared/api/onboarding";
-import { BLOOD_GROUPS } from "@/shared/config/options";
+import { BLOOD_GROUPS, RELATIONS } from "@/shared/config/options";
 import { errorText } from "@/shared/store/app-store";
 import { Button } from "@/shared/ui/button";
 import { Switch } from "@/shared/ui/controls";
@@ -43,6 +43,10 @@ const USUAL: Record<string, QuestionKind> = {
   "residential address": "long_text",
   "blood group": "choice",
   "blood type": "choice",
+  "relation with emergency contact": "choice",
+  "emergency contact relation": "choice",
+  "emergency contact relationship": "choice",
+  "relationship with emergency contact": "choice",
 };
 const plain = (label: string) => label.toLowerCase().replace(/\(.*?\)|[^a-z]/g, " ").replace(/ +/g, " ").trim();
 
@@ -251,9 +255,10 @@ function QuestionPanel({ question, onCancel, onDone }: QuestionPanelProps) {
   const isNew = !question.id && !question.label;
   const label = values.label.trim();
   const kind = isNew && !isFile ? (picked ?? USUAL[plain(label)] ?? "text") : question.kind;
-  const isBloodGroup = kind === "choice" && /^blood (group|type)$/.test(plain(label));
+  /** The choices of these are the same for everybody, as in the employee record. */
+  const fixed = kind !== "choice" ? null : /^blood (group|type)$/.test(plain(label)) ? BLOOD_GROUPS : /(emergency contact relation(ship)?|relation(ship)? with emergency contact)$/.test(plain(label)) ? RELATIONS : null;
   const done = () => {
-    const list = isBloodGroup ? BLOOD_GROUPS : choices.split("\n").map((choice) => choice.trim()).filter(Boolean);
+    const list = fixed ?? choices.split("\n").map((choice) => choice.trim()).filter(Boolean);
     if (!label) return setError(isFile ? "Name the document." : "Write the question.");
     if (kind === "choice" && new Set(list).size < 2) return setError("Give at least two different choices.");
     // renamed, it may ask for something else, and the backend looks at the new name
@@ -282,7 +287,7 @@ function QuestionPanel({ question, onCancel, onDone }: QuestionPanelProps) {
           <TextField label="Help text" value={values.help} onChange={(help) => set({ help })} maxLength={200} />
         </div>
       </div>
-      {kind === "choice" && !isBloodGroup ? <TextAreaField label="Choices, one on each line" required value={choices} onChange={setChoices} rows={4} /> : null}
+      {kind === "choice" && !fixed ? <TextAreaField label="Choices, one on each line" required value={choices} onChange={setChoices} rows={4} /> : null}
       <p role="alert" className="text-[13px] text-(--st-danger) empty:hidden">
         {error}
       </p>
